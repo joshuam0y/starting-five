@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 606, t: 'Start today uses this season so far (Acuff 85, Ty Jerome 84); opening night uses the ratings before anyone broke out.' },
   { v: 605, t: 'Blocks and steals match real seasons (Duncan about 2.7 a game in 2012-13), and stats tables fit phones.' },
   { v: 604, t: 'Protect your 8 in expansion drafts, the league can grow to 34, owners really fire coaches, aliens can take a star, and pop-ups fit phones. Locker room pop-ups can be turned off in Settings.' },
   { v: 603, t: 'Rookies rated by how they really play (Acuff 85), young players grow toward real potential, and the future brings pandemics, lockouts, disasters, relocations and the odd UFO.' },

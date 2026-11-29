@@ -219,6 +219,14 @@
     if (other && base.seasonStats) Object.keys(base.seasonStats).forEach(function (id) { var rp = state.players[id]; if (rp) rp.realMpg = { year: base.season, mpg: base.seasonStats[id].mpg }; });
     var today = opts.today && base.today ? base.today : null;
     state.todayDate = today ? today.date : null;
+    // ratings: a start-today league keeps the current ones (breakouts like Acuff); opening night goes back to the
+    // ratings before the season (p.ovr0, the weekly bot's baseline), when nobody had broken out yet
+    Object.keys(state.players).forEach(function (id) {
+      var p = state.players[id];
+      if (!p || p.ovr0 == null) return;
+      if (!today && p.ovr0 !== p.ovr && W.PROG && W.PROG.setOvr) safe("ovr0", function () { W.PROG.setOvr(p, p.ovr0); });
+      delete p.ovr0;
+    });
     state.defFix = 1;   // built from start files with real defensive ratings (tools/fix-defense.js)   // real games before this date happened in this league (js/records.js career highs)
     if (today) todayRosters(state, today);
     state._cupLater = !!today;   // a start-today league draws the Cup from its real groups once the real scores are in
