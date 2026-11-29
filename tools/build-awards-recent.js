@@ -51,6 +51,8 @@ const BY_NAME = {}; W27.START_LEAGUES[2027].players.forEach(p => { BY_NAME[plain
     const ids = new Set();
     (as.match(/<table[^>]*class="[^"]*stats_table[^"]*"[^>]*>[\s\S]*?<\/table>/g) || []).forEach(t => rows(t).forEach(r => { const i = pid(r); if (i) ids.add(i); }));
     (as.match(/<div[^>]*id="[^"]*(injur|not_play|dnp)[^"]*"[\s\S]*?<\/div>/gi) || []).forEach(t => (t.match(/\/players\/\w\/(\w+)\.html/g) || []).forEach(h => ids.add(h.match(/(\w+)\.html/)[1])));
+    // selected but hurt: the notes under the box scores ("Did not play due to injury; replaced by ...")
+    (as.match(/<a href="\/players\/\w\/(\w+)\.html">[^<]+<\/a>[^<]*?Did not play due to injury/g) || []).forEach(m => ids.add(m.match(/\/(\w+)\.html/)[1]));
     if (ALLSTARS[y]) ALLSTARS[y].split(', ').forEach(n => { const i = BY_NAME[plain(n)]; if (i) ids.add(i); else console.log('  no id for All-Star ' + n); });
     ids.forEach(i => add(i, y, 'All-Star'));
     console.log(y + ': ' + Object.values(out).reduce((n, l) => n + l.filter(x => x.year === y).length, 0) + ' awards, ' + ids.size + ' All-Stars');
