@@ -254,6 +254,8 @@
     if (gap('odd', 3)) pool.push(['odd', 0.8]);
     if (gap('abduct', 8)) pool.push(['abduct', 0.35]);
     if (gap('president', 4)) pool.push(['president', 0.7]);
+    if (next >= 2035 && state.teams.MIA && !used.seaRise) pool.push(['seaRise', 0.35]);
+    if (state.teams.BOS && !used.maine) pool.push(['maine', 0.08]);
     var tot = 0; pool.forEach(function (x) { tot += x[1]; });
     var r = rng() * tot, id = null;
     pool.forEach(function (x) { if (id == null) { r -= x[1]; if (r <= 0) id = x[0]; } });
@@ -281,6 +283,14 @@
       if (!ok) return;
       var nt = state.teams[home[0]]; if (nt) { delete nt.logo; delete nt.logoNoRef; }   // new city, new look: the colors badge until it has art
       if (state.events) state.events.push({ type: 'worldNews', year: next, headline: 'The ' + old + ' Move To ' + home[1], text: 'Meet the ' + home[1] + ' ' + home[2] + '. Same players, same picks, new city.', options: [{ value: 'ok', label: 'WOW' }] });
+    } else if (id === 'seaRise' || id === 'maine') {
+      // the joke relocations: rising seas take Miami (the Heat keep the name), and the Celtics head north
+      var L2 = root && root.LEAGUE, mv = id === 'seaRise'
+        ? { from: 'MIA', to: 'NSH', city: 'Nashville', name: 'Heat', colors: ['#98002E', '#F9A01B'], headline: 'Rising Seas Push The Heat Out Of Miami', body: 'Years of flooding left the arena underwater at high tide. The franchise moves to Nashville and keeps the name: meet the Nashville Heat, starting in ' + seasonLabel(next) + '.' }
+        : { from: 'BOS', to: 'MAI', city: 'Maine', name: 'Celtics', colors: ['#007A33', '#BA9653'], headline: 'The Celtics Move To Maine', body: 'Nobody saw it coming. A new owner, a new arena in Portland and a lot of lobster: the Maine Celtics start play in ' + seasonLabel(next) + '. Banner 18 comes along.' };
+      if (!L2 || !L2.relocate || state.teams[mv.to] || !L2.relocate(state, mv)) return;
+      var mt = state.teams[mv.to]; if (mt) { delete mt.logo; delete mt.logoNoRef; }
+      if (state.events) state.events.push({ type: 'worldNews', year: next, headline: mv.headline, text: mv.body, options: [{ value: 'ok', label: 'WOW' }] });
     } else if (id === 'abduct') {
       // a star vanishes for a dozen games, then turns up with a story nobody can disprove
       var stars = Object.keys(state.players).map(function (k) { return state.players[k]; }).filter(function (p) { return p && !p.retired && state.teams[p.team] && (p.ovr || 0) >= 82; });
