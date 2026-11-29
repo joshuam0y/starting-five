@@ -118,9 +118,11 @@
       var big = clamp(((+p.ht || 79) - 78) / 5, 0, 1);
       var dz = (1 - big) * attrAvg(p, ['perD', 'perD', 'diq', 'steal']) + big * attrAvg(p, ['intD', 'intD', 'diq', 'block']);
       var shrink = line.dfga / (line.dfga + 15 * line.g);
-      c.defense = 0.2 * (dz - 60) - 130 * line.oppVs * shrink + 1.6 * line.spg + 1.5 * line.bpg + 0.15 * line.drpg +
-        0.6 * c.teamDef + 0.1 * clamp(line.pm, -8, 8) + 0.05 * line.mpg + 0.2 * c.rep +
-        defRep(p, year) - 0.06 * Math.max(0, line.ppg - 16);   // voters remember stoppers; a big scoring load costs a bit
+      // the defensive ratings run high for stars, so they count less; real voters lean on who is known as a stopper (defRep:
+      // real DPOY and All-Defensive picks of the last three seasons, then this save's) and rarely pick a team's main scorer
+      c.defense = 0.12 * (dz - 60) - 130 * line.oppVs * shrink + 1.2 * Math.min(line.spg, 2.2) + 1.3 * Math.min(line.bpg, 3.5) + 0.1 * line.drpg +
+        0.6 * c.teamDef + 0.1 * clamp(line.pm, -8, 8) + 0.04 * line.mpg +
+        2.4 * defRep(p, year) - 0.18 * Math.max(0, line.ppg - 17) - 0.25 * Math.max(0, line.apg - 6);
       list.push(c);
     });
     return list;
@@ -292,8 +294,12 @@
       else if (prev) jump += 0.5 * (c.line.ppg - prev.ppg);
       if (po != null) jump += 0.9 * ((c.p.ovr || 0) - po);
       if (prev && prev.ppg > 22) jump -= 3;     // established stars rarely win it
+      // nor does a former All-Star or All-NBA player coming back from injury (a short last season is not a baseline)
+      var star = ((typeof window !== 'undefined' && window.AWARDS_PRIOR && window.AWARDS_PRIOR[c.p.id]) || []).concat(c.p.awards || [])
+        .some(function (a) { return a && a.year < year && /^(All-Star|All-NBA|MVP)/.test(a.award); });
+      if (star) jump -= 12;
       c.mip = jump + 0.05 * c.line.ppg;
-      c.mipKnown = !!prev || po != null;
+      c.mipKnown = !!(prev && prev.g >= 25);     // back from a lost season is a comeback, not improvement
     });
     var mipList = sortBy(mipPool.filter(function (c) { return c.mipKnown; }), 'mip');
 

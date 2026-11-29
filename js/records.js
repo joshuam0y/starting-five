@@ -103,14 +103,36 @@
   function careerHighs(state, p) {
     var out = { r: {}, p: {} };
     if (!p) return out;
-    var s = liveSeason(state);
+    var s = liveSeason(state), real = realHighs(state, p.id);
     ['r', 'p'].forEach(function (ph) {
       var a = (p.gh && p.gh[ph]) || {}, b = (s && s.gh && s.gh[ph] && s.gh[ph][p.id]) || {};
       HI.forEach(function (k) {
-        var v = a[k] ? a[k].slice() : null;
+        var v = real && real[ph][k] ? real[ph][k].slice() : null;   // his real NBA career before this save
+        v = mergeHigh(v, a[k]);
         v = mergeHigh(v, b[k]);
         if (v) out[ph][k] = v;
       });
+    });
+    return out;
+  }
+  // Real single-game highs from before the save (data/highs-YYYY.js, tools/build-highs.js). A start-today league also
+  // counts the real games of its first season played before it started (t, before state.todayDate).
+  function todayDate(state) {
+    if (state.todayDate !== undefined) return state.todayDate;
+    var s = state.season;   // older start-today saves: the day after the last real result of the first season
+    if (!s || s.year !== state.startYear || !s.days) return null;
+    var last = null;
+    s.days.forEach(function (d) { (d.games || []).forEach(function (g) { if (g.real && !g.cupKO) last = d.date; }); });
+    return last ? last + 'z' : null;
+  }
+  function realHighs(state, id) {
+    var H = glob('CAREER_HIGHS'), x = H && state && H[state.startYear] && H[state.startYear][id];
+    if (!x) return null;
+    var out = { r: {}, p: {} }, cut = x.t ? todayDate(state) : null;
+    HI.forEach(function (k) {
+      if (x.r && x.r[k]) out.r[k] = x.r[k].slice();
+      if (x.p && x.p[k]) out.p[k] = x.p[k].slice();
+      if (cut && x.t[k] && x.t[k][2] < cut) out.r[k] = mergeHigh(out.r[k] || null, x.t[k]);
     });
     return out;
   }
@@ -277,7 +299,7 @@
 
   var RECORDS = {
     HI: HI, TOT: TOT, LABEL: LABEL, SHORT: SHORT, SINCE: SINCE, PO_KEYS: PO_KEYS,
-    archive: archive, careerHighs: careerHighs, totals: totals, prior: prior, board: board, cutoff: cutoff, rankOf: rankOf,
+    archive: archive, careerHighs: careerHighs, realHighs: realHighs, totals: totals, prior: prior, board: board, cutoff: cutoff, rankOf: rankOf,
     singleGame: singleGame, realGames: realGames, realCut: realCut, realLabel: realLabel, seasonHighs: seasonHighs, trackingSince: trackingSince, passes: passes,
     comma: comma, ord: ord
   };

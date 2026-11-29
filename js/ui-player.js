@@ -119,16 +119,31 @@
   }
 
   // Career highs (single games, js/records.js) and career totals with the all-time rank.
+  // real career highs for a start year (tools/build-highs.js), loaded the first time a player page needs them
+  const HIGHS_FILES = { 2027: 'data/highs-2027.js' };
+  let highsLoading = {};
+  function needHighs(year) {
+    const f = HIGHS_FILES[year];
+    if (!f || (window.CAREER_HIGHS && window.CAREER_HIGHS[year]) || highsLoading[year]) return false;
+    highsLoading[year] = true;
+    const sc = document.createElement('script');
+    sc.src = f;
+    sc.onload = () => { if (/^#\/player\//.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange')); };
+    document.head.appendChild(sc);
+    return true;
+  }
   function highsHtml(p) {
     const R = window.RECORDS, g = UI.state.game;
     if (!R || !g) return '';
+    needHighs(g.startYear);
+    const realOn = !!(window.CAREER_HIGHS && window.CAREER_HIGHS[g.startYear]);
     const hi = R.careerHighs(g, p);
     const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const day = d => { const x = String(d || '').split('-'); return x.length === 3 ? `${MON[+x[1] - 1]} ${+x[2]}, ${x[0]}` : ''; };
     const cellHi = x => x ? `<b>${esc(x[0])}</b><small>vs ${esc(x[3])}, ${esc(day(x[2]))}${x[1] > 1 ? ' (' + esc(x[1]) + 'x)' : ''}</small>` : '<span class="muted">-</span>';
     const any = ['r', 'p'].some(ph => Object.keys(hi[ph]).length);
     const y = R.trackingSince(g);
-    const since = 'Single games since this save started tracking' + (y ? ' (' + UI.seasonLabel(y) + ')' : '') + '.';
+    const since = realOn ? 'Single games: his real NBA career plus this save.' : 'Single games since this save started tracking' + (y ? ' (' + UI.seasonLabel(y) + ')' : '') + '.';
     const cellTot = (ph, k) => {
       const r = R.rankOf(g, p, ph, k);
       return r.v ? `<b>${R.comma(r.v)}</b>${r.rank ? `<small>${esc(R.ord(r.rank))} all-time</small>` : ''}` : '<span class="muted">-</span>';

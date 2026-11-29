@@ -171,6 +171,9 @@
         var name = p.name || row.name || row.id;
         var reb = (row.oreb || 0) + (row.dreb || 0);
         var hi = p.highs || { pts: 0, reb: 0, ast: 0 };
+        // his real career highs count too (data/highs-YYYY.js), so a 30-point night is not a "career high" for Luka
+        var RQ = (typeof window !== "undefined" ? window : global).RECORDS, RH = RQ && RQ.realHighs ? RQ.realHighs(state, row.id) : null;
+        if (RH) hi = { pts: Math.max(hi.pts, RH.r.pts ? RH.r.pts[0] : 0), reb: Math.max(hi.reb, RH.r.reb ? RH.r.reb[0] : 0), ast: Math.max(hi.ast, RH.r.ast ? RH.r.ast[0] : 0) };
         var vs = nick(state, other.abbr);
         var result = (won ? 'win over the ' : 'loss to the ') + vs;
         if (row.pts >= 60) {

@@ -70,6 +70,12 @@
     merge(career, add.career, function (x) { return x.year + "|" + x.team; });
     Object.keys(base.awards || {}).forEach(function (id) { var l = base.awards[id].filter(function (x) { return x.year < year; }); if (l.length) awards[id] = l; });
     merge(awards, add.awards, function (x) { return x.year + "|" + x.award; });
+    // the start files stop after 2015-16 except titles: real awards from 2016-17 on (data/awards-recent.js), seasons before this start
+    if (W.AWARDS_RECENT) {
+      var rec = {};
+      Object.keys(W.AWARDS_RECENT).forEach(function (id) { var l = W.AWARDS_RECENT[id].filter(function (x) { return x.year < year; }); if (l.length) rec[id] = l; });
+      merge(awards, rec, function (x) { return x.year + "|" + x.award; });
+    }
     var h = base.history || {}, ah = add.history || {};
     var seen = {}, champs = [];
     (h.champions || []).concat(ah.champions || []).forEach(function (c) { if (c && c.year < year && !seen[c.year]) { seen[c.year] = 1; champs.push(c); } });
@@ -212,6 +218,7 @@
     // a start's first season: AI rotations lean on who really played (real minutes per game that season)
     if (other && base.seasonStats) Object.keys(base.seasonStats).forEach(function (id) { var rp = state.players[id]; if (rp) rp.realMpg = { year: base.season, mpg: base.seasonStats[id].mpg }; });
     var today = opts.today && base.today ? base.today : null;
+    state.todayDate = today ? today.date : null;   // real games before this date happened in this league (js/records.js career highs)
     if (today) todayRosters(state, today);
     state._cupLater = !!today;   // a start-today league draws the Cup from its real groups once the real scores are in
     startSeason(state);
