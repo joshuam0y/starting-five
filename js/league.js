@@ -337,6 +337,19 @@
       ["g", "gs", "min", "pts", "fgm", "fga", "tpm", "tpa", "ftm", "fta", "oreb", "dreb", "ast", "stl", "blk", "tov", "pf", "td"].forEach(function (k, i) { line[k] = t[i] || 0; });
       s.playerStats[id] = line;
     });
+    // how they really play this season: shot volume, threes, passing and foul drawing from the real games so far blend
+    // into each player's style (more games, more weight), so a rookie carrying his team keeps shooting like it
+    if (E.tEncode && E.tendencyOf) Object.keys(T.totals || {}).forEach(function (id) {
+      var p = state.players[id], t = T.totals[id];
+      if (!p || !t || t[0] < 4 || t[2] < 60) return;
+      var g = t[0], min = t[2], fga = t[5], tpa = t[7], fta = t[9], ast = t[12], w = g / (g + 8);
+      var base = Object.assign({}, E.tendencyOf(p) || {}), real = {
+        usage: E.tEncode("usage", (fga + 0.44 * fta) / min * 36), pass: E.tEncode("pass", ast / min * 36),
+        three: fga >= 20 ? E.tEncode("three", tpa / fga) : null, drawFoul: fga >= 20 ? E.tEncode("drawFoul", fta / fga) : null
+      };
+      Object.keys(real).forEach(function (k) { if (real[k] != null && base[k] != null) base[k] = Math.round(base[k] * (1 - w) + real[k] * w); });
+      p.tend = base;
+    });
     Object.keys(T.injuries || {}).forEach(function (id) {
       var p = state.players[id], x = T.injuries[id];
       if (!p || p.retired) return;

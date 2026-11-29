@@ -173,8 +173,8 @@
     blkK: 0.8,
     tendBlend: 0.7,           // weight of the tendencies against the rating-based style
     astKnee: 1.3,             // assist weight (log) where the top passers start to flatten
-    usageKnee: 1.55,          // usage weight where the top end starts to flatten
-    usageTop: 0.62,           //   and how much of the rest still counts
+    usageKnee: 1.7,           // usage weight where the top end starts to flatten
+    usageTop: 0.8,            //   and how much of the rest still counts
     tendUsageExp: 1.7,        // usage weight = (usage rate / league average) ^ this (the sim spreads shots less than real teams)
     tendPassExp: 1.45,         // assist weight from the pass tendency = (assists per 36 / league average) ^ this
     tendPassBlend: 0.88,      // real passing tendencies count more than the rating and position model (Jokic, Trae)
