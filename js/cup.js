@@ -125,7 +125,7 @@
   function setup(state, opts) {
     opts = opts || {};
     var s = state.season, CBA = W.CBA;
-    if (!s || s.cup || !s.teams || s.teams.length !== 30) return null;
+    if (!s || s.cup || s.cancelled || !s.teams || s.teams.length !== 30) return null;
     var on = CBA && CBA.rules ? CBA.rules(s.year).nbaCup : s.year >= 2024;
     if (!on) return null;
     var rows = opts.real || [];

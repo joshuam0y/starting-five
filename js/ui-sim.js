@@ -330,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { expansionProtect: 'EXPANSION DRAFT', worldNews: 'BREAKING NEWS', storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { expansionProtect: 'EXPANSION DRAFT', worldNews: 'BREAKING NEWS', storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'YOUR CALL', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {
@@ -429,14 +429,10 @@
     if (c.games) fx.push(c.games + '-game season');
     if (c.cba) fx.push('Changes contracts and the cap');
     if (c.young) fx.push('Younger draft classes');
-    const yes = t ? t.yes : 0, no = t ? t.no : 0, need = t ? t.need : 20;
-    const swing = yes === need - 1 ? 'Your vote decides it.' : yes >= need ? 'It passes without you, unless you sway it.' : yes + 1 < need ? 'It is short. It will fail without a late push.' : '';
-    return `<div class="rv"><div class="rv-hero"><small>BOARD OF GOVERNORS | ${esc(UI.seasonLabel(e.year))} PROPOSAL</small><h2>${esc(c.headline.replace(/^NBA /, '').toUpperCase())}</h2></div>
+    return `<div class="rv"><div class="rv-hero"><small>FROM THE LEAGUE OFFICE | ${esc(UI.seasonLabel(e.year))}</small><h2>${esc(c.headline.replace(/^NBA /, '').toUpperCase())}?</h2></div>
       <p class="rv-text">${esc(c.body.replace('{season}', 'the ' + UI.seasonLabel(e.year) + ' season'))}</p>
       ${fx.length ? `<ul class="rv-fx">${fx.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <div class="rv-count"><div class="rv-bar" role="img" aria-label="${yes} leaning yes, ${no} leaning no"><i class="y" style="width:${yes / 30 * 100}%"></i><i class="n" style="width:${no / 30 * 100}%"></i><b style="left:${need / 30 * 100}%"></b></div>
-        <div class="rv-nums"><span><b>${yes}</b> LEANING YES</span><span>${need} TO PASS</span><span><b>${no}</b> LEANING NO</span></div>
-        ${swing ? `<p class="rv-swing">${esc(swing)}</p>` : ''}</div></div>`;
+      <p class="rv-swing">The league wants to do this. It is your call.</p></div>`;
   }
   function rosterBody(e) {
     if (e.kind === 'short') {
@@ -537,7 +533,7 @@
       }
       try { UI.state.L.resolveEvent(g, i, answer); } catch (x) { console.warn('resolveEvent failed', x); UI.toast('Could not apply that decision: ' + x.message, 'error'); }
       if (typeof e.result === 'string') UI.toast(e.result);
-      if (e.type === 'ruleVote' && e.result && typeof e.result === 'object') UI.toast((e.result.passed ? 'Approved ' : 'Voted down ') + e.result.yes + '-' + e.result.no + '.');
+      if (e.type === 'ruleVote' && e.result && typeof e.result === 'object') UI.toast(e.result.passed ? 'Done: ' + e.result.label + '.' : 'Nothing changes.');
       const r = e.result;
       if (r && r.message && !(e.type === 'contractDecision' && answer === 'accept')) UI.toast(r.message, r.ok === false ? 'error' : '');
       const nav = (r && r.navigate) || e.navigate || null;

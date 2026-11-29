@@ -302,6 +302,19 @@
       c.mipKnown = !!(prev && prev.g >= 25);     // back from a lost season is a comeback, not improvement
     });
     var mipList = sortBy(mipPool.filter(function (c) { return c.mipKnown; }), 'mip');
+    // Newer awards (each announced the season it starts, js/future.js): Hustle (steals, blocks, offensive boards
+    // in real minutes), Teammate of the Year (a winning veteran in a good mood) and Iron Man (most games, then minutes)
+    var played = all.filter(function (c) { return c.line.g >= Math.floor(G * 0.6) && c.line.mpg >= 18; });
+    var hustleList = year >= 2029 ? sortBy(played.map(function (c) { c.hu = (c.line.spg * 1.3 + c.line.bpg + (c.line.rpg - c.line.drpg) * 0.9) * 36 / Math.max(18, c.line.mpg) + 0.04 * c.line.mpg; return c; }), 'hu') : [];
+    var mateList = year >= 2030 ? sortBy(played.filter(function (c) { return (+c.p.age || 0) >= 30 && c.winPct >= 0.5; }).map(function (c) {
+      c.tm = (+c.p.age - 30) * 0.6 + c.winPct * 20 + ((typeof c.p.mood === 'number' ? c.p.mood : 60) - 50) * 0.12 - Math.max(0, c.line.ppg - 18) * 0.3; return c; }), 'tm') : [];
+    var ironList = year >= 2031 ? sortBy(all.map(function (c) { c.im = c.line.g * 1000 + c.line.g * c.line.mpg; return c; }), 'im') : [];
+    // Comeback Player of the Year (a new award from 2027-28): the best season after one he mostly missed
+    var cbList = year >= 2028 ? sortBy(all.filter(function (c) {
+      if (c.rookie || c.line.g < Math.floor(G * 0.6)) return false;
+      var pv = lastSeasonLine(state, c.p); if (!pv || pv.g >= 30) return false;
+      c.cb = c.value + 0.1 * c.line.ppg; return true;
+    }), 'cb') : [];
 
     var positional = year < 2024;
     var nbaRanked = sortBy(eligible, 'nba');
@@ -327,13 +340,15 @@
       roy: royList[0] ? royList[0].id : null,
       smoy: smoyList[0] ? smoyList[0].id : null,
       mip: mipList[0] ? mipList[0].id : null,
+      comeback: cbList[0] ? cbList[0].id : null,
+      hustle: hustleList[0] ? hustleList[0].id : null, teammate: mateList[0] ? mateList[0].id : null, ironman: ironList[0] ? ironList[0].id : null,
       coy: coy.winner,
       allNba: allNba,
       allDefense: allDefense,
       allRookie: allRookie,
       ballots: {
         mvp: ballot(mvpList, 'mvp', 10), dpoy: ballot(defList, 'defense', 5), roy: ballot(royList, 'roy', 5),
-        smoy: ballot(smoyList, 'smoy', 5), mip: ballot(mipList, 'mip', 5), coy: coy.ballot
+        smoy: ballot(smoyList, 'smoy', 5), mip: ballot(mipList, 'mip', 5), comeback: ballot(cbList, 'cb', 5), coy: coy.ballot
       }
     };
     if (year >= 2023) {
@@ -476,6 +491,10 @@
     if (res.roy) give(res.roy, 'ROY');
     if (res.smoy) give(res.smoy, '6MOY');
     if (res.mip) give(res.mip, 'MIP');
+    if (res.comeback) give(res.comeback, 'Comeback Player of the Year');
+    if (res.hustle) give(res.hustle, 'Hustle Award');
+    if (res.teammate) give(res.teammate, 'Teammate of the Year');
+    if (res.ironman) give(res.ironman, 'Iron Man Award');
     if (res.clutch) give(res.clutch, 'Clutch Player of the Year');
     var nth = ['1st', '2nd', '3rd'];
     (res.allNba || []).forEach(function (t, i) { t.forEach(function (id) { give(id, 'All-NBA ' + nth[i] + ' Team'); }); });
@@ -598,7 +617,7 @@
   }
 
   var AWARD_POINTS = {
-    'MVP': 16, 'Finals MVP': 8, 'Champion': 3, 'DPOY': 5, 'ROY': 2, '6MOY': 1.5, 'MIP': 1, 'All-Star': 2.5,
+    'MVP': 16, 'Finals MVP': 8, 'Champion': 3, 'DPOY': 5, 'ROY': 2, '6MOY': 1.5, 'MIP': 1, 'Comeback Player of the Year': 1, 'All-Star': 2.5,
     'All-NBA 1st Team': 6, 'All-NBA 2nd Team': 4, 'All-NBA 3rd Team': 2.5,
     'All-Defensive 1st Team': 1.5, 'All-Defensive 2nd Team': 1
   };

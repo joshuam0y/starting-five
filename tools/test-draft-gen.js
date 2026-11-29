@@ -56,7 +56,7 @@ everyReal.forEach(p => Object.keys(p).forEach(k => {
 }));
 const required = Object.keys(keyCount).filter(k => keyCount[k] === everyReal.length);
 const optional = Object.keys(keyCount).filter(k => keyCount[k] < everyReal.length);
-const EXTRA_OK = ['college', 'country', 'fictional'];
+const EXTRA_OK = ['college', 'country', 'fictional', 'father', 'realBoard'];   // father: a son of an NBA player; realBoard: named from the real big board
 console.log('  real fields on every prospect: ' + required.join(', '));
 console.log('  real optional fields (not generated): ' + optional.join(', '));
 let missing = [], badType = [], extras = new Set(), badAttrs = 0, badVals = [];

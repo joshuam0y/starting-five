@@ -34,6 +34,9 @@
     small: { label: 'SMALL BALL', note: 'Speed and shooting, a wing at the 4', posK: 0.55, bias: function (p) { return clamp(((A(p, 'speed') + A(p, 'three')) / 2 - 62) * 0.3, -6, 7); } },
     big: { label: 'BIG LINEUP', note: 'Size, boards and the paint', bias: function (p) { return clamp(((A(p, 'dreb') + A(p, 'block') + A(p, 'strength')) / 3 - 55) * 0.3, -6, 7); } },
     young: { label: 'YOUNG PLAYERS', note: 'Develop the kids', young: true, starters: [34, 33, 32, 30, 29], bench: [24, 22, 18, 12, 6] },
+    pace: { label: 'PACE AND SPACE', note: 'Run, and five who can shoot', posK: 0.7, bias: function (p) { return clamp(((A(p, 'speed') + A(p, 'three') + A(p, 'pass')) / 3 - 63) * 0.3, -6, 7); } },
+    veterans: { label: 'VETERANS', note: 'Experience first, steady minutes', starters: [33, 32, 31, 30, 30], bench: [24, 22, 20, 18], bias: function (p) { return clamp(((+p.age || 26) - 27) * 0.9, -5, 6); } },
+    grit: { label: 'GRIT AND GRIND', note: 'Toughness, defense and the glass', bias: function (p) { return clamp(((A(p, 'perD') + A(p, 'intD') + A(p, 'oreb') + A(p, 'strength')) / 4 - 58) * 0.3, -6, 7); } },
     // Draft Challenge teams (js/challenge.js): the five picks carry the load, the scrub bench fills in
     challenge: { label: 'IRON FIVE', note: 'Starters play 38 to 40', starters: [40, 39, 38, 38, 37], bench: [18, 14, 10, 6] }
   };
@@ -1891,6 +1894,7 @@
     var out = { gamesPlayed: [], phaseChanged: false, injuries: [], daysPlayed: 0 };
     n = n == null ? 1 : n;
     for (var i = 0; i < n; i++) {
+      if (season.phase === 'regular' && season.day >= season.days.length && season.cancelled) { finishSeason(season); out.phaseChanged = true; break; }   // no games, no playoffs
       if (season.phase === 'regular' && season.day >= season.days.length) {
         season.phase = 'playoffs';
         season.playoffs = seedPlayoffs(season);
@@ -1914,6 +1918,7 @@
       if (season.phase === 'playoffs' && season.playoffs && season.playoffs.champion) {
         finishSeason(season); out.phaseChanged = true; break;
       }
+      if (season.phase === 'regular' && season.day >= season.days.length && i === n - 1 && season.cancelled) { finishSeason(season); out.phaseChanged = true; break; }
       if (season.phase === 'regular' && season.day >= season.days.length && i === n - 1) {
         // regular season just ended on the last requested day: seed now so the UI sees the bracket
         season.phase = 'playoffs';
@@ -2242,6 +2247,15 @@
       nextRound.push(makeSeries(season, 'F', 'Finals', R, e.winner, seedOf(e, e.winner), w.winner, seedOf(w, w.winner), startDay, winsFor(spec, R)));
     } else if (b.round === 1 && spec && spec.bye) {
       nextRound = byeRound2(season, b, spec, startDay);
+    } else if (spec && spec.reseed) {
+      // reseeded: in each conference the best seed left plays the lowest seed left
+      ['East', 'West'].forEach(function (c, ci) {
+        var ws = round.filter(function (x) { return x.conf === c; }).map(function (x) { return { a: x.winner, s: seedOf(x, x.winner) }; }).sort(function (p, q) { return p.s - q.s; });
+        for (var j = 0; j < Math.floor(ws.length / 2); j++) {
+          var hi = ws[j], lo = ws[ws.length - 1 - j];
+          nextRound.push(makeSeries(season, c[0] + (b.round + 1) + '-' + (j + 1), c, b.round + 1, hi.a, hi.s, lo.a, lo.s, startDay + ((j + ci) % 2), winsFor(spec, b.round + 1)));
+        }
+      });
     } else {
       ['East', 'West'].forEach(function (c, ci) {
         var list = round.filter(function (x) { return x.conf === c; });

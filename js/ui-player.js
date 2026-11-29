@@ -193,7 +193,7 @@
   }
 
   // ---------- awards ----------
-  const ORDER = ['Champion', 'MVP', 'Finals MVP', 'DPOY', 'ROY', '6MOY', 'MIP', 'Scoring Champion', 'Rebounding Champion', 'Assists Champion',
+  const ORDER = ['Champion', 'MVP', 'Finals MVP', 'DPOY', 'ROY', '6MOY', 'MIP', 'Comeback Player of the Year', 'Hustle Award', 'Teammate of the Year', 'Iron Man Award', 'Scoring Champion', 'Rebounding Champion', 'Assists Champion',
     'Steals Champion', 'Blocks Champion', 'Three-Point Champion',
     'All-NBA 1st Team', 'All-NBA 2nd Team', 'All-NBA 3rd Team', 'All-Defensive 1st Team', 'All-Defensive 2nd Team',
     'All-Defensive 3rd Team', 'All-Rookie 1st Team', 'All-Rookie 2nd Team', 'All-Rookie 3rd Team', 'All-Star'];
@@ -203,7 +203,7 @@
   };
   // Header badges: short label per award family (All-NBA and All-Defensive teams count together).
   const BADGE = [['Champion', 'Champion'], ['MVP', 'MVP'], ['Finals MVP', 'Finals MVP'], ['DPOY', 'DPOY'], ['ROY', 'ROY'],
-    ['6MOY', '6MOY'], ['MIP', 'MIP'], ['Scoring Champion', 'Scoring Champ'], ['Rebounding Champion', 'Rebounding Champ'], ['Assists Champion', 'Assists Champ'],
+    ['6MOY', '6MOY'], ['MIP', 'MIP'], ['Comeback Player of the Year', 'Comeback'], ['Hustle Award', 'Hustle'], ['Teammate of the Year', 'Teammate'], ['Iron Man Award', 'Iron Man'], ['Scoring Champion', 'Scoring Champ'], ['Rebounding Champion', 'Rebounding Champ'], ['Assists Champion', 'Assists Champ'],
     ['Steals Champion', 'Steals Champ'], ['Blocks Champion', 'Blocks Champ'], ['Three-Point Champion', '3PT Champ'], [/^All-NBA/, 'All-NBA'], [/^All-Defensive/, 'All-Defense'], ['All-Star', 'All-Star']];
   const rankOf = a => { const i = ORDER.indexOf(a); return i < 0 ? ORDER.length : i; };
   const major = a => rankOf(a) <= 7;

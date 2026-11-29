@@ -27,7 +27,7 @@
       default: return '';
     }
   }
-  const TITLES = { roy: 'Rookie of the Year', mip: 'Most Improved Player', smoy: 'Sixth Man of the Year', dpoy: 'Defensive Player of the Year',
+  const TITLES = { comeback: 'Comeback Player of the Year', hustle: 'Hustle Award', teammate: 'Teammate of the Year', ironman: 'Iron Man Award', roy: 'Rookie of the Year', mip: 'Most Improved Player', smoy: 'Sixth Man of the Year', dpoy: 'Defensive Player of the Year',
     coy: 'Coach of the Year', clutch: 'Clutch Player of the Year', mvp: 'Most Valuable Player' };
   const TEAM_TITLES = { allRookie: 'All-Rookie', allDefense: 'All-Defensive', allNba: 'All-NBA' };
   const NTH = ['First', 'Second', 'Third'];
@@ -160,7 +160,7 @@
       fin = fin.filter((x, i) => i === 0 || x.pts == null || x.pts > 0).slice(0, 5);
       out.push({ kind: key === 'mvp' ? 'mvp' : 'single', key, title: TITLES[key], trophy: trophy(key, year), fin });
     };
-    ['roy', 'mip', 'smoy', 'dpoy', 'coy'].forEach(single);
+    ['roy', 'mip', 'comeback', 'smoy', 'dpoy', 'hustle', 'teammate', 'ironman', 'coy'].forEach(single);
     if (year >= 2023 || res.clutch) single('clutch');
     [['allRookie', 2], ['allDefense', 2], ['allNba', 3]].forEach(([key, n]) => {
       const teams = Array.isArray(res[key]) ? res[key] : [];

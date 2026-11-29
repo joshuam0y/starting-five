@@ -70,6 +70,16 @@
       headline: 'High Schoolers Can Enter The Draft Again',
       body: 'The one-and-done rule is gone: 18 year olds are eligible again from the {season} draft on (the draft held the summer before). Classes get younger and rawer.' }
   ];
+  // playoff formats (js/future.js startSeason sets them on the season's playoff spec)
+  CHANGES.push(
+    { id: 'firstFive', cat: 'format', w: 0.6, once: true, from: 2028, headline: 'First Round Goes Back To Best-Of-Five', body: 'From {season}, first-round series are best-of-five: less rest for the favorites, more upsets.' },
+    { id: 'reseed', cat: 'format', w: 0.6, once: true, from: 2028, headline: 'Playoffs Reseeded Every Round', body: 'From {season}, the best seed left in each conference always plays the lowest seed left.' });
+  // alternatives the GM can pick instead of a proposal (alt: never proposed on their own)
+  CHANGES.push(
+    { id: 'shotClock22', cat: 'game', alt: true, once: true, mods: { pace: 1.03, tov: 1.015 }, headline: 'Shot Clock Cut To 22 Seconds', body: 'A smaller step: 22 seconds from {season}. A little more pace, a few more rushed shots.' },
+    { id: 'shotClock28', cat: 'game', alt: true, once: true, mods: { pace: 0.95, tov: 0.98 }, headline: 'Shot Clock Goes Up To 28 Seconds', body: 'More time to run an offense from {season}: fewer possessions and fewer rushed shots.' },
+    { id: 'season76', cat: 'format', alt: true, once: true, games: 76, headline: 'Regular Season Cut To 76 Games', body: 'Teams play 76 games from {season}: more rest, the same playoff race.' },
+    { id: 'draft17', cat: 'money', alt: true, once: true, young: 1, headline: 'Draft Age Lowered To 17', body: 'The best high school juniors can declare from the {season} draft on. Classes get very young and very raw.' });
   // world events: not voted on, they just happen (js/future.js world), some for one season only
   CHANGES.push(
     { id: 'pandemic', cat: 'world', oneYear: true, games: 66, headline: 'Pandemic Pauses The NBA', body: 'A new virus shuts arenas down. The {season} season will be cut to 66 games, with testing, empty arenas for weeks and a bubble if it comes to that.' },
@@ -146,7 +156,8 @@
       }
     }
     // a world event now and then: pandemics, lockouts, disasters, a franchise on the move, and the odd UFO
-    if (settingOn(state, 'futureRules') && rng() < 0.18) world(state, next, done, rng);
+    // one world event every summer
+    if (settingOn(state, 'futureRules')) world(state, next, done, rng);
     // a second wave to 34 teams, years after the first: two of the cities that do not have a team
     if (X && X.addSecond && settingOn(state, 'futureExpansion') && f.expansion && X.isExpanded(state) && !f.expansion2 && done - f.expansion.year >= 5 && rng() < 0.25) {
       var west = NEW_HOMES.filter(function (h) { return !state.teams[h[0]] && /MEX|VAN|KCK/.test(h[0]); })[0], east = NEW_HOMES.filter(function (h) { return !state.teams[h[0]] && /MTL|LOU/.test(h[0]); })[0];
@@ -164,6 +175,7 @@
       var used = {};
       f.changes.forEach(function (c) { used[c.id] = c.year; });
       var pool = CHANGES.filter(function (c) {
+        if (c.alt || c.cat === 'world') return false;
         if (c.from && next < c.from) return false;
         if (c.once && used[c.id] != null) return false;
         if (used[c.id] != null && next - used[c.id] < 6) return false;
@@ -195,43 +207,41 @@
   var LEAN = { arcBack: 0.58, shotClock20: 0.6, freedom: 0.66, physical: 0.55, fourPoint: 0.5, season72: 0.52, lotteryFlat: 0.6, mediaDeal: 0.75, supermaxGone: 0.55, highSchool: 0.62 };
   var PASS = 20;
   function winPct(state, a) { var st = state.season && state.season.standings && state.season.standings[a]; return st && (st.w + st.l) ? st.w / (st.w + st.l) : 0.5; }
+  // The league office proposes; the user, the GM with the deciding say, picks the proposal, an alternative or no change.
+  var ALTS = {
+    shotClock20: [['shotClock20', '20-SECOND SHOT CLOCK'], ['shotClock22', '22 SECONDS'], ['shotClock28', '28 SECONDS'], ['none', 'KEEP 24']],
+    season72: [['season72', '72 GAMES'], ['season76', '76 GAMES'], ['none', 'KEEP 82']],
+    highSchool: [['highSchool', 'LET 18-YEAR-OLDS IN'], ['draft17', 'GO TO 17'], ['none', 'KEEP ONE-AND-DONE']],
+    arcBack: [['arcBack', 'MOVE THE LINE BACK'], ['none', 'KEEP THE LINE']],
+    fourPoint: [['fourPoint', 'ADD THE 4-POINT LINE'], ['none', 'NO 4-POINTERS']],
+    lotteryFlat: [['lotteryFlat', 'FLATTEN THE ODDS'], ['none', 'KEEP THE ODDS']],
+    mediaDeal: [['mediaDeal', 'SIGN THE DEAL'], ['none', 'WAIT FOR A BETTER ONE']],
+    supermaxGone: [['supermaxGone', 'ELIMINATE IT'], ['none', 'KEEP THE SUPERMAX']],
+    firstFive: [['firstFive', 'BEST-OF-FIVE FIRST ROUND'], ['none', 'KEEP BEST-OF-SEVEN']],
+    reseed: [['reseed', 'RESEED EVERY ROUND'], ['none', 'KEEP THE BRACKET']]
+  };
   function propose(state, c, next, done, rng) {
-    var f = fut(state), votes = {};
-    Object.keys(state.teams || {}).forEach(function (a) {
-      if (a === state.userTeam) return;
-      var p = LEAN[c.id] != null ? LEAN[c.id] : 0.6, w = winPct(state, a);
-      if (c.id === 'lotteryFlat') p += (w - 0.5) * 1.4;          // bad teams want their best odds
-      if (c.id === 'supermaxGone') p -= (w - 0.5) * 1.2;         // contenders keep their stars with the supermax
-      if (c.id === 'season72') p += 0.1 * gauss(rng);
-      p += 0.12 * gauss(rng);
-      votes[a] = rng() < clamp(p, 0.05, 0.95) ? 1 : 0;
-    });
-    f.vote = { id: c.id, year: next, announced: done, votes: votes, user: null };
-    post(state, 'Owners To Vote: ' + c.headline.replace(/^NBA /, ''), 'The Board of Governors votes this summer on a proposal for the ' + seasonLabel(next) + ' season. It needs 20 of 30 votes to pass.');
-    if (state.events && state.teams && state.teams[state.userTeam]) state.events.push({ type: 'ruleVote', ruleId: c.id, year: next,
-      options: [{ value: 'yes', label: 'VOTE YES' }, { value: 'no', label: 'VOTE NO' }, { value: 'abstain', label: 'ABSTAIN' }] });
+    var f = fut(state);
+    f.vote = { id: c.id, year: next, announced: done, user: null };
+    post(state, 'League Proposes: ' + c.headline.replace(/^NBA /, ''), 'The league office wants it for the ' + seasonLabel(next) + ' season. The decision is yours.');
+    var opts = (ALTS[c.id] || [[c.id, 'MAKE IT HAPPEN'], ['none', 'NO THANKS']]).map(function (o) { return { value: o[0], label: o[1] }; });
+    if (state.events && state.teams && state.teams[state.userTeam]) state.events.push({ type: 'ruleVote', ruleId: c.id, year: next, options: opts });
   }
-  function tally(state) {
-    var v = state.future && state.future.vote; if (!v) return null;
-    var yes = 0, no = 0;
-    Object.keys(v.votes).forEach(function (a) { if (v.votes[a]) yes++; else no++; });
-    if (v.user === 'yes') yes++; else if (v.user === 'no') no++;
-    return { yes: yes, no: no, need: PASS, id: v.id, year: v.year, user: v.user };
-  }
-  // the user's vote (LEAGUE.resolveEvent), then the result; a vote nobody cast is settled when the season starts
+  function tally(state) { var v = state.future && state.future.vote; return v ? { id: v.id, year: v.year } : null; }
+  // the user's call (LEAGUE.resolveEvent); with no answer by the next season nothing changes
   function castVote(state, answer) {
     var f = fut(state), v = f.vote; if (!v || v.done) return null;
-    v.user = answer === 'yes' || answer === 'no' ? answer : 'abstain';
-    var t = tally(state), c = BY_ID[v.id], pass = t.yes >= PASS;
-    v.done = true; v.passed = pass; v.result = [t.yes, t.no];
-    (f.votes = f.votes || []).push({ id: v.id, year: v.year, yes: t.yes, no: t.no, passed: pass, user: v.user });
-    if (pass) f.changes.push({ id: v.id, year: v.year, announced: v.announced });
-    var by = ' (' + t.yes + '-' + t.no + (v.user !== 'abstain' ? ', your vote: ' + v.user : '') + ')';
-    if (pass) post(state, 'Approved: ' + c.headline.replace(/^NBA /, ''), c.body.replace('{season}', 'the ' + seasonLabel(v.year) + ' season') + ' The owners approved it' + by + '.');
-    else post(state, 'Voted Down: ' + c.headline.replace(/^NBA /, ''), 'The proposal fell short of the 20 votes it needed' + by + '. Nothing changes for the ' + seasonLabel(v.year) + ' season.');
+    var pick = BY_ID[answer] ? answer : null, c = BY_ID[v.id];
+    v.done = true; v.user = pick || 'none';
+    (f.votes = f.votes || []).push({ id: v.id, year: v.year, pick: v.user });
+    if (pick) {
+      var d = BY_ID[pick];
+      f.changes.push({ id: pick, year: v.year, announced: v.announced });
+      post(state, 'Approved: ' + d.headline.replace(/^NBA /, ''), d.body.replace('{season}', 'the ' + seasonLabel(v.year) + ' season'));
+    } else post(state, 'No Change: ' + c.headline.replace(/^NBA /, '') + ' Shelved', 'The proposal is off the table. Nothing changes for the ' + seasonLabel(v.year) + ' season.');
     f.vote = null;
     activate(state);
-    return { passed: pass, yes: t.yes, no: t.no };
+    return { passed: !!pick, pick: pick, label: pick ? BY_ID[pick].headline : 'No change' };
   }
 
   var NEW_HOMES = [['MEX', 'Mexico City', 'Aztecas', ['#006847', '#CE1126']], ['VAN', 'Vancouver', 'Grizzlies', ['#00B2A9', '#E43C40']], ['KCK', 'Kansas City', 'Monarchs', ['#1D428A', '#C4A353']],
@@ -242,6 +252,40 @@
     ['League Explores A Game On The Moon', 'The commissioner says a regular-season game in low gravity is "a long way off, but on the list". Dunk contest ideas are already pouring in.'],
     ['Robot Referee Tested In Summer League', 'An AI official called a perfect game, then ejected a mascot. The union has questions.']
   ];
+  // Headlines that fit the real calendar (season-ending year from, to): once each, as summer news or in-season pop-ups
+  var HEADLINES = [
+    ['europe', 2028, null, 'NBA Europe Tips Off', 'The league\'s new European competition opens in London, Paris, Berlin, Madrid and Milan. Scouts say its best teenagers will be in the draft within a few years.'],
+    ['olyLA', 2029, 2029, 'Team USA Wins Gold In Los Angeles', 'At home, in the 2028 Olympics. The final in Inglewood drew the biggest TV audience for basketball in years.'],
+    ['prez', 2029, 2029, 'America Elects Its First Woman President', 'Election night made history. At the inauguration she promised to throw out the first pitch, then corrected herself: "the first jump ball."'],
+    ['aiRef', 2031, null, 'AI Replay Center Now Rules On Every Call', 'Every whistle is checked by the league\'s replay system in under two seconds. Coaches say they miss yelling at a person.'],
+    ['olyBris', 2033, 2033, 'Team USA Takes Gold In Brisbane', 'The 2032 Olympic final went to overtime. Three NBA stars said it was the best game of their lives.'],
+    ['heat', 2034, null, 'Record Heat: Phoenix Game Moved To A Midnight Tip-Off', 'With the city past 120 degrees and the power grid strained, the league moved the game to midnight. Fans came anyway.'],
+    ['taxi', 2036, null, 'Flying Taxis Take Off; Teams Ban Players From Riding Them', 'Air taxis now cross Dallas, Los Angeles and Miami. Every team added the same line to its contracts within a week.'],
+    ['mars', 2038, null, 'Astronauts Land On Mars, Ask For League Pass', 'The first crew on Mars watches games on a 20-minute delay. Their first message home asked who won the night before.'],
+    ['woman', 2040, null, 'First Woman Drafted Into The NBA', 'A 6-foot-6 guard from the WNBA pipeline went in the second round to a standing ovation. She says she plans to make the roster, not history.'],
+    ['coast', 2042, null, 'Climate Report: Coastal Arenas Face Rising Seas', 'A new report warns that arenas in Miami, New Orleans and Boston could flood at high tide within 20 years. Owners are reading it closely.']
+  ];
+  function pickHeadline(state, year, rng) {
+    var f = fut(state), used = f.hl || (f.hl = {});
+    var pool = HEADLINES.filter(function (h) { return !used[h[0]] && year >= h[1] && (h[2] == null || year <= h[2]); });
+    if (!pool.length) return null;
+    var h = pool[Math.floor(rng() * pool.length)];
+    used[h[0]] = year;
+    if (h[0] === 'prez' && rng() < 0.5) return ['New President Takes Office, Visits The Champions', 'The new President hosted last season\'s champions in the first month and challenged the Finals MVP to a game of H-O-R-S-E.'];
+    return [h[3], h[4]];
+  }
+  // in-season breaking news (LEAGUE simChunk): one pop-up each January after the real data ends
+  function midSeason(state) {
+    var se = state.season; if (!se || se.phase !== 'regular' || state.year <= LAST_REAL || !settingOn(state, 'futureRules')) return;
+    var d = se.days && se.days[se.day || 0], mo = d ? String(d.date).slice(0, 7) : null, f = fut(state);
+    // one a season, in January (the summer has its own): enough to keep it interesting, never a flood
+    if (!mo || mo.slice(5) !== '01' || (f.midDone || {})[state.year]) return;
+    (f.midDone = f.midDone || {})[state.year] = 1;
+    var rng = rngOf(state, 'mid' + mo);
+    var h = pickHeadline(state, state.year, rng) || ODD[Math.floor(rng() * ODD.length)];
+    post(state, h[0], h[1]);
+    if (state.events) state.events.push({ type: 'worldNews', year: state.year, headline: h[0], text: h[1], options: [{ value: 'ok', label: 'WOW' }] });
+  }
   function news2(state, headline, body) { post(state, headline, body); if (state.events) state.events.push({ type: 'worldNews', year: state.year + 1, headline: headline, text: body, options: [{ value: 'ok', label: 'WOW' }] }); }
   function world(state, next, done, rng) {
     var f = fut(state), used = {}, pool = [];
@@ -249,12 +293,14 @@
     var gap = function (id, n) { return used[id] == null || next - used[id] >= n; };
     if (next >= 2028 && gap('pandemic', 20)) pool.push(['pandemic', 0.8]);
     if (gap('lockout', 12)) pool.push(['lockout', 0.6]);
+    if (next >= 2032 && !used.cancel && gap('lockout', 12)) pool.push(['cancel', 0.12]);
     if (gap('disaster', 5)) pool.push(['disaster', 1.2]);
     if (next >= 2029 && (f.world || []).filter(function (w) { return w.id === 'relocation'; }).length < 2 && gap('relocation', 6)) pool.push(['relocation', 0.9]);
-    if (gap('odd', 3)) pool.push(['odd', 0.8]);
+    if (gap('odd', 2)) pool.push(['odd', 0.8]);
+    if (HEADLINES.some(function (h) { return !(f.hl || {})[h[0]] && next >= h[1] && (h[2] == null || next <= h[2]); })) pool.push(['hl', 1.6]);
     if (gap('abduct', 8)) pool.push(['abduct', 0.35]);
     if (gap('president', 4)) pool.push(['president', 0.7]);
-    if (next >= 2035 && state.teams.MIA && !used.seaRise) pool.push(['seaRise', 0.35]);
+    if (next >= 2045 && state.teams.MIA && !used.seaRise) pool.push(['seaRise', 0.35]);
     if (state.teams.BOS && !used.maine) pool.push(['maine', 0.08]);
     var tot = 0; pool.forEach(function (x) { tot += x[1]; });
     var r = rng() * tot, id = null;
@@ -263,13 +309,18 @@
     var teams = Object.keys(state.teams || {});
     if (id === 'pandemic' || id === 'lockout') {
       if (f.changes.some(function (c) { return c.year === next && BY_ID[c.id] && BY_ID[c.id].games; })) return;
-      f.changes.push({ id: id, year: next, announced: done });
-      news2(state, BY_ID[id].headline, BY_ID[id].body.replace('{season}', 'the ' + seasonLabel(next)));
+      var gms = (id === 'pandemic' ? [50, 58, 65, 72] : [50, 62, 66, 70])[Math.floor(rng() * 4)];
+      f.changes.push({ id: id, year: next, announced: done, games: gms });
+      news2(state, BY_ID[id].headline, BY_ID[id].body.replace('{season}', 'the ' + seasonLabel(next)).replace('66 games', gms + ' games'));
+    } else if (id === 'cancel') {
+      if (f.changes.some(function (c) { return c.year === next && BY_ID[c.id] && BY_ID[c.id].games; })) return;
+      f.changes.push({ id: 'lockout', year: next, announced: done, games: 0, cancelled: true });
+      news2(state, 'Lockout Cancels The ' + seasonLabel(next) + ' Season', 'Talks between the owners and the players collapsed for good. There will be no games, no playoffs and no champion this season. Contracts still run, players still age, and the draft and free agency go on next summer.');
     } else if (id === 'disaster') {
-      var a = teams[Math.floor(rng() * teams.length)], t = state.teams[a], kind = ['A hurricane', 'An earthquake', 'Wildfires', 'A flood'][Math.floor(rng() * 4)];
+      var a = teams[Math.floor(rng() * teams.length)], t = state.teams[a], kind = ['A Hurricane', 'An Earthquake', 'Wildfires', 'A Flood'][Math.floor(rng() * 4)];
       var host = ['Las Vegas', 'Kansas City', 'Nashville', 'Louisville', 'Seattle'][Math.floor(rng() * 5)];
       t.displaced = { year: next, city: host };
-      news2(state, kind + ' Forces The ' + (t.city || '') + ' ' + (t.name || a) + ' Out Of Their Arena', kind + ' badly damaged the arena. The team will play its ' + seasonLabel(next) + ' home games in ' + host + ' while it is rebuilt.' + (a === state.userTeam ? ' That means a lot of travel for your team.' : ''));
+      news2(state, kind + ' Forces The ' + (t.city || '') + ' ' + (t.name || a) + ' Out Of Their Arena', kind.charAt(0) + kind.slice(1).toLowerCase() + ' badly damaged the arena. The team will play its ' + seasonLabel(next) + ' home games in ' + host + ' while it is rebuilt.' + (a === state.userTeam ? ' That means a lot of travel for your team.' : ''));
     } else if (id === 'relocation') {
       var L = root && root.LEAGUE, M = root && root.MOOD;
       var cands = teams.filter(function (x) { return x !== state.userTeam; }).map(function (x) {
@@ -283,6 +334,9 @@
       if (!ok) return;
       var nt = state.teams[home[0]]; if (nt) { delete nt.logo; delete nt.logoNoRef; }   // new city, new look: the colors badge until it has art
       if (state.events) state.events.push({ type: 'worldNews', year: next, headline: 'The ' + old + ' Move To ' + home[1], text: 'Meet the ' + home[1] + ' ' + home[2] + '. Same players, same picks, new city.', options: [{ value: 'ok', label: 'WOW' }] });
+    } else if (id === 'hl') {
+      var hh = pickHeadline(state, next, rng); if (!hh) return;
+      news2(state, hh[0], hh[1]);
     } else if (id === 'seaRise' || id === 'maine') {
       // the joke relocations: rising seas take Miami (the Heat keep the name), and the Celtics head north
       var L2 = root && root.LEAGUE, mv = id === 'seaRise'
@@ -343,7 +397,7 @@
   // ---------------------------------------------------------------------------
   function seasonGames(state, year) {
     var g = 82;
-    active(state, year).forEach(function (c) { if (BY_ID[c.id].games) g = BY_ID[c.id].games; });
+    active(state, year).forEach(function (c) { if (c.games != null) g = c.games; else if (BY_ID[c.id].games) g = BY_ID[c.id].games; });   // 0: a cancelled season
     return g;
   }
   // Takes games off a generated 82 game schedule until every team plays `games` (random, retried until it fits)
@@ -374,13 +428,40 @@
     if (!s) return;
     if (state.future && state.future.vote && !state.future.vote.done && state.future.vote.year <= state.year) castVote(state, 'abstain');
     realNews(state);
+    // a new award arrives (js/awards.js gives it from 2027-28)
+    var fz = fut(state);
+    if (state.year === 2028 && !(fz.told || {}).comeback) {
+      (fz.told = fz.told || {}).comeback = 1;
+      post(state, 'New Award: Comeback Player Of The Year', 'Starting this season the league honors the best season by a player coming back from one he mostly missed.');
+      if (state.events) state.events.push({ type: 'worldNews', year: state.year, headline: 'New Award: Comeback Player Of The Year', text: 'Starting this season the league honors the best season by a player who mostly missed the one before, usually to injury. The first winner is named with the other awards in the spring.', options: [{ value: 'ok', label: 'NICE' }] });
+    }
     // a team forced out of its arena plays its home games elsewhere: no home court this season
     s.displaced = null;
     Object.keys(state.teams || {}).forEach(function (a) { var d = state.teams[a].displaced; if (d && d.year === state.year) (s.displaced = s.displaced || {})[a] = d.city; });
     var era = eraFor(state, state.year);
     if (era) s.era = era; else delete s.era;
     var g = seasonGames(state, state.year);
-    if (g < 82 && !s.trimmed) { if (trimSchedule(s, g, rngOf(state, 'sched' + state.year))) s.trimmed = g; }
+    if (g === 0) {
+      // a cancelled season: the calendar runs, but nobody plays
+      s.cancelled = true; s.seasonGames = 0;
+      (s.days || []).forEach(function (d) { d.games = []; });
+    } else if (g < 82 && !s.trimmed) { if (trimSchedule(s, g, rngOf(state, 'sched' + state.year))) s.trimmed = g; }
+    // playoff formats the league adopted
+    if (s.playoffSpec) {
+      var act = active(state, state.year).map(function (c) { return c.id; });
+      if (act.indexOf('firstFive') >= 0 && s.playoffSpec.wins && s.playoffSpec.wins.length >= 4) s.playoffSpec.wins[0] = 3;
+      if (act.indexOf('reseed') >= 0) s.playoffSpec.reseed = true;
+    }
+    // new awards arrive (js/awards.js gives them from these seasons)
+    var NEWAW = { 2029: ['hustle', 'Hustle Award', 'For the player who does the dirty work best: steals, blocks, offensive boards and loose balls.'],
+      2030: ['teammate', 'Teammate Of The Year', 'For the veteran who makes his team better off the stat sheet: leadership, a winning culture and time for the young players.'],
+      2031: ['ironman', 'Iron Man Award', 'For the player who never misses: the most games and minutes of the season.'] };
+    var na = NEWAW[state.year], fy = fut(state);
+    if (na && !(fy.told || {})[na[0]]) {
+      (fy.told = fy.told || {})[na[0]] = 1;
+      post(state, 'New Award: ' + na[1], 'Starting this season. ' + na[2]);
+      if (state.events) state.events.push({ type: 'worldNews', year: state.year, headline: 'New Award: ' + na[1], text: 'Starting this season. ' + na[2] + ' The first winner is named with the other awards in the spring.', options: [{ value: 'ok', label: 'NICE' }] });
+    }
     activate(state);
   }
 
@@ -428,7 +509,7 @@
     LAST_REAL: LAST_REAL, CHANGES: CHANGES,
     eraFor: eraFor, summer: summer, startSeason: startSeason, activate: activate,
     youngDraft: youngDraft, seasonGames: seasonGames, trimSchedule: trimSchedule, timeline: timeline,
-    castVote: castVote, tally: tally, BY_ID: BY_ID, PASS: PASS
+    castVote: castVote, tally: tally, midSeason: midSeason, BY_ID: BY_ID, PASS: PASS
   };
   if (root) root.FUTURE = FUTURE;
   if (typeof module !== 'undefined' && module.exports) module.exports = FUTURE;

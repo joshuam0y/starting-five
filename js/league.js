@@ -671,6 +671,8 @@
       if (rng() < 0.08 * days) safe("aiOffers", function () { (W.TRADE.aiOffers(state, rng) || []).forEach(function (o) { state.events.push({ type: "tradeOffer", offer: o, quiet: !autoOn(state, "tradeOffers") }); }); });
     }
     if (mod("MOOD") && rng() < days / 30) safe("mood", function () { W.MOOD.update(state); });
+    // breaking news after 2026 (js/future.js): a pop-up in about a third of months
+    if (mod("FUTURE") && W.FUTURE.midSeason) safe("midSeason", function () { W.FUTURE.midSeason(state); });
     // AI coaches pick a rotation style for their roster every two weeks (not just the highest overalls)
     safe("aiStyles", function () { aiStyles(state); });
     // storylines: rivalries, farewell seasons, the MVP ladder and the user's locker room and owner (js/stories.js)
@@ -708,7 +710,7 @@
     if (mod("NEWS") && W.NEWS.tick) safe("newsTick", function () { W.NEWS.tick(state); });
     // All-Star selections about ten days before the game, like the real reveal, once a season
     var asDay = state.year + "-" + keyDate("allStar", state.year), asReveal = (function () { var d = new Date(asDay + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 10); return d.toISOString().slice(0, 10); })();
-    if (now && state.allStarsYear !== state.year && now >= asReveal && now < state.year + "-07-01" && mod("AWARDS") && W.AWARDS.allStars) {
+    if (now && !state.season.cancelled && state.allStarsYear !== state.year && now >= asReveal && now < state.year + "-07-01" && mod("AWARDS") && W.AWARDS.allStars) {
       state.allStarsYear = state.year;
       safe("allStars", function () {
         var as = W.AWARDS.allStars(state);
@@ -918,7 +920,9 @@
       else if ((age <= 24.5 && stars === 0) || (gp >= 25 && pct < 0.35 && kids >= 3)) style = "young";
       else if (stars >= 2 && (gp < 15 || pct >= 0.55)) style = "stars";
       else if (coach && coach.defense >= 82 && def >= BD.mid) style = "defense";
+      else if (three >= B3.hi && avg(function (p) { return A(p, "speed"); }) >= 72) style = "pace";
       else if (three >= B3.hi) style = "shoot";
+      else if (def >= BD.hi && avg(function (p) { return A(p, "oreb") + A(p, "strength"); }) >= 120) style = "grit";
       else if (def >= BD.hi) style = "defense";
       else if (bigs >= 2) style = "big";
       else if (bigs === 0 && avg(function (p) { return A(p, "speed"); }) >= 72) style = "small";
@@ -1001,8 +1005,9 @@
   // ---------- season end and offseason ----------
   function endSeason(state) {
     if (state.phase !== "regular" && state.phase !== "playoffs") return;
-    var awards = mod("AWARDS") ? safe("awards", function () { return W.AWARDS.season(state); }, null) : null;
-    var champ = state.season.playoffs && (state.season.playoffs.champion || null);
+    var lost = !!state.season.cancelled;   // a cancelled season: no awards, no champion
+    var awards = mod("AWARDS") && !lost ? safe("awards", function () { return W.AWARDS.season(state); }, null) : null;
+    var champ = !lost && state.season.playoffs && (state.season.playoffs.champion || null);
     // Finals MVP: the engine picks it from the Finals box scores; AWARDS.finalsMvp is the fallback
     var fm = state.season.playoffs && state.season.playoffs.finalsMvp || null;
     if (fm && typeof fm === "object") fm = fm.id || null;
@@ -1023,7 +1028,7 @@
     for (var id in ps) if (state.players[id]) state.players[id].careerStats.push(Object.assign({ year: state.year, team: state.players[id].team }, ps[id]));
     // single-game highs, league records and playoff totals for the records pages (js/records.js)
     if (mod("RECORDS")) safe("records", function () { W.RECORDS.archive(state); });
-    state.history.seasons.push({ year: state.year, champion: champ, finalsMvp: fm, awards: awards, allStars: state.allStars && state.allStars.year === state.year ? state.allStars : null, standings: clone(state.season.standings) });
+    state.history.seasons.push({ year: state.year, cancelled: lost || undefined, champion: champ, finalsMvp: fm, awards: awards, allStars: state.allStars && state.allStars.year === state.year ? state.allStars : null, standings: clone(state.season.standings) });
     if (champ) news(state, (state.teams[champ] ? state.teams[champ].city + " " + state.teams[champ].name : champ) + " win the " + state.year + " title", "", []);
     // coaching changes are cosmetic (names and records only)
     if (mod("COACH") && W.COACH.aiChanges) { var crng = rngFor(state); safe("coachChanges", function () { W.COACH.aiChanges(state, crng); }); }
@@ -1272,6 +1277,14 @@
     // season's Cup now (later in the season, the next one)
     var cs = state.season;
     if (cs && cs.phase === "regular") safe("clearHealed", function () { clearHealed(state); });
+    // a draft class with the same prospect twice (an older bug): the weaker copy leaves the pool
+    safe("dupeProspects", function () {
+      var seen = {};
+      Object.keys(state.players).forEach(function (id) { var p = state.players[id]; if (p && p.team !== "DRAFT" && p.name) seen[p.name.toLowerCase()] = id; });
+      Object.keys(state.players).map(function (id) { return state.players[id]; }).filter(function (p) { return p && p.team === "DRAFT"; })
+        .sort(function (a, b) { return ((b.pot || 0) + (b.ovr || 0)) - ((a.pot || 0) + (a.ovr || 0)); })
+        .forEach(function (p) { var k = String(p.name).toLowerCase(); if (seen[k]) delete state.players[p.id]; else seen[k] = p.id; });
+    });
     // a save from before the real defensive ratings: each player's change from tools/fix-defense.js (p.defFix in the
     // start file) is added once, on top of whatever he has become since. Overalls stay as they are.
     if (!state.defFix) safe("defFix", function () {

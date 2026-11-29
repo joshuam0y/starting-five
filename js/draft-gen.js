@@ -439,6 +439,7 @@
     var known = knownNames();
     Object.keys(known).forEach(function (k) { taken[k] = true; });
     addUsed(taken, opts.used);
+    var preTaken = Object.assign({}, taken);   // names in the league before this class
 
     var posPairs = POSITIONS.map(function (p) { return [p, POS[p].share]; });
     // high schoolers eligible again (a league change after 2026, js/future.js): more 18 and 19 year olds
@@ -510,12 +511,14 @@
     // A real class on the big board (data/prospects-2027.js): the best rated prospects take the real names
     // and bios in board order, with attributes rebuilt for the real position
     var RP = (W0 && W0.REAL_PROSPECTS) || (root && root.REAL_PROSPECTS) || null, board = RP && RP[year];
-    if (board && board.length) {
+    // the real names go to the main class only (never the fringe top-up), and never twice
+    if (board && !opts.fringe) board = board.filter(function (b) { return !taken[String(b[1]).toLowerCase()]; });
+    if (board && board.length && !opts.fringe) {
       out.sort(function (a, b) { return (b.pot + b.ovr) - (a.pot + a.ovr); });
       var named = out.filter(function (x) { return !x.father; });   // sons keep their own names
       board.slice(0, named.length).forEach(function (b, n) {
         var p = named[n];
-        p.name = b[1]; p.pos = b[2]; p.ht = b[3]; p.wt = b[4]; p.age = b[5];
+        p.name = b[1]; p.pos = b[2]; p.ht = b[3]; p.wt = b[4]; p.age = b[5]; p.realBoard = true;
         p.father = null;   // a real prospect from the board is nobody's made-up son
         p.college = b[7] ? null : b[6]; p.club = b[7] ? b[6] : undefined; p.country = b[7] ? 'International' : 'USA';
         p.attrs = buildAttrs(p.pos, p.ovr, rng); p.fictional = false; p.realProspect = true; p.boardRank = b[0];
@@ -525,6 +528,13 @@
     // Shuffle so the ids do not reveal the fringe prospects
     for (var j = out.length - 1; j > 0; j--) { var k = Math.floor(rng() * (j + 1)), tmp = out[j]; out[j] = out[k]; out[k] = tmp; }
     out.forEach(function (p, n) { p.id = (opts.idPrefix || 'gen') + year + '_' + ('00' + (n + 1)).slice(-3); });
+    // no name twice: in this class or already in the league
+    var seenN = {};
+    out.forEach(function (p) {
+      var k = String(p.name).toLowerCase();
+      if (seenN[k] || (preTaken[k] && !p.realBoard)) { p.name = makeName(p.country || 'USA', rng, Object.assign({}, taken, seenN)); k = p.name.toLowerCase(); }
+      seenN[k] = true;
+    });
     return out;
   }
 
