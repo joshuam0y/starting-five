@@ -4,7 +4,8 @@ name: Daily season snapshot
 # with a ratings branch, and the service worker is network first, so no cache bump is needed for it.
 on:
   schedule:
-    - cron: '0 11 * * *'
+    - cron: '0 11 * * *'    # 6 or 7 AM Eastern, after the last West Coast game
+    - cron: '30 16 * * *'   # backup: GitHub sometimes skips a scheduled run; with nothing new it changes nothing
   workflow_dispatch:
 permissions:
   contents: write
