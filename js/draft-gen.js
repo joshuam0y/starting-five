@@ -460,7 +460,10 @@
     // real sons of NBA players, in the class of the year they turn 19 or 20 (father id, name, birth year, position)
     var REAL_SONS = [['paulch01', 'Chris Paul II', 2009, 'PG'], ['jamesle01', 'Bryce James', 2007, 'SG'], ['anthoca01', 'Kiyan Anthony', 2007, 'SG'],
       ['howardw01', 'Braylon Howard', 2007, 'PF'], ['tatumja01', 'Deuce Tatum', 2017, 'SF'], ['westbru01', 'Noah Westbrook', 2017, 'PG'],
-      ['curryst01', 'Canon Curry', 2018, 'PG'], ['lillada01', 'Damian Lillard Jr.', 2018, 'PG'], ['antetgi01', 'Liam Antetokounmpo', 2020, 'SF']];
+      ['curryst01', 'Canon Curry', 2018, 'PG'], ['lillada01', 'Damian Lillard Jr.', 2018, 'PG'], ['antetgi01', 'Liam Antetokounmpo', 2020, 'SF'],
+      ['embiijo01', 'Arthur Embiid', 2020, 'C', 'Joel Embiid'], ['youngtr01', 'Tydus Young', 2022, 'PG', 'Trae Young'], ['wadedw01', 'Xavier Wade', 2013, 'SG', 'Dwyane Wade'],
+      ['nowitdi01', 'Max Nowitzki', 2015, 'PF', 'Dirk Nowitzki'], ['nashst01', 'Matteo Nash', 2010, 'PG', 'Steve Nash'], ['ginobma01', 'Dante Ginobili', 2010, 'SG', 'Manu Ginobili'],
+      ['ginobma01', 'Nicola Ginobili', 2010, 'SF', 'Manu Ginobili'], ['antetgi01', 'Maverick Antetokounmpo', 2021, 'PF', 'Giannis Antetokounmpo'], ['curryst01', 'Caius Curry', 2024, 'SG', 'Stephen Curry']];
     var realSons = REAL_SONS.filter(function (x) { var a = year - x[2]; return (a === 19 || a === 20) && !taken[x[1].toLowerCase()] && (a === 20 || rng() < 0.55); });
     var out = [];
     for (var i = 0; i < target; i++) {
@@ -474,7 +477,7 @@
         // a real son takes this spot (US, his own position and age)
         var rs = realSons.shift(), fp = U && U[rs[0]];
         country = 'USA'; name = rs[1]; pos = rs[3]; r.age = year - rs[2]; r.pot = Math.min(95, Math.max(r.pot, 72 + Math.floor(rng() * 12)));
-        father = { id: rs[0], name: fp ? fp.name : rs[1].replace(/\s+(II|Jr\.)$/, '') };
+        father = { id: rs[0], name: fp ? fp.name : rs[4] || rs[1].replace(/\s+(II|Jr\.)$/, '') };
       }
       if (!father && dads.length && country === 'USA' && rng() < 0.06) {
         var tw = 0; dads.forEach(function (x) { tw += sons[x.d.id] ? 0 : x.w; });
