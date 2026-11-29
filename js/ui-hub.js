@@ -767,6 +767,7 @@
       ${UI.header('ROSTER', data.length > 1 ? 'Click a column to sort.' : '')}
       ${table}
       ${sched}
+      ${UI.pages.franchise && UI.state.game ? `<div class="row-btns"><a class="btn btn-gold" href="#/franchise/${esc(abbr)}">FRANCHISE HISTORY</a></div>` : ''}
       ${rivalBox(abbr)}
       ${coachBox(abbr)}`;
     const headRow = UI.$('#rtHead', app);
