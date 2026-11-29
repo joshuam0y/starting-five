@@ -512,9 +512,11 @@
     var RP = (W0 && W0.REAL_PROSPECTS) || (root && root.REAL_PROSPECTS) || null, board = RP && RP[year];
     if (board && board.length) {
       out.sort(function (a, b) { return (b.pot + b.ovr) - (a.pot + a.ovr); });
-      board.slice(0, out.length).forEach(function (b, n) {
-        var p = out[n];
+      var named = out.filter(function (x) { return !x.father; });   // sons keep their own names
+      board.slice(0, named.length).forEach(function (b, n) {
+        var p = named[n];
         p.name = b[1]; p.pos = b[2]; p.ht = b[3]; p.wt = b[4]; p.age = b[5];
+        p.father = null;   // a real prospect from the board is nobody's made-up son
         p.college = b[7] ? null : b[6]; p.club = b[7] ? b[6] : undefined; p.country = b[7] ? 'International' : 'USA';
         p.attrs = buildAttrs(p.pos, p.ovr, rng); p.fictional = false; p.realProspect = true; p.boardRank = b[0];
         p.arrivalYear = year + 1;
