@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 618, t: 'More Jr., II and III names in future draft classes, like the real league, and Bradley Beal II joins the real sons.' },
   { v: 617, t: 'More real NBA sons in future drafts: Arthur Embiid, Tydus Young, Xavier Wade, Max Nowitzki, Matteo Nash, the Ginobili twins and more.' },
   { v: 616, t: 'Real players only have their real sons in future drafts. Made-up sons come only from made-up players.' },
   { v: 615, t: 'AI coaches fit the roster: rebuilding teams play their kids, contenders ride their stars, and teams lean on their strength (shooting, defense, size or speed).' },

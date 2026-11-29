@@ -400,7 +400,7 @@
       var name;
       if (us) {
         name = pickOne(rng, US_FIRST) + ' ' + pickOne(rng, US_LAST);
-        if (rng() < 0.035) name += pickOne(rng, US_SUFFIX);
+        if (rng() < 0.09) name += pickOne(rng, US_SUFFIX);   // about one US player in twelve has a Jr., II or III
       } else if (reg.familyFirst) name = pickOne(rng, reg.last) + ' ' + pickOne(rng, reg.first);
       else name = pickOne(rng, reg.first) + ' ' + pickOne(rng, reg.last);
       // Names that repeat a word ("Deng Deng") read like a typo
@@ -463,7 +463,7 @@
       ['curryst01', 'Canon Curry', 2018, 'PG'], ['lillada01', 'Damian Lillard Jr.', 2018, 'PG'], ['antetgi01', 'Liam Antetokounmpo', 2020, 'SF'],
       ['embiijo01', 'Arthur Embiid', 2020, 'C', 'Joel Embiid'], ['youngtr01', 'Tydus Young', 2022, 'PG', 'Trae Young'], ['wadedw01', 'Xavier Wade', 2013, 'SG', 'Dwyane Wade'],
       ['nowitdi01', 'Max Nowitzki', 2015, 'PF', 'Dirk Nowitzki'], ['nashst01', 'Matteo Nash', 2010, 'PG', 'Steve Nash'], ['ginobma01', 'Dante Ginobili', 2010, 'SG', 'Manu Ginobili'],
-      ['ginobma01', 'Nicola Ginobili', 2010, 'SF', 'Manu Ginobili'], ['antetgi01', 'Maverick Antetokounmpo', 2021, 'PF', 'Giannis Antetokounmpo'], ['curryst01', 'Caius Curry', 2024, 'SG', 'Stephen Curry']];
+      ['ginobma01', 'Nicola Ginobili', 2010, 'SF', 'Manu Ginobili'], ['antetgi01', 'Maverick Antetokounmpo', 2021, 'PF', 'Giannis Antetokounmpo'], ['curryst01', 'Caius Curry', 2024, 'SG', 'Stephen Curry'], ['bealbr01', 'Bradley Beal II', 2017, 'SG', 'Bradley Beal']];
     var realSons = REAL_SONS.filter(function (x) { var a = year - x[2]; return (a === 19 || a === 20) && !taken[x[1].toLowerCase()] && (a === 20 || rng() < 0.55); });
     var out = [];
     for (var i = 0; i < target; i++) {
