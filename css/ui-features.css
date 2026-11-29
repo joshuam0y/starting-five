@@ -583,7 +583,8 @@ a.pi-g:hover { border-color: var(--gold-dim); }
   .pb-n small { display: none; }
   .pb-n b { font-size: 15px; }
   .pi-br { grid-template-columns: minmax(0, 1fr); }
-  .po-cb .po-cb-mvp { display: none; }
+  .po-cb { flex-wrap: wrap; }
+  .po-cb .po-cb-mvp { margin-left: 0; text-align: left; width: 100%; }
   .pc-mvp .pc-hs { width: 80px; height: 58px; }
   .pc-btns { flex-direction: column; align-self: stretch; }
 }

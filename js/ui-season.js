@@ -755,7 +755,8 @@
       try { glName = window.GLEAGUE && window.GLEAGUE.leagueName ? String(window.GLEAGUE.leagueName(g.year) || '') : ''; } catch (e) { glName = ''; }
       glName = /D-League/i.test(glName) ? 'D-LEAGUE' : glName ? 'G LEAGUE' : g.year >= 2018 ? 'G LEAGUE' : 'D-LEAGUE';
     }
-    const links = [glName && ['#/gleague', glName], UI.pages.news && ['#/news/transactions', 'TRANSACTIONS'], UI.pages.awards && ['#/awards', 'AWARD RACE'], ['#/playoffs', 'PLAYOFFS']].filter(Boolean);
+    const cupOn = s.cup && UI.pages.cup && !off;
+    const links = [cupOn && ['#/cup', s.cup.stage === 'done' ? 'NBA CUP RESULTS' : 'NBA CUP'], glName && ['#/gleague', glName], UI.pages.news && ['#/news/transactions', 'TRANSACTIONS'], UI.pages.awards && ['#/awards', 'AWARD RACE'], ['#/playoffs', 'PLAYOFFS']].filter(Boolean);
 
     app.innerHTML = `
       <section class="hub-head" style="--c1:${esc(t.colors[0])};--c2:${esc(t.colors[1] || t.colors[0])}">

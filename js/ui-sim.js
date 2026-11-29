@@ -269,6 +269,8 @@
           // the user's team just made the Cup knockouts: stop and show the Cup screen
           if (!until && cupStage === 'group' && g.season.cup && g.season.cup.stage !== 'group' && g.season.cup.qualified && UI.pages.cup) {
             so.cupNav = ['E', 'W'].some(c => g.season.cup.qualified[c].some(x => x.abbr === g.userTeam)) ? 'in' : 'out'; break; }
+          // like real life: the sim stops on the night of the Cup final for the champion and the Cup MVP
+          if (cupStage && cupStage !== 'done' && g.season.cup && g.season.cup.stage === 'done' && UI.pages.cup) { so.cupNav = 'champ'; break; }
           if (UI.OFFSEASON().includes(g.phase)) break;
           if (how === 'endRegular' && g.season.phase !== 'regular') break;
           result = L.advance(g, { days: 1 });
@@ -316,7 +318,10 @@
     if (!go && !offseason && seasonPhaseBefore === 'regular' && g.season && g.season.phase === 'playoffs') go = '#/playoffs';
     // the regular season just ended: the awards show (js/ui-awards.js), once a season, before the playoffs
     if (!offseason && UI.awardShowDue && UI.awardShowDue()) go = '#/awardshow';
-    if (!go && so.cupNav) { go = '#/cup/knockouts'; UI.toast(so.cupNav === 'in' ? 'You made the NBA Cup knockouts.' : 'The NBA Cup knockouts are set.'); }
+    if (!go && so.cupNav) {
+      go = '#/cup/knockouts';
+      if (so.cupNav !== 'champ') UI.toast(so.cupNav === 'in' ? 'You made the NBA Cup knockouts.' : 'The NBA Cup knockouts are set.');   // the champion gets a pop-up (js/league.js)
+    }
     if (go && location.hash !== go) location.hash = go;
     else if (seasonJustEnded && how === 'endPlayoffs' && location.hash !== '#/playoffs') location.hash = '#/playoffs';
     else UI.route();
@@ -325,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {

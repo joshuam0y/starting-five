@@ -340,9 +340,19 @@
     Object.keys(T.injuries || {}).forEach(function (id) {
       var p = state.players[id], x = T.injuries[id];
       if (!p || p.retired) return;
-      s.injuries[id] = { type: x.type, games: x.games };
-      p.injury = { type: x.type, games: x.games };
+      s.injuries[id] = { type: x.type, games: x.games };   // only here: the engine heals season.injuries game by game
     });
+  }
+  // A short injury copied onto the player (start-today saves did this) outlived the healed season.injuries entry,
+  // so the rotation and auto kept him out with 0 minutes. Season-long and overseas absences stay.
+  function clearHealed(state) {
+    var inj = (state.season && state.season.injuries) || {}, n = 0;
+    Object.keys(state.players).forEach(function (id) {
+      var p = state.players[id], x = p && p.injury;
+      if (!x || x.real || x.type === "Playing overseas" || !(x.games > 0) || x.games >= 900 || inj[id]) return;
+      p.injury = null; n++;
+    });
+    return n;
   }
 
   // Draft picks each team owns. With window.PICKS_2012 (real ownership as of October 2012:
@@ -609,6 +619,21 @@
     }
     safe("injuryReturns", function () { injuryReturns(state, injBefore, inj); });
     safe("coverOut", function () { coverOut(state); });
+    // the NBA Cup final was played: champion and Cup MVP, like real life (the sim stops on it in js/ui-sim.js)
+    safe("cupChampion", function () {
+      var c = state.season && state.season.cup;
+      if (!c || c.stage !== "done" || !c.champion || c.told) return;
+      c.told = true;
+      var fin = c.ko && c.ko[2] && c.ko[2][0], r = fin && W.CUP.koResult(state.season, fin), D = W.CUP.dates(state.season.year);
+      var nm = function (a) { var t = state.teams[a]; return t ? (t.city ? t.city + " " : "") + t.name : a; };
+      var mvp = c.mvp && state.players[c.mvp], x = c.mvp && state.season.cupStats && state.season.cupStats[c.mvp], gp = x ? (x.g || x.gp || 1) : 1;
+      var avg = function (v) { return (Math.round(v / gp * 10) / 10).toFixed(1); };
+      var text = (c.champion === state.userTeam ? "You won the NBA Cup! " : "") + "The " + nm(c.champion) + " win the " + (state.season.year - 1) + "-" + String(state.season.year).slice(2) + " NBA Cup" +
+        (r ? ", beating the " + nm(r.loser) + " " + Math.max(r.hs, r.as) + "-" + Math.min(r.hs, r.as) + (D.venue ? " in " + D.venue.charAt(0) + D.venue.slice(1).toLowerCase() : "") : "") + "." +
+        (mvp ? " Cup MVP: " + mvp.name + (x ? ", " + avg(x.pts || 0) + " points, " + avg((x.oreb || 0) + (x.dreb || 0)) + " rebounds and " + avg(x.ast || 0) + " assists in " + gp + " knockout games" : "") + "." : "");
+      state.events.push({ type: "cupChampion", text: text, playerId: c.mvp || undefined, options: [{ value: "ok", label: "OK" }, { value: "cup", label: "Open the NBA Cup" }] });
+      news(state, nm(c.champion) + " win the NBA Cup", text, c.mvp ? [c.mvp] : []);
+    });
     if (state.realLife && mod("REALLIFE")) safe("realLife", function () { var nd = currentDate(state); if (nd) W.REALLIFE.applyUntil(state, state.season.phase === "done" ? nd : W.REALLIFE.dayBefore(nd)); });
     if (mod("COACH") && W.COACH.realSync) safe("coachReal", function () { var cd = currentDate(state); if (cd) W.COACH.realSync(state, cd); });
     if (mod("JERSEY")) safe("jerseys", function () { W.JERSEY.assign(state); });   // a trade or a signing: his new number
@@ -697,6 +722,7 @@
     // roster popups (sign one, waive some, a free agent pitch) and contract decisions go to FA
     if (e.type === "roster" && mod("FA") && W.FA.resolveRosterEvent) e.result = safe("rosterEvent", function () { return W.FA.resolveRosterEvent(state, e, answer); }, null);
     if (e.type === "contractDecision" && mod("FA") && W.FA.applyDecision) e.result = safe("contractDecision", function () { return W.FA.applyDecision(state, e, answer); }, null);
+    if (e.type === "cupChampion" && answer === "cup") e.navigate = "#/cup/knockouts";
     if (e.type === "injury" || e.type === "injuryReturn") safe("injuryAnswer", function () { injuryAnswer(state, e, answer); coverOut(state); });
   }
 
@@ -811,6 +837,7 @@
   }
   function coverOut(state) {
     var abbr = state.userTeam, t = state.teams[abbr];
+    if (state.season && state.season.phase === "regular") clearHealed(state);
     if (!isManual(t) || !state.season) return false;
     var changed = false, out = t.inactive || [], i, id;
     var mine = function (q) { var p = state.players[q]; return !!(p && p.team === abbr && !p.retired && !p.gleague); };
@@ -1140,7 +1167,8 @@
     // a save from before the NBA Cup existed, in a Cup season that has not reached its first Cup night: it gets this
     // season's Cup now (later in the season, the next one)
     var cs = state.season;
-    if (mod("CUP") && cs && !cs.cup && cs.phase === "regular" && cs.days && cs.days[cs.day || 0] && cs.days[cs.day || 0].date < W.CUP.dates(cs.year).from.slice(0, 8) + "07")
+    if (cs && cs.phase === "regular") safe("clearHealed", function () { clearHealed(state); });
+    if (mod("CUP") && cs && !cs.cup && cs.phase === "regular" && cs.days && cs.days[cs.day || 0] && cs.days[cs.day || 0].date < W.CUP.dates(cs.year).from)
       safe("cupMigrate", function () { W.CUP.setup(state); });
     // the past this save started from (another start year swaps the career, awards and history tables)
     useStart(state.startYear || 2013);
