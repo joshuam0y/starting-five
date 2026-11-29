@@ -1,0 +1,31 @@
+name: Daily season snapshot
+# Every morning after the last West Coast game: rebuild data/today-2027.js from ESPN (real scores, season totals, injuries,
+# NBA Cup games) so an Association that starts "today" really starts today. Only that file changes, so it never collides
+# with a ratings branch, and the service worker is network first, so no cache bump is needed for it.
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  today:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Rebuild the snapshot
+        run: |
+          if ! node tools/update-today.js --write; then echo "ESPN check failed, nothing changed"; exit 0; fi
+          git config user.name "today-bot"
+          git config user.email "today-bot@users.noreply.github.com"
+          if git diff --quiet -- data/today-2027.js; then echo "No change"; exit 0; fi
+          git add data/today-2027.js
+          git commit -q -m "Season snapshot $(TZ=America/New_York date +%F)"
+          git pull -q --rebase origin main && git push origin main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

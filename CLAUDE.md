@@ -16,6 +16,7 @@ Vanilla JS basketball draft and sim site (no build step). GitHub Pages deploys o
 - `js/ui-versus.js`: Head to Head, ranked lobby, rejoin, forfeit.
 - `js/ui-hub.js`: main menu tiles. `js/ui.js`: top bar and MENU dropdown.
 - `js/challenge.js`: auction engine. `css/ui-challenge.css`: most UI CSS.
+- `data/today-2027.js`: the 2026-27 season so far (scores, totals, injuries, NBA Cup), rebuilt every morning by `tools/update-today.js` (`.github/workflows/today-daily.yml`). The bot pushes only that file, with no cache bump (the service worker is network first).
 - `supabase/community.sql`: whole backend (safe to run twice). After changing it, the owner pastes it into the Supabase SQL editor and runs it.
 
 ## Daily

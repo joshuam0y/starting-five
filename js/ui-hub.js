@@ -346,7 +346,7 @@
     const summer = newSummer && canSummer(newStart);
     const start = summer ? newStart - 1 : newStart;
     const S = start !== 2013 && window.START_LEAGUES && window.START_LEAGUES[start];
-    if (start !== 2013 && !S) {
+    if (start !== 2013 && (!S || !UI.startReady(start))) {
       app.innerHTML = `<section class="ch-load"><div class="ch-spin-ring"></div><div>LOADING THE ${esc((UI.START_YEARS.find(x => x.year === start) || {}).label || '')} LEAGUE...</div></section>`;
       UI.loadStart(start).then(() => P.new(app)).catch(e => { newStart = 2013; UI.toast(e.message, 'error'); P.new(app); });
       return;

@@ -211,7 +211,7 @@
     { year: 2024, label: '2023-24', note: "The Celtics' 18th banner", file: 'data/start-2024.js' },
     { year: 2025, label: '2024-25', note: 'SGA and the Thunder', file: 'data/start-2025.js' },
     { year: 2026, label: '2025-26', note: 'Last season', file: 'data/start-2026.js' },
-    { year: 2027, label: '2026-27', note: 'This season, as it opened', file: 'data/start-2027.js' }
+    { year: 2027, label: '2026-27', note: 'This season, as it opened', file: 'data/start-2027.js', today: 'data/today-2027.js' }
   ];
   // Phones: a row of chips that swipes sideways (.ch-swipe) shows the chosen one in the middle
   UI.centerChips = function (root) {
@@ -233,16 +233,33 @@
     });
     return realLoad;
   };
-  const startLoads = {};
+  const startLoads = {}, todayLoads = {};
+  // the season being played also has a live snapshot (data/today-YYYY.js, rebuilt every day from real results): it replaces
+  // the start file's own copy, so "start today" is today. Without it (offline, a failed load) the start file's copy is used.
+  const todayInfo = year => (UI.START_YEARS.find(s => s.year === +year) || {}).today;
+  UI.startReady = year => !todayInfo(year) || !!(window.TODAY_LEAGUES && window.TODAY_LEAGUES[+year]) || todayLoads[+year] === 'failed';
+  function loadToday(year) {
+    const f = todayInfo(year);
+    if (!f || UI.startReady(year)) return Promise.resolve(true);
+    if (!todayLoads[year]) todayLoads[year] = new Promise(res => {
+      const s = document.createElement('script');
+      s.src = f + '?d=' + new Date().toISOString().slice(0, 10);
+      s.onload = () => { const T = window.TODAY_LEAGUES && window.TODAY_LEAGUES[year], L = window.START_LEAGUES && window.START_LEAGUES[year]; if (T && L && (!L.today || T.date >= L.today.date)) L.today = T; res(true); };
+      s.onerror = () => { todayLoads[year] = 'failed'; res(true); };
+      document.head.appendChild(s);
+    });
+    return todayLoads[year];
+  }
   UI.loadStart = function (year) {
     year = +year;
-    if (year === 2013 || (window.START_LEAGUES && window.START_LEAGUES[year])) return Promise.resolve(true);
+    if (year === 2013) return Promise.resolve(true);
+    if (window.START_LEAGUES && window.START_LEAGUES[year]) return loadToday(year);
     const info = UI.START_YEARS.find(s => s.year === year);
     if (!info || !info.file) return Promise.reject(new Error('This save started in ' + (year - 1) + '-' + String(year).slice(2) + ', which this version does not have.'));
     if (!startLoads[year]) startLoads[year] = new Promise((res, rej) => {
       const s = document.createElement('script');
       s.src = info.file;
-      s.onload = () => (window.START_LEAGUES && window.START_LEAGUES[year] ? res(true) : rej(new Error('The ' + info.label + ' league data did not load.')));
+      s.onload = () => (window.START_LEAGUES && window.START_LEAGUES[year] ? loadToday(year).then(() => res(true)) : rej(new Error('The ' + info.label + ' league data did not load.')));
       s.onerror = () => { delete startLoads[year]; rej(new Error('The ' + info.label + ' league data did not load. Check the connection and try again.')); };
       document.head.appendChild(s);
     });
