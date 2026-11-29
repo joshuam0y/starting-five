@@ -159,16 +159,85 @@
       for (var i = 0; i < pool.length && !pick; i++) { r -= pool[i].w; if (r <= 0) pick = pool[i]; }
       pick = pick || pool[pool.length - 1];
       if (pick) {
-        f.changes.push({ id: pick.id, year: next, announced: done });
-        post(state, pick.headline, pick.body.replace('{season}', 'the ' + seasonLabel(next) + ' season'));
+        // the Board of Governors votes on it (two thirds, 20 of 30, to pass); the user's team votes too
+        propose(state, pick, next, done, rng);
         out = out || {};
-        out.change = pick.id;
+        out.proposal = pick.id;
       }
     }
     activate(state);
     return out;
   }
 
+
+  // ---------------------------------------------------------------------------
+  // The owners' vote. Each AI team leans by the rule and its own spot (tankers hate flatter lottery odds, contenders
+  // like the money rules, everyone fears a 4-point line a little); the user's vote decides the close ones.
+  // ---------------------------------------------------------------------------
+  var LEAN = { arcBack: 0.58, shotClock20: 0.6, freedom: 0.66, physical: 0.55, fourPoint: 0.5, season72: 0.52, lotteryFlat: 0.6, mediaDeal: 0.75, supermaxGone: 0.55, highSchool: 0.62 };
+  var PASS = 20;
+  function winPct(state, a) { var st = state.season && state.season.standings && state.season.standings[a]; return st && (st.w + st.l) ? st.w / (st.w + st.l) : 0.5; }
+  function propose(state, c, next, done, rng) {
+    var f = fut(state), votes = {};
+    Object.keys(state.teams || {}).forEach(function (a) {
+      if (a === state.userTeam) return;
+      var p = LEAN[c.id] != null ? LEAN[c.id] : 0.6, w = winPct(state, a);
+      if (c.id === 'lotteryFlat') p += (w - 0.5) * 1.4;          // bad teams want their best odds
+      if (c.id === 'supermaxGone') p -= (w - 0.5) * 1.2;         // contenders keep their stars with the supermax
+      if (c.id === 'season72') p += 0.1 * gauss(rng);
+      p += 0.12 * gauss(rng);
+      votes[a] = rng() < clamp(p, 0.05, 0.95) ? 1 : 0;
+    });
+    f.vote = { id: c.id, year: next, announced: done, votes: votes, user: null };
+    post(state, 'Owners To Vote: ' + c.headline.replace(/^NBA /, ''), 'The Board of Governors votes this summer on a proposal for the ' + seasonLabel(next) + ' season. It needs 20 of 30 votes to pass.');
+    if (state.events && state.teams && state.teams[state.userTeam]) state.events.push({ type: 'ruleVote', ruleId: c.id, year: next,
+      options: [{ value: 'yes', label: 'VOTE YES' }, { value: 'no', label: 'VOTE NO' }, { value: 'abstain', label: 'ABSTAIN' }] });
+  }
+  function tally(state) {
+    var v = state.future && state.future.vote; if (!v) return null;
+    var yes = 0, no = 0;
+    Object.keys(v.votes).forEach(function (a) { if (v.votes[a]) yes++; else no++; });
+    if (v.user === 'yes') yes++; else if (v.user === 'no') no++;
+    return { yes: yes, no: no, need: PASS, id: v.id, year: v.year, user: v.user };
+  }
+  // the user's vote (LEAGUE.resolveEvent), then the result; a vote nobody cast is settled when the season starts
+  function castVote(state, answer) {
+    var f = fut(state), v = f.vote; if (!v || v.done) return null;
+    v.user = answer === 'yes' || answer === 'no' ? answer : 'abstain';
+    var t = tally(state), c = BY_ID[v.id], pass = t.yes >= PASS;
+    v.done = true; v.passed = pass; v.result = [t.yes, t.no];
+    (f.votes = f.votes || []).push({ id: v.id, year: v.year, yes: t.yes, no: t.no, passed: pass, user: v.user });
+    if (pass) f.changes.push({ id: v.id, year: v.year, announced: v.announced });
+    var by = ' (' + t.yes + '-' + t.no + (v.user !== 'abstain' ? ', your vote: ' + v.user : '') + ')';
+    if (pass) post(state, 'Approved: ' + c.headline.replace(/^NBA /, ''), c.body.replace('{season}', 'the ' + seasonLabel(v.year) + ' season') + ' The owners approved it' + by + '.');
+    else post(state, 'Voted Down: ' + c.headline.replace(/^NBA /, ''), 'The proposal fell short of the 20 votes it needed' + by + '. Nothing changes for the ' + seasonLabel(v.year) + ' season.');
+    f.vote = null;
+    activate(state);
+    return { passed: pass, yes: t.yes, no: t.no };
+  }
+
+  // Real rule changes, announced in the season they started (older starts); the engine already plays each real era
+  var REAL_CHANGES = {
+    1977: ['The ABA Merger', 'The Nuggets, Pacers, Nets and Spurs join from the ABA. The league grows to 22 teams.'],
+    1980: ['The Three-Point Line Arrives', 'The NBA adopts the ABA\'s three-point line at 23 feet 9 inches (22 in the corners).'],
+    1985: ['The First Draft Lottery', 'The non-playoff teams now draw for the top picks instead of a coin flip.'],
+    1995: ['The Arc Moves In', 'The three-point line is shortened to 22 feet all the way around to boost scoring.'],
+    1998: ['The Arc Moves Back', 'The three-point line returns to 23 feet 9 inches.'],
+    2002: ['Zone Defense Is Legal', 'Illegal defense rules are gone and zones are allowed, with a new defensive three seconds rule.'],
+    2005: ['Hand-Checking Banned', 'Perimeter defenders can no longer use their hands on ball handlers. Guards will get to the rim more.'],
+    2006: ['The One-And-Done Rule', 'Players must be 19 and a year out of high school to enter the draft.'],
+    2012: ['A New CBA After The Lockout', 'The 2011 lockout ends with a 66-game season, a tougher luxury tax and the amnesty clause.'],
+    2019: ['Lottery Reform', 'The three worst teams now share the best odds at the top pick, 14 percent each, and four picks are drawn.'],
+    2021: ['The Play-In Tournament', 'Seeds 7 to 10 in each conference play in for the last two playoff spots.'],
+    2024: ['The 65-Game Rule And The NBA Cup', 'Players need 65 games to win the big awards, and the in-season tournament becomes the NBA Cup.']
+  };
+  function realNews(state) {
+    var y = state.year, r = REAL_CHANGES[y], f = fut(state);
+    if (!r || y > LAST_REAL || (f.told || {})[y] || (state.startYear || 2013) > y) return;
+    (f.told = f.told || {})[y] = 1;
+    post(state, 'New This Season: ' + r[0], r[1]);
+    if (state.events) state.events.push({ type: 'ruleNews', year: y, headline: r[0], text: r[1], options: [{ value: 'ok', label: 'GOT IT' }] });
+  }
 
   // ---------------------------------------------------------------------------
   // The new season (LEAGUE.startSeason): its era for the engine, a shorter schedule if the league cut games
@@ -204,6 +273,8 @@
   function startSeason(state) {
     var s = state.season;
     if (!s) return;
+    if (state.future && state.future.vote && !state.future.vote.done && state.future.vote.year <= state.year) castVote(state, 'abstain');
+    realNews(state);
     var era = eraFor(state, state.year);
     if (era) s.era = era; else delete s.era;
     var g = seasonGames(state, state.year);
@@ -254,7 +325,8 @@
   var FUTURE = {
     LAST_REAL: LAST_REAL, CHANGES: CHANGES,
     eraFor: eraFor, summer: summer, startSeason: startSeason, activate: activate,
-    youngDraft: youngDraft, seasonGames: seasonGames, trimSchedule: trimSchedule, timeline: timeline
+    youngDraft: youngDraft, seasonGames: seasonGames, trimSchedule: trimSchedule, timeline: timeline,
+    castVote: castVote, tally: tally, BY_ID: BY_ID, PASS: PASS
   };
   if (root) root.FUTURE = FUTURE;
   if (typeof module !== 'undefined' && module.exports) module.exports = FUTURE;

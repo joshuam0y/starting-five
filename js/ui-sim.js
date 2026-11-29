@@ -330,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {
@@ -413,6 +413,31 @@
       <p>${esc([where, when].filter(Boolean).join(' | '))}${mine.length ? ' | ' + mine.length + ' from your team' : ''}</p></div>
       <div class="asr-confs">${conf('East', 'EASTERN CONFERENCE')}${conf('West', 'WESTERN CONFERENCE')}</div></div>`;
   }
+  // ---------- rule votes and real rule changes (js/future.js) ----------
+  function ruleBody(e) {
+    const F = window.FUTURE, g = UI.state.game;
+    if (e.type === 'ruleNews') return `<div class="rv"><div class="rv-hero"><small>${esc(UI.seasonLabel(e.year))} | NEW THIS SEASON</small><h2>${esc(String(e.headline || '').toUpperCase())}</h2></div><p class="rv-text">${esc(e.text || '')}</p></div>`;
+    const c = F && F.BY_ID && F.BY_ID[e.ruleId], t = F && F.tally ? F.tally(g) : null;
+    if (!c) return '<p class="ev-text">The owners are voting on a rule change.</p>';
+    const m = c.mods || {}, fx = [];
+    if (m.pace) fx.push(m.pace > 1 ? 'More possessions' : 'Slower games');
+    if (m.three) fx.push(m.three > 1 ? 'More threes' : 'Fewer threes');
+    if (m.make3) fx.push(m.make3 > 0 ? 'Easier threes' : 'Harder threes');
+    if (m.make2) fx.push(m.make2 > 0 ? 'Easier scoring inside' : 'Tougher scoring inside');
+    if (m.four) fx.push('Four-point shots from 30 feet');
+    if (m.tov) fx.push(m.tov > 1 ? 'More turnovers' : 'Fewer turnovers');
+    if (c.games) fx.push(c.games + '-game season');
+    if (c.cba) fx.push('Changes contracts and the cap');
+    if (c.young) fx.push('Younger draft classes');
+    const yes = t ? t.yes : 0, no = t ? t.no : 0, need = t ? t.need : 20;
+    const swing = yes === need - 1 ? 'Your vote decides it.' : yes >= need ? 'It passes without you, unless you sway it.' : yes + 1 < need ? 'It is short. It will fail without a late push.' : '';
+    return `<div class="rv"><div class="rv-hero"><small>BOARD OF GOVERNORS | ${esc(UI.seasonLabel(e.year))} PROPOSAL</small><h2>${esc(c.headline.replace(/^NBA /, '').toUpperCase())}</h2></div>
+      <p class="rv-text">${esc(c.body.replace('{season}', 'the ' + UI.seasonLabel(e.year) + ' season'))}</p>
+      ${fx.length ? `<ul class="rv-fx">${fx.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="rv-count"><div class="rv-bar" role="img" aria-label="${yes} leaning yes, ${no} leaning no"><i class="y" style="width:${yes / 30 * 100}%"></i><i class="n" style="width:${no / 30 * 100}%"></i><b style="left:${need / 30 * 100}%"></b></div>
+        <div class="rv-nums"><span><b>${yes}</b> LEANING YES</span><span>${need} TO PASS</span><span><b>${no}</b> LEANING NO</span></div>
+        ${swing ? `<p class="rv-swing">${esc(swing)}</p>` : ''}</div></div>`;
+  }
   function rosterBody(e) {
     if (e.kind === 'short') {
       const pre = e.preselect || [];
@@ -450,8 +475,9 @@
     let body = '', actions = '';
     const custom = e.type === 'roster' ? rosterBody(e) : null;
     if (e.type === 'allStars' || e.type === 'allStarWeekend') { body = allStarBody(e); if (window.SFX && modal.hidden) window.SFX.play('chime'); }
+    if (e.type === 'ruleVote' || e.type === 'ruleNews') body = ruleBody(e);
     if (custom) { body = custom.body; actions = custom.actions; }
-    else if (e.type === 'allStars' || e.type === 'allStarWeekend') { /* drawn above */ }
+    else if (e.type === 'allStars' || e.type === 'allStarWeekend' || e.type === 'ruleVote' || e.type === 'ruleNews') { /* drawn above */ }
     else if (e.type === 'simSummary') {
       body = `<p class="ev-text">${esc(text)}</p><ul class="ev-sum">${(e.items || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     } else {
@@ -510,6 +536,7 @@
         try { answer = JSON.parse(b.getAttribute('data-answer')); } catch (x) { answer = b.getAttribute('data-answer'); }
       }
       try { UI.state.L.resolveEvent(g, i, answer); } catch (x) { console.warn('resolveEvent failed', x); UI.toast('Could not apply that decision: ' + x.message, 'error'); }
+      if (e.type === 'ruleVote' && e.result) UI.toast((e.result.passed ? 'Approved ' : 'Voted down ') + e.result.yes + '-' + e.result.no + '.');
       const r = e.result;
       if (r && r.message && !(e.type === 'contractDecision' && answer === 'accept')) UI.toast(r.message, r.ok === false ? 'error' : '');
       const nav = (r && r.navigate) || e.navigate || null;

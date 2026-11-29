@@ -754,6 +754,7 @@
     if (e.type === "contractDecision" && mod("FA") && W.FA.applyDecision) e.result = safe("contractDecision", function () { return W.FA.applyDecision(state, e, answer); }, null);
     if (e.type === "cupChampion" && answer === "cup") e.navigate = "#/cup/knockouts";
     if (e.type === "allStars" && answer === "rosters") e.navigate = "#/awards/allstars";
+    if (e.type === "ruleVote" && W.FUTURE && W.FUTURE.castVote) safe("ruleVote", function () { e.result = W.FUTURE.castVote(state, answer); });
     if (e.type === "allStarWeekend" && answer === "weekend") e.navigate = "#/allstar";
     if (e.type === "injury" || e.type === "injuryReturn") safe("injuryAnswer", function () { injuryAnswer(state, e, answer); coverOut(state); });
   }

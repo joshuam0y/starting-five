@@ -1244,3 +1244,19 @@ a.cup-tag{color:inherit;text-decoration:underline}
   .asr-days { grid-template-columns: 1fr; }
   .asr-in b { font-size: 12px; }
 }
+
+/* ---------- owners' vote and new rules (js/ui-sim.js ruleBody) ---------- */
+.ev-box.ev-ruleVote .ev-body, .ev-box.ev-ruleNews .ev-body { padding: 0; }
+.rv-hero { padding: 20px 20px 16px; text-align: center; background: radial-gradient(120% 150% at 50% 0%, rgba(212, 175, 55, .22), transparent 60%), linear-gradient(135deg, #10151f, #0d0b08 55%, #1b1408); border-bottom: 1px solid var(--line2); }
+.rv-hero small { display: block; font-family: var(--display); letter-spacing: .26em; font-size: 11px; color: var(--gold); }
+.rv-hero h2 { margin: 6px 0 0; font-family: var(--display); font-size: clamp(22px, 5vw, 34px); letter-spacing: .05em; color: #fff; line-height: 1.05; }
+.rv-text { margin: 14px 20px 6px; color: var(--text2); line-height: 1.5; }
+.rv-fx { list-style: none; margin: 8px 20px 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-fx li { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px; border: 1px solid var(--gold-dim); color: var(--gold); }
+.rv-count { margin: 14px 20px 16px; }
+.rv-bar { position: relative; height: 14px; background: var(--bg2); display: flex; }
+.rv-bar i { display: block; height: 100%; } .rv-bar .y { background: #3fae6b; } .rv-bar .n { background: #c0453f; margin-left: auto; }
+.rv-bar b { position: absolute; top: -5px; bottom: -5px; width: 2px; background: #fff; box-shadow: 0 0 6px #fff; }
+.rv-nums { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; letter-spacing: .12em; color: var(--text2); }
+.rv-nums b { color: #fff; font-size: 15px; }
+.rv-swing { margin: 8px 0 0; text-align: center; color: #fff; font-weight: 600; }
