@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 593, t: 'Players benched as Inactive because they were hurt go back into your rotation when healthy.' },
   { v: 592, t: 'NBA Cup is real: the real groups and dates every year, real tiebreakers, a Knockouts screen, Cup tables on Standings, and a NBA CUP tag on every Cup game.' },
   { v: 591, t: 'Start today injuries match the real reports: Banchero misses his last few games, season-ending injuries sit all year.' },
   { v: 588, t: 'NBA Cup rules like the real NBA: quarterfinals and semifinals count in the standings, the final does not, and every team still plays 82. Saves before November get this season\'s Cup.' },

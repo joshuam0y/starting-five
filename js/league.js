@@ -814,6 +814,28 @@
     if (!isManual(t) || !state.season) return false;
     var changed = false, out = t.inactive || [], i, id;
     var mine = function (q) { var p = state.players[q]; return !!(p && p.team === abbr && !p.retired && !p.gleague); };
+    // players who went inactive because they were hurt come back to the bench once healthy (t.hurtInactive);
+    // saves from before this kept no list, so their inactive players get that once
+    if (t.hurtInactive === undefined) t.hurtInactive = out.slice();
+    t.hurtInactive = (t.hurtInactive || []).filter(function (q) {
+      if (!mine(q) || out.indexOf(q) < 0) return false;
+      if (!playsNext(state, t, q)) return true;
+      out.splice(out.indexOf(q), 1);
+      t.minutes = t.minutes || {};
+      var r = t.rotation, ovr = function (x) { return (state.players[x] && state.players[x].ovr) || 0; };
+      if (r.indexOf(q) >= 0) r.splice(r.indexOf(q), 1);
+      // back into the bench where his rating puts him, with at least the minutes of the man he moves ahead of
+      var at = r.length;
+      for (var k = 5; k < r.length; k++) if (ovr(q) > ovr(r[k])) { at = k; break; }
+      var mins = Math.max(16, at < r.length ? +t.minutes[r[at]] || 0 : 0);
+      r.splice(Math.max(5, at), 0, q);
+      t.minutes[q] = Math.min(36, mins);
+      state.notices = state.notices || [];
+      state.notices.push({ text: state.players[q].name + " is healthy and back in the rotation (" + t.minutes[q] + " min). Change it in Rotation.", ids: [q], year: state.year });
+      changed = true;
+      return false;
+    });
+    t.inactive = out;
     var ok = function (q) { return mine(q) && out.indexOf(q) < 0 && playsNext(state, t, q); };
     t.minutes = t.minutes || {};
     // minutes lent while a bench player was out go back to him

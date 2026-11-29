@@ -210,6 +210,8 @@
       rot.inactive.forEach(id => { minutes[id] = 0; });
       team.rotation = rot.active.slice();
       team.inactive = rot.inactive.slice();
+      // the hurt ones come back into the rotation by themselves once healthy (LEAGUE.coverOut); healthy ones sat by hand stay sat
+      team.hurtInactive = rot.inactive.filter(id => { const p = rot.byId ? rot.byId.get(id) : null; return p ? !!injuryOf(s, p) : (team.hurtInactive || []).indexOf(id) >= 0; });
       team.minutes = minutes;
     } else {
       team.rotation = null; team.minutes = null; team.inactive = null;
