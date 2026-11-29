@@ -1314,3 +1314,6 @@ a.cup-tag{color:inherit;text-decoration:underline}
 .frn-card li small { display: block; color: var(--text2); font-size: 10px; }
 .frn-card li b { font-family: var(--display); }
 tr.frn-champ td { color: var(--gold); font-weight: 600; }
+.frn-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 18px; }
+.frn-pick a { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line2); background: var(--bg2); color: inherit; text-decoration: none; font-size: 13px; }
+.frn-pick a:hover, .frn-pick a.mine { border-color: var(--gold); }

@@ -436,7 +436,7 @@
   // =====================================================================
   // the season this save opened in ("2003-04"; 2012-13 for the game's own league)
   const beforeLabel = st => (window.RECORDS && window.RECORDS.realLabel ? window.RECORDS.realLabel(st) : '2012-13');
-  const HTABS = [['', 'SEASONS'], ['records', 'RECORDS'], ['hof', 'HALL OF FAME'], ['jerseys', 'RETIRED JERSEYS'], ['prior', 'BEFORE 2012']];
+  const HTABS = [['', 'SEASONS'], ['records', 'RECORDS'], ['franchise', 'FRANCHISE HISTORY'], ['hof', 'HALL OF FAME'], ['jerseys', 'RETIRED JERSEYS'], ['prior', 'BEFORE 2012']];
 
   P.history = function (app, arg) {
     const s = fr.state();
@@ -445,10 +445,16 @@
     if (/^\d{4}$/.test(a)) { seasonDetail(app, s, Number(a)); return; }
     const head = a.split('/')[0];
     const tab = HTABS.some(t => t[0] === head) ? head : '';
-    const content = { '': seasonsTab, records: allTimeTab, hof: hofTab, jerseys: jerseysTab, prior: priorTab }[tab](s, a.split('/').slice(1));
+    const content = { '': seasonsTab, records: allTimeTab, franchise: franchiseTab, hof: hofTab, jerseys: jerseysTab, prior: priorTab }[tab](s, a.split('/').slice(1));
     app.innerHTML = `${fr.subnav('history')}${UI.header('LEAGUE HISTORY', 'Champions, records and legends of this Association and the years before it.')}${fr.tabs('history', HTABS.map(t => t[0] === 'prior' ? [t[0], 'BEFORE ' + beforeLabel(s)] : t), tab)}${content}`;
   };
 
+  // every team's franchise history (#/franchise/ABBR): records, leaders and single-game bests by team
+  function franchiseTab(s) {
+    const teams = Object.keys(s.teams || {}).sort((a, b) => fr.teamName(s, a).localeCompare(fr.teamName(s, b)));
+    return `<p class="muted">Pick a team: season-by-season records, franchise leaders, single-game bests and best seasons.</p>
+      <div class="frn-pick">${teams.map(a => `<a href="#/franchise/${esc(a)}"${a === s.userTeam ? ' class="mine"' : ''}>${fr.logo(a, 40)}<span>${esc(fr.teamName(s, a))}</span></a>`).join('')}</div>`;
+  }
   function champOf(h) { return UI.abbrOf ? UI.abbrOf(h.champion) : h.champion; }
   function fmvpOf(s, h) {
     if (h.finalsMvp != null) return ref(s, h.finalsMvp);
