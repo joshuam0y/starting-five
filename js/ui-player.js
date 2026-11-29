@@ -125,7 +125,7 @@
 
   // Career highs (single games, js/records.js) and career totals with the all-time rank.
   // real career highs for a start year (tools/build-highs.js), loaded the first time a player page needs them
-  const HIGHS_FILES = { 2027: 'data/highs-2027.js' };
+  const HIGHS_FILES = { 2013: 'data/highs-2013.js', 2027: 'data/highs-2027.js' };
   let highsLoading = {};
   function needHighs(year) {
     const f = HIGHS_FILES[year];

@@ -1281,3 +1281,13 @@ a.cup-tag{color:inherit;text-decoration:underline}
 .xp-n small { display: block; color: var(--text2); font-size: 11px; }
 .xp-o { font-family: var(--display); font-size: 20px; }
 .xp-list em { font-style: normal; font-size: 10px; letter-spacing: .14em; color: var(--text2); } .xp-list li.on em { color: var(--gold); }
+
+/* phones: stats tables keep the name column to itself (name on top, position and badges small underneath) */
+@media (max-width: 700px) {
+  .sc-name { max-width: 46vw; }
+  .sc-name .sc-wp { align-items: flex-start; }
+  .sc-name .sc-wp > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 2px; min-width: 0; white-space: normal; }
+  .sc-name .sc-wp > span > a { flex: 1 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-name small { font-size: 10px; }
+  .sc-name .badge { font-size: 9px; padding: 0 3px; line-height: 1.5; margin: 0; }
+}

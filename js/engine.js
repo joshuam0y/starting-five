@@ -131,7 +131,7 @@
     takeoverMake: 0.04,       //   and his shooting
     blkNorm: 3.5,             // blocks per 36 of an average five on the floor (summed); more shot blockers, more blocks
     blkLineupExp: 0.55,       //   how much the five's blocking moves the block chance
-    blkExp: 1.1,              // who gets the block: blocks per 36 to this power
+    blkExp: 0.95,             // who gets the block: blocks per 36 to this power
     stlNorm: 5.8,             // steals per 36 of an average five on the floor (summed)
     stlLineupExp: 0.35,
     stlExp: 1.0,
@@ -244,12 +244,16 @@
     return { blk: 0.77 * Math.exp(0.03 * ((+a.block || 50) - 60) + 0.09 * (ht - 80)),
       stl: 1.16 * Math.exp(0.02 * ((+a.steal || 50) - 60) - 0.012 * (ht - 79)) };
   }
+  var DEF_YEAR = null;   // the season simGame is playing (opts.year), for real block and steal rates
   function defRates(p) {
     if (p.tend && p.tend.blk != null) return { blk: p.tend.blk / 10, stl: p.tend.stl / 10 };
     var g = genDefRates(p), H = typeof window !== 'undefined' ? window.DEFENSE_HISTORY : null, v = H && p.id != null ? H[p.id] : null;
     if (v && v.length >= 4) {
-      var w = clamp(v[3] * 10 / 1500, 0.25, 1);
-      return { blk: w * v[1] / 10 + (1 - w) * g.blk, stl: w * v[2] / 10 + (1 - w) * g.stl };
+      // the season being played (or his last one before it), not the first in the list
+      var i = 0;
+      for (var j = 0; j < v.length; j += 4) if (!DEF_YEAR || v[j] <= DEF_YEAR) i = j;
+      var w = clamp(v[i + 3] * 10 / 1500, 0.25, 1);
+      return { blk: w * v[i + 1] / 10 + (1 - w) * g.blk, stl: w * v[i + 2] / 10 + (1 - w) * g.stl };
     }
     return g;
   }
@@ -722,6 +726,7 @@
     rng = rng || Math.random;
     opts = opts || {};
     var n = getNorms(opts);
+    DEF_YEAR = +opts.year || null;
     var wantPbp = opts.pbp !== false;
     var wantSubs = !!opts.pbpSubs;   // substitution lines in the play-by-play (off by default to keep saves small)
     // timeouts, technicals and flagrants: league games only. Head to Head (sizeMatters: each phone plays the series
@@ -1123,7 +1128,7 @@
       var blocked = rng() < pBlk;
       if (blocked) {
         var bl = pickBy(def.lineup, function (s) {
-          return Math.pow(s.blk36, T.blkExp) * Math.exp(0.15 * s.z.block) * (s === dfd ? 1.6 : 1) * (type === 'three' || type === 'mid' ? 1 : (s.group === 'B' ? 1.3 : 0.85));
+          return Math.pow(s.blk36, T.blkExp) * Math.exp(0.05 * s.z.block) * (s === dfd ? 1.4 : 1) * (type === 'three' || type === 'mid' ? 1 : (s.group === 'B' ? 1.12 : 0.92));
         });
         bl.box.blk++;
         log(off, shooter.name + ' misses ' + desc + ', blocked by ' + bl.name, PBX.MISS, shooter, bl, null, SHOT_TYPES.indexOf(type));
