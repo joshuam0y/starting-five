@@ -297,8 +297,13 @@
       // still Embiid), more so for a contender that needs help now
       talent *= Math.pow(dir === "rebuild" ? 0.9 : dir === "contend" ? 0.7 : 0.82, away);
     } else {
+      // hurt: he misses part of this season, not the years after it, so the discount shrinks with the years left on his
+      // deal (a contender still wants help now; a rebuilding team barely cares). Injured players get traded, like the real league.
       var g = injuryGames(st, p);
-      if (g > 0) talent *= 1 - Math.min(1, g / 82) * (dir === "contend" ? 0.65 : dir === "rebuild" ? 0.4 : 0.5);
+      if (g > 0) {
+        var yrsLeft = Math.max(1, remaining(p, ctx.year).length || 1), now = 1 / (1 + 0.8 * (yrsLeft - 1));
+        talent *= 1 - Math.min(1, g / 82) * (dir === "contend" ? 0.65 : dir === "rebuild" ? 0.3 : 0.5) * Math.max(0.35, now);
+      }
     }
     if (ctx.rosters[abbr]) talent *= fitMult(ctx, abbr, p);
     if (p.tradeRequest && p.team === abbr) talent *= 0.85;   // an unhappy player is easier to pry loose
