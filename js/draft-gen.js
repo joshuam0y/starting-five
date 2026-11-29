@@ -444,13 +444,14 @@
     // high schoolers eligible again (a league change after 2026, js/future.js): more 18 and 19 year olds
     var W0 = typeof window !== 'undefined' ? window : null, young = W0 && W0.FUTURE ? W0.FUTURE.youngDraft(year) : 0;
     var agePairs = young ? AGE_PAIRS.map(function (a) { return [a[0], a[0] === 18 ? a[1] * (1 + 8 * young) : a[0] === 19 ? a[1] * (1 + young) : a[1]]; }) : AGE_PAIRS;
-    // sons of NBA players: veterans and retired players old enough to have a draft-age son (the real league has
-    // a few every year: the Bryant, Rivers, Curry, Payton, Mobley lines). Better fathers are likelier.
+    // sons of the save's own made-up players, old enough to have a draft-age son (better fathers are likelier);
+    // real players only ever get their real sons (REAL_SONS below)
     var dads = [];
     var U = opts.used && opts.used.players;
     if (U && typeof U === 'object') Object.keys(U).forEach(function (id) {
       var d = U[id];
-      if (!d || d.fictional || d.generated || !d.name || !d.age) return;
+      // made-up fathers only: real players get only their real sons (REAL_SONS), never an invented one
+      if (!d || !(d.fictional || d.generated) || !d.name || !d.age) return;
       var ageNow = (+d.age || 0) + Math.max(0, year - ((opts.used && opts.used.year) || year));
       if (ageNow < 38 || ageNow > 62) return;
       dads.push({ d: d, w: 1 + Math.max(0, (d.ovr || 70) - 72) / 6 + ((d.awards || []).length ? 1 : 0) });

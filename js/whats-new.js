@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 616, t: 'Real players only have their real sons in future drafts. Made-up sons come only from made-up players.' },
   { v: 615, t: 'AI coaches fit the roster: rebuilding teams play their kids, contenders ride their stars, and teams lean on their strength (shooting, defense, size or speed).' },
   { v: 614, t: 'Retired numbers match your start year (no Kobe jersey in 2009, Duncan and Dirk in 2027), and Franchise History adds single-game bests like Kobe\'s 81.' },
   { v: 613, t: 'Breakout players keep their breakout: past the real data, players grow by age and potential instead of sliding back.' },
