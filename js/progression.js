@@ -674,6 +674,9 @@
         if (tgt <= promise - 5 && mpgB >= 24 && zB >= 0.5 && rng() < OFF_PATH) p.offPath = next;
       }
       if (p.offPath) tgt = null;
+      // no real rating for that season (past the real data): his own age curve and potential decide, not his last
+      // real rating (a start-today breakout like Acuff stays a breakout instead of sliding back to his pre-season 75)
+      if (tgt != null && info && info.years && info.years.length && Math.max.apply(null, info.years) < next) tgt = null;
       var eff = SETTINGS.variety ? seasonEffects(state, p, id, seasonAge, C, rng) : { pt: 0, inj: 0, prod: 0 };
       var newOvr;
       if (tgt != null && !SETTINGS.variety) {
