@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 608, t: 'Real NBA sons reach the draft in their real years (Chris Paul II, Bryce James, Deuce Tatum, Canon Curry), and a team named the Sea Dogs gets its own logo.' },
   { v: 607, t: 'Sons of NBA players show up in future drafts (Jr.), and retired stars like Chris Paul can become head coaches.' },
   { v: 606, t: 'Start today uses this season so far (Acuff 85, Ty Jerome 84); opening night uses the ratings before anyone broke out.' },
   { v: 605, t: 'Blocks and steals match real seasons (Duncan about 2.7 a game in 2012-13), and stats tables fit phones.' },

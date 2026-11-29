@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Sea Dogs">
+  <circle cx="100" cy="100" r="96" fill="#0b2545" stroke="#d4af37" stroke-width="6"/>
+  <path d="M18 132c14-10 28-10 42 0s28 10 42 0 28-10 42 0 28 10 38 2v30a92 92 0 0 1-164 0z" fill="#134074"/>
+  <path d="M18 132c14-10 28-10 42 0s28 10 42 0 28-10 42 0 28 10 38 2" fill="none" stroke="#8da9c4" stroke-width="5" stroke-linecap="round"/>
+  <!-- dog head -->
+  <path d="M62 70c-6-14-2-30 8-36 6 10 8 20 6 30z" fill="#7a4e2d"/>
+  <path d="M138 70c6-14 2-30-8-36-6 10-8 20-6 30z" fill="#7a4e2d"/>
+  <ellipse cx="100" cy="88" rx="38" ry="34" fill="#c08a5a"/>
+  <ellipse cx="100" cy="104" rx="20" ry="15" fill="#f1dcc0"/>
+  <ellipse cx="100" cy="97" rx="8" ry="6" fill="#1b1b1b"/>
+  <path d="M100 103v7M92 112c4 4 12 4 16 0" stroke="#1b1b1b" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="86" cy="82" r="5" fill="#1b1b1b"/><circle cx="114" cy="82" r="5" fill="#1b1b1b"/>
+  <circle cx="87.5" cy="80.5" r="1.6" fill="#fff"/><circle cx="115.5" cy="80.5" r="1.6" fill="#fff"/>
+  <!-- sailor cap -->
+  <path d="M66 62c6-16 62-16 68 0z" fill="#ffffff" stroke="#0b2545" stroke-width="3"/>
+  <rect x="64" y="60" width="72" height="9" rx="4" fill="#d4af37"/>
+  <!-- wordmark -->
+  <text x="100" y="168" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="26" letter-spacing="2" fill="#d4af37">SEA DOGS</text>
+</svg>

@@ -295,8 +295,11 @@
     return `<span class="logo${t.logo ? '' : ' nologo'}${UI.darkLogo(t) ? ' dark' : ''}" style="${style}" title="${UI.esc(((t.city || '') + ' ' + (t.name || '')).trim())}">${img}<b>${UI.esc(t.abbr)}</b></span>`;
   };
 
+  // drawn logos for custom and new teams with no artwork, by nickname (assets/logos/custom)
+  const CUSTOM_LOGOS = [[/sea\s*dogs?$/i, 'assets/logos/custom/sea-dogs.svg']];
   UI.logo = function (abbr, size) {
-    const t = UI.team(abbr);
+    let t = UI.team(abbr);
+    if (!t.logo && t.name) { const m = CUSTOM_LOGOS.find(x => x[0].test(String(t.name).trim())); if (m) t = Object.assign({}, t, { logo: m[1] }); }
     const c1 = (t.colors && t.colors[0]) || '#333';
     const c2 = (t.colors && t.colors[1]) || '#999';
     const style = `--c1:${c1};--c2:${c2};--sz:${size || 40}px`;

@@ -456,6 +456,11 @@
       dads.push({ d: d, w: 1 + Math.max(0, (d.ovr || 70) - 72) / 6 + ((d.awards || []).length ? 1 : 0) });
     });
     var sons = {};
+    // real sons of NBA players, in the class of the year they turn 19 or 20 (father id, name, birth year, position)
+    var REAL_SONS = [['paulch01', 'Chris Paul II', 2009, 'PG'], ['jamesle01', 'Bryce James', 2007, 'SG'], ['anthoca01', 'Kiyan Anthony', 2007, 'SG'],
+      ['howardw01', 'Braylon Howard', 2007, 'PF'], ['tatumja01', 'Deuce Tatum', 2017, 'SF'], ['westbru01', 'Noah Westbrook', 2017, 'PG'],
+      ['curryst01', 'Canon Curry', 2018, 'PG'], ['lillada01', 'Damian Lillard Jr.', 2018, 'PG'], ['antetgi01', 'Liam Antetokounmpo', 2020, 'SF']];
+    var realSons = REAL_SONS.filter(function (x) { var a = year - x[2]; return (a === 19 || a === 20) && !taken[x[1].toLowerCase()] && (a === 20 || rng() < 0.55); });
     var out = [];
     for (var i = 0; i < target; i++) {
       var r = drawRatings(rng, null, agePairs);
@@ -464,7 +469,13 @@
       var pos = pickWeighted(rng, posPairs);
       var country = pickWeighted(rng, COUNTRIES);
       var name = makeName(country, rng, taken), father = null;
-      if (dads.length && country === 'USA' && rng() < 0.06) {
+      if (realSons.length && i < core && i % 7 === 3) {
+        // a real son takes this spot (US, his own position and age)
+        var rs = realSons.shift(), fp = U && U[rs[0]];
+        country = 'USA'; name = rs[1]; pos = rs[3]; r.age = year - rs[2]; r.pot = Math.min(95, Math.max(r.pot, 72 + Math.floor(rng() * 12)));
+        father = { id: rs[0], name: fp ? fp.name : rs[1].replace(/\s+(II|Jr\.)$/, '') };
+      }
+      if (!father && dads.length && country === 'USA' && rng() < 0.06) {
         var tw = 0; dads.forEach(function (x) { tw += sons[x.d.id] ? 0 : x.w; });
         var pickW = rng() * tw;
         for (var di = 0; di < dads.length && !father; di++) { if (sons[dads[di].d.id]) continue; pickW -= dads[di].w; if (pickW <= 0) father = dads[di].d; }
