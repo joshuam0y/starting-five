@@ -444,14 +444,13 @@
     // high schoolers eligible again (a league change after 2026, js/future.js): more 18 and 19 year olds
     var W0 = typeof window !== 'undefined' ? window : null, young = W0 && W0.FUTURE ? W0.FUTURE.youngDraft(year) : 0;
     var agePairs = young ? AGE_PAIRS.map(function (a) { return [a[0], a[0] === 18 ? a[1] * (1 + 8 * young) : a[0] === 19 ? a[1] * (1 + young) : a[1]]; }) : AGE_PAIRS;
-    // sons of the save's own made-up players, old enough to have a draft-age son (better fathers are likelier);
-    // real players only ever get their real sons (REAL_SONS below)
+    // sons of NBA players, real or made up, old enough (38 to 62) to have a draft-age son; better fathers are likelier.
+    // Real players also have their real sons (REAL_SONS below), who come first
     var dads = [];
     var U = opts.used && opts.used.players;
     if (U && typeof U === 'object') Object.keys(U).forEach(function (id) {
       var d = U[id];
-      // made-up fathers only: real players get only their real sons (REAL_SONS), never an invented one
-      if (!d || !(d.fictional || d.generated) || !d.name || !d.age) return;
+      if (!d || !d.name || !d.age) return;
       var ageNow = (+d.age || 0) + Math.max(0, year - ((opts.used && opts.used.year) || year));
       if (ageNow < 38 || ageNow > 62) return;
       dads.push({ d: d, w: 1 + Math.max(0, (d.ovr || 70) - 72) / 6 + ((d.awards || []).length ? 1 : 0) });
@@ -464,6 +463,8 @@
       ['embiijo01', 'Arthur Embiid', 2020, 'C', 'Joel Embiid'], ['youngtr01', 'Tydus Young', 2022, 'PG', 'Trae Young'], ['wadedw01', 'Xavier Wade', 2013, 'SG', 'Dwyane Wade'],
       ['nowitdi01', 'Max Nowitzki', 2015, 'PF', 'Dirk Nowitzki'], ['nashst01', 'Matteo Nash', 2010, 'PG', 'Steve Nash'], ['ginobma01', 'Dante Ginobili', 2010, 'SG', 'Manu Ginobili'],
       ['ginobma01', 'Nicola Ginobili', 2010, 'SF', 'Manu Ginobili'], ['antetgi01', 'Maverick Antetokounmpo', 2021, 'PF', 'Giannis Antetokounmpo'], ['curryst01', 'Caius Curry', 2024, 'SG', 'Stephen Curry'], ['bealbr01', 'Bradley Beal II', 2017, 'SG', 'Bradley Beal']];
+    var REAL_SONS_IDS = REAL_SONS.map(function (x) { return x[0]; });
+    REAL_SONS_IDS.forEach(function (id) { sons[id] = 1; });   // dads with real sons get only those
     var realSons = REAL_SONS.filter(function (x) { var a = year - x[2]; return (a === 19 || a === 20) && !taken[x[1].toLowerCase()] && (a === 20 || rng() < 0.55); });
     var out = [];
     for (var i = 0; i < target; i++) {
@@ -484,8 +485,10 @@
         var pickW = rng() * tw;
         for (var di = 0; di < dads.length && !father; di++) { if (sons[dads[di].d.id]) continue; pickW -= dads[di].w; if (pickW <= 0) father = dads[di].d; }
         if (father) {
-          var bare = String(father.name).replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, '');
-          var sfx = /\sJr\.?$/i.test(father.name) ? ' III' : /\sIII$/i.test(father.name) ? ' IV' : ' Jr.';
+          var REALSFX = { butleji01: 'III' };   // stored without it
+          var fname = REALSFX[father.id] ? father.name + ' ' + REALSFX[father.id] : father.name;
+          var bare = String(fname).replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, '');
+          var sfx = /\sJr\.?$/i.test(fname) || /\sII$/.test(fname) ? ' III' : /\sIII$/i.test(fname) ? ' IV' : /\sIV$/i.test(fname) ? ' V' : ' Jr.';
           if (!taken[(bare + sfx).toLowerCase()]) { name = bare + sfx; sons[father.id] = 1; r.pot = Math.min(97, r.pot + 2); }
           else father = null;
         }
