@@ -330,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {
@@ -380,6 +380,39 @@
       <b class="${UI.ovrClass(s.ovr)}">${esc(s.ovr)}</b>
       ${withButton ? `<button type="button" class="btn btn-gold ev-sign" data-answer="${ans({ sign: s.id })}">SIGN</button>` : ''}</li>`;
   }
+  // ---------- All-Star reveal and the break (js/league.js pushes them) ----------
+  function allStarCards(ids, mine, year) {
+    const tot = UI.seasonTotals ? UI.seasonTotals() : {};
+    const AP = window.AWARDS_PRIOR || {};
+    return ids.map((id, i) => {
+      const p = UI.player(id); if (!p) return '';
+      const pg = UI.perGame(tot[id]) || {};
+      const before = (AP[id] || []).concat(p.awards || []).filter(a => a && a.award === 'All-Star' && a.year < year).length;
+      const tag = mine.includes(id) ? '<em class="asr-you">YOUR TEAM</em>' : before === 0 ? '<em class="asr-new">FIRST TIME</em>' : '<em class="asr-n">' + (before + 1) + 'X</em>';
+      return `<li class="asr-p${mine.includes(id) ? ' me' : ''}" style="--i:${i};--tc:${esc(UI.teamColor(p.team))}"><span class="asr-in">
+        <span class="asr-face">${UI.headshot(p, 'asr-img')}</span><span class="asr-t">${UI.logo(p.team, 18)}</span>
+        <b>${esc(p.name)}</b><small>${esc(p.team)} | ${UI.fmt1(pg.pts)} PTS ${UI.fmt1(pg.reb)} REB ${UI.fmt1(pg.ast)} AST</small>${tag}</span></li>`;
+    }).join('');
+  }
+  function allStarBody(e) {
+    const g = UI.state.game, as = g && g.allStars, A = window.ALLSTAR, y = e.year || (g && g.year);
+    const where = A && A.hostOf && A.hostOf(y) ? A.hostOf(y) : '';
+    const when = A && A.dateOf ? UI.dateLabel(A.dateOf(y)) : '';
+    const mine = e.mine || [];
+    if (e.type === 'allStarWeekend') {
+      const you = mine.length ? mine.map(id => (UI.player(id) || {}).name).filter(Boolean).join(', ') : '';
+      return `<div class="asr asr-wk"><div class="asr-hero"><span class="asr-star" aria-hidden="true">&#9733;</span><small>${esc(UI.seasonLabel(y))} NBA ALL-STAR</small><h2>ALL-STAR WEEKEND</h2><p>${esc([where, when].filter(Boolean).join(' | '))}</p></div>
+        <ol class="asr-days"><li><b>FRI</b>Rising Stars</li><li><b>SAT</b>Skills, Three-Point Contest, Slam Dunk</li><li><b>SUN</b>The All-Star Game</li></ol>
+        ${you ? `<p class="asr-mine">Your All-Star${mine.length > 1 ? 's' : ''}: <b>${esc(you)}</b></p>` : ''}</div>`;
+    }
+    if (!as) return `<p class="ev-text">The All-Stars are in.</p>`;
+    const conf = (c, label) => !as[c] ? '' : `<section class="asr-conf"><h3>${label}</h3>
+      <div class="asr-k">STARTERS</div><ul class="asr-grid">${allStarCards(as[c].starters, mine, y)}</ul>
+      <div class="asr-k">RESERVES</div><ul class="asr-grid sm">${allStarCards(as[c].reserves, mine, y)}</ul></section>`;
+    return `<div class="asr"><div class="asr-hero"><span class="asr-star" aria-hidden="true">&#9733;</span><small>${esc(UI.seasonLabel(y))} NBA ALL-STARS</small><h2>THE ALL-STARS ARE IN</h2>
+      <p>${esc([where, when].filter(Boolean).join(' | '))}${mine.length ? ' | ' + mine.length + ' from your team' : ''}</p></div>
+      <div class="asr-confs">${conf('East', 'EASTERN CONFERENCE')}${conf('West', 'WESTERN CONFERENCE')}</div></div>`;
+  }
   function rosterBody(e) {
     if (e.kind === 'short') {
       const pre = e.preselect || [];
@@ -416,7 +449,9 @@
     const text = e.text || e.message || e.headline || (e.offer && e.offer.message) || '';
     let body = '', actions = '';
     const custom = e.type === 'roster' ? rosterBody(e) : null;
+    if (e.type === 'allStars' || e.type === 'allStarWeekend') { body = allStarBody(e); if (window.SFX && modal.hidden) window.SFX.play('chime'); }
     if (custom) { body = custom.body; actions = custom.actions; }
+    else if (e.type === 'allStars' || e.type === 'allStarWeekend') { /* drawn above */ }
     else if (e.type === 'simSummary') {
       body = `<p class="ev-text">${esc(text)}</p><ul class="ev-sum">${(e.items || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     } else {

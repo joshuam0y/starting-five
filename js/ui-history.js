@@ -280,10 +280,12 @@
       let shown = 30;
       const card = ({ n, info }, i) => {
         const ps = (n.ids || []).map(id => playerOf(s, id)).filter(Boolean).slice(0, 4);
-        const teamTag = info.mine && s.teams[user] ? user : ps[0] && s.teams[ps[0].team] ? ps[0].team : null;
+        // no player in the story: the team it names (e.g. "Celtics Eliminated From Playoff Contention")
+        const named = () => { const h = String(n.headline || '') + ' ' + String(n.body || ''); return Object.keys(s.teams).find(a => { const t = s.teams[a]; return t && t.name && h.indexOf(t.name) >= 0; }) || null; };
+        const teamTag = info.mine && s.teams[user] ? user : ps[0] && s.teams[ps[0].team] ? ps[0].team : named();
         const when = UI.newsDate ? UI.newsDate(n) : fr.dateOf(s, n.year, n.day);
         return `<article class="fr-news nk-${esc(info.kind)}${i === 0 ? ' lead' : ''}${info.mine ? ' mine' : ''}${info.big ? ' big' : ''}">
-          ${ps.length ? `<div class="fr-news-hs n${ps.length}">${ps.map(p => `<a href="#/player/${encodeURIComponent(p.id)}" title="${esc(p.name)}">${fr.head(p)}</a>`).join('')}</div>` : `<div class="fr-news-hs none">${teamTag ? fr.logo(teamTag, 54) : `<span class="fr-news-mark">${info.kind === 'world' ? 'WORLD' : '2K13'}</span>`}</div>`}
+          ${ps.length ? `<div class="fr-news-hs n${ps.length}">${ps.map(p => `<a href="#/player/${encodeURIComponent(p.id)}" title="${esc(p.name)}">${fr.head(p)}</a>`).join('')}</div>` : `<div class="fr-news-hs none">${teamTag ? fr.logo(teamTag, 54) : `<span class="fr-news-mark">${info.kind === 'world' ? 'WORLD' : 'NBA'}</span>`}</div>`}
           <div class="fr-news-body"><div class="fr-news-date">${UI.newsBadge ? UI.newsBadge(info) : ''}${info.mine ? '<span class="nbadge nb-mine">YOUR TEAM</span>' : ''}<span>${esc(when)}</span></div>
             <h3 class="fr-news-h">${esc(n.headline || '')}</h3>
             ${n.body ? `<p>${esc(n.body)}</p>` : ''}

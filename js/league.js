@@ -694,8 +694,9 @@
     if (now) state.lastNewsDate = now;
     // in-season stories: player of the week, big games, streaks, milestones, injuries, rumors
     if (mod("NEWS") && W.NEWS.tick) safe("newsTick", function () { W.NEWS.tick(state); });
-    // All-Star selections at the break, once a season
-    if (now && state.allStarsYear !== state.year && now >= state.year + "-" + keyDate("allStar", state.year) && now < state.year + "-07-01" && mod("AWARDS") && W.AWARDS.allStars) {
+    // All-Star selections about ten days before the game, like the real reveal, once a season
+    var asDay = state.year + "-" + keyDate("allStar", state.year), asReveal = (function () { var d = new Date(asDay + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 10); return d.toISOString().slice(0, 10); })();
+    if (now && state.allStarsYear !== state.year && now >= asReveal && now < state.year + "-07-01" && mod("AWARDS") && W.AWARDS.allStars) {
       state.allStarsYear = state.year;
       safe("allStars", function () {
         var as = W.AWARDS.allStars(state);
@@ -704,7 +705,15 @@
         var mine = [];
         if (as) ["East", "West"].forEach(function (c) { if (as[c]) as[c].starters.concat(as[c].reserves).forEach(function (id) { if (state.players[id] && state.players[id].team === state.userTeam) mine.push(id); }); });
         news(state, "All-Stars named for " + state.year, mine.length ? mine.map(function (id) { return state.players[id].name; }).join(", ") + " made the team." : "", mine);
+        // the sim stops for the reveal (js/ui-sim.js draws the rosters)
+        if (as && state.season && state.season.phase === "regular") state.events.push({ type: "allStars", year: state.year, mine: mine,
+          options: [{ value: "ok", label: "LET'S GO" }, { value: "rosters", label: "SEE BOTH ROSTERS" }] });
       });
+    }
+    // All-Star Weekend itself: the sim stops at the break with the way in
+    if (now && state.allStarsYear === state.year && state.allStarBreakYear !== state.year && now >= asDay && now < state.year + "-07-01" && state.season && state.season.phase === "regular") {
+      state.allStarBreakYear = state.year;
+      state.events.push({ type: "allStarWeekend", year: state.year, options: [{ value: "weekend", label: "WATCH ALL-STAR WEEKEND" }, { value: "ok", label: "SKIP IT" }] });
     }
     return res;
   }
@@ -744,6 +753,8 @@
     if (e.type === "roster" && mod("FA") && W.FA.resolveRosterEvent) e.result = safe("rosterEvent", function () { return W.FA.resolveRosterEvent(state, e, answer); }, null);
     if (e.type === "contractDecision" && mod("FA") && W.FA.applyDecision) e.result = safe("contractDecision", function () { return W.FA.applyDecision(state, e, answer); }, null);
     if (e.type === "cupChampion" && answer === "cup") e.navigate = "#/cup/knockouts";
+    if (e.type === "allStars" && answer === "rosters") e.navigate = "#/awards/allstars";
+    if (e.type === "allStarWeekend" && answer === "weekend") e.navigate = "#/allstar";
     if (e.type === "injury" || e.type === "injuryReturn") safe("injuryAnswer", function () { injuryAnswer(state, e, answer); coverOut(state); });
   }
 
