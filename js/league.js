@@ -213,8 +213,11 @@
     if (other && base.seasonStats) Object.keys(base.seasonStats).forEach(function (id) { var rp = state.players[id]; if (rp) rp.realMpg = { year: base.season, mpg: base.seasonStats[id].mpg }; });
     var today = opts.today && base.today ? base.today : null;
     if (today) todayRosters(state, today);
+    state._cupLater = !!today;   // a start-today league draws the Cup from its real groups once the real scores are in
     startSeason(state);
+    delete state._cupLater;
     if (today) { todayResults(state, today); state.startDate = today.date; }
+    if (mod("CUP")) safe("cup", function () { if (today) W.CUP.setup(state, { real: today.cup || [] }); W.CUP.advance(state.season); });
     // real-life mode (js/reallife.js): the real moves after opening night (or today) happen on their dates
     if (opts.realLife) {
       state.realLife = true;
@@ -507,6 +510,8 @@
       if (ids.length >= 5) state.season.lineups[ab] = { starters: ids.slice(0, 5), minutes: tm.minutes || null };
     }
     state.phase = "regular"; state.day = 0;
+    // the NBA Cup (js/cup.js): groups and Cup nights, 2023-24 on
+    if (mod("CUP") && !state._cupLater) safe("cup", function () { W.CUP.setup(state); });
   }
 
   function news(state, headline, body, ids) {

@@ -213,7 +213,7 @@
       if (c.stopAt) so.stopAt = c.stopAt;
     }
     UI._resume = null;
-    const phaseBefore = g.phase;
+    const phaseBefore = g.phase, seasonPhaseBefore = g.season ? g.season.phase : null;
     UI.simming = true;
     const overlay = document.getElementById('simOverlay');
     const fill = document.getElementById('simBarFill');
@@ -257,12 +257,18 @@
         UI.bump();
         if (result && result.stopped === 'event') UI._resume = { how };
       } else {
-        const target = how && typeof how === 'object' ? how.days : Infinity;
+        const until = how && typeof how === 'object' && typeof how.until === 'function' ? how.until : null;   // sim day by day until this is true (the Cup screen)
+        const target = how && typeof how === 'object' && how.days ? how.days : Infinity;
         const regLeft = Math.max(1, UI.regularDays() - UI.currentDay());
         const total = isFinite(target) ? target : how === 'endRegular' ? regLeft : regLeft + 60;
         let n = 0;
+        const cupStage = g.season && g.season.cup ? g.season.cup.stage : null;
         while (n < target && n < 420) {
           if (UI.pendingEvents()) break;
+          if (until && until()) break;
+          // the user's team just made the Cup knockouts: stop and show the Cup screen
+          if (!until && cupStage === 'group' && g.season.cup && g.season.cup.stage !== 'group' && g.season.cup.qualified && UI.pages.cup &&
+            ['E', 'W'].some(c => g.season.cup.qualified[c].some(x => x.abbr === g.userTeam))) { so.cupNav = true; break; }
           if (UI.OFFSEASON().includes(g.phase)) break;
           if (how === 'endRegular' && g.season.phase !== 'regular') break;
           result = L.advance(g, { days: 1 });
@@ -274,7 +280,7 @@
           await breathe();
         }
         // stopped early by a decision: the rest of the sim runs once it is answered
-        const reached = n >= target || UI.OFFSEASON().includes(g.phase) || (how === 'endRegular' && g.season.phase !== 'regular');
+        const reached = n >= target || (until && until()) || so.cupNav || UI.OFFSEASON().includes(g.phase) || (how === 'endRegular' && g.season.phase !== 'regular');
         if (UI.pendingEvents() && !reached && !(result && result.stopped === 'seasonOver')) UI._resume = { how: isFinite(target) ? { days: target - n } : how };
       }
     } catch (e) {
@@ -306,8 +312,11 @@
     else if (phaseBefore === 'draftLottery' && g.phase === 'draft' && UI.pages.draft) go = '#/draft';
     else if (phaseBefore === 'freeAgency' && g.phase === 'training' && UI.pages.progress && g.progressReport) go = '#/progress';
     else if (phaseBefore === 'training' && g.phase === 'regular') go = '#/season';
+    // the regular season just ended: the playoff bracket is the next screen (the awards show first, when it is due)
+    if (!go && !offseason && seasonPhaseBefore === 'regular' && g.season && g.season.phase === 'playoffs') go = '#/playoffs';
     // the regular season just ended: the awards show (js/ui-awards.js), once a season, before the playoffs
     if (!offseason && UI.awardShowDue && UI.awardShowDue()) go = '#/awardshow';
+    if (!go && so.cupNav) { go = '#/cup'; UI.toast('You made the NBA Cup knockouts.'); }
     if (go && location.hash !== go) location.hash = go;
     else if (seasonJustEnded && how === 'endPlayoffs' && location.hash !== '#/playoffs') location.hash = '#/playoffs';
     else UI.route();
