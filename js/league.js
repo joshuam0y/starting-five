@@ -986,6 +986,10 @@
     // after the real data: rule changes and expansion announced this summer (js/future.js)
     if (mod("FUTURE")) safe("future", function () { W.FUTURE.summer(state); });
     if (mod("STORIES")) safe("storiesSummer", function () { W.STORIES.summer(state); });
+    // retired stars who start coaching (js/coaches.js)
+    if (mod("COACH") && W.COACH.playersToCoaches) safe("playerCoaches", function () {
+      W.COACH.playersToCoaches(state, rngFor(state)).forEach(function (c) { news(state, c.name + " Starts His Coaching Career", c.name + " is ready to run a bench. Teams with an opening are calling.", c.formerPlayer ? [c.formerPlayer] : []); });
+    });
     // an expansion draft after next summer's draft: the user picks the 8 players to protect (#/expansion)
     if (mod("EXPANSION") && W.EXPANSION.nextDraftYear) safe("protectAsk", function () {
       var ny = W.EXPANSION.nextDraftYear(state);

@@ -453,7 +453,33 @@
     return stints.reverse();
   }
 
+  // Retired players who become coaches (Chris Paul, a point guard who ran every huddle): each summer a few smart,
+  // decorated veterans who retired in the last eight years join the free coaching pool, sharper the higher their IQ.
+  function playersToCoaches(state, rng) {
+    rng = rngOf(rng);
+    if (!state || !state.players || !state.coaches) return [];
+    var Y = yearOf(state), out = [];
+    var cands = Object.keys(state.players).map(function (id) { return state.players[id]; }).filter(function (p) {
+      if (!p || !p.retired || !p.attrs || state.coaches['pc-' + p.id]) return false;
+      var a = p.age || 0, since = Y - (p.retiredYear || Y);
+      var iq = ((+p.attrs.oiq || 50) + (+p.attrs.diq || 50)) / 2, pg = /^PG/.test(String(p.pos || ''));
+      return a >= 36 && a <= 52 && since >= 1 && since <= 8 && (iq >= 82 || (pg && iq >= 76) || (p.awards || []).length >= 4);
+    }).sort(function (x, y) { return (y.attrs.oiq + y.attrs.diq) - (x.attrs.oiq + x.attrs.diq); });
+    cands.forEach(function (p) {
+      if (out.length >= 2 || rng() > 0.18) return;
+      var oi = +p.attrs.oiq || 60, di = +p.attrs.diq || 60, pg = /^PG/.test(String(p.pos || ''));
+      var c = makeCoach({ id: 'pc-' + p.id, name: p.name, born: Y - (p.age || 40), offense: clamp(Math.round(45 + (oi - 60) * 0.8 + (pg ? 6 : 0) + rng() * 8), 45, 92),
+        defense: clamp(Math.round(45 + (di - 60) * 0.8 + rng() * 8), 45, 92), development: clamp(Math.round(55 + rng() * 25), 45, 88),
+        motivation: clamp(Math.round(55 + Math.min(20, (p.awards || []).length * 2) + rng() * 10), 45, 92), available: Y, formerPlayer: p.id }, 'free');
+      state.coaches[c.id] = c;
+      out.push(c);
+      log(state, p.name + ' begins his coaching career and is available for head coaching jobs.', [p.id]);
+    });
+    return out;
+  }
+
   var COACH = {
+    playersToCoaches: playersToCoaches,
     history: history,
     realSync: realSync,
     init: init,

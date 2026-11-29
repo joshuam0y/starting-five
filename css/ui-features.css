@@ -1291,3 +1291,4 @@ a.cup-tag{color:inherit;text-decoration:underline}
   .sc-name small { font-size: 10px; }
   .sc-name .badge { font-size: 9px; padding: 0 3px; line-height: 1.5; margin: 0; }
 }
+.ft-dad { display: block; color: var(--gold); font-size: 11px; letter-spacing: .04em; }

@@ -444,6 +444,18 @@
     // high schoolers eligible again (a league change after 2026, js/future.js): more 18 and 19 year olds
     var W0 = typeof window !== 'undefined' ? window : null, young = W0 && W0.FUTURE ? W0.FUTURE.youngDraft(year) : 0;
     var agePairs = young ? AGE_PAIRS.map(function (a) { return [a[0], a[0] === 18 ? a[1] * (1 + 8 * young) : a[0] === 19 ? a[1] * (1 + young) : a[1]]; }) : AGE_PAIRS;
+    // sons of NBA players: veterans and retired players old enough to have a draft-age son (the real league has
+    // a few every year: the Bryant, Rivers, Curry, Payton, Mobley lines). Better fathers are likelier.
+    var dads = [];
+    var U = opts.used && opts.used.players;
+    if (U && typeof U === 'object') Object.keys(U).forEach(function (id) {
+      var d = U[id];
+      if (!d || d.fictional || d.generated || !d.name || !d.age) return;
+      var ageNow = (+d.age || 0) + Math.max(0, year - ((opts.used && opts.used.year) || year));
+      if (ageNow < 38 || ageNow > 62) return;
+      dads.push({ d: d, w: 1 + Math.max(0, (d.ovr || 70) - 72) / 6 + ((d.awards || []).length ? 1 : 0) });
+    });
+    var sons = {};
     var out = [];
     for (var i = 0; i < target; i++) {
       var r = drawRatings(rng, null, agePairs);
@@ -451,7 +463,18 @@
       if (i >= core || opts.fringe) { for (var t = 0; t < 80 && r.pot > FRINGE_POT; t++) r = drawRatings(rng, r.age); }
       var pos = pickWeighted(rng, posPairs);
       var country = pickWeighted(rng, COUNTRIES);
-      var name = makeName(country, rng, taken);
+      var name = makeName(country, rng, taken), father = null;
+      if (dads.length && country === 'USA' && rng() < 0.06) {
+        var tw = 0; dads.forEach(function (x) { tw += sons[x.d.id] ? 0 : x.w; });
+        var pickW = rng() * tw;
+        for (var di = 0; di < dads.length && !father; di++) { if (sons[dads[di].d.id]) continue; pickW -= dads[di].w; if (pickW <= 0) father = dads[di].d; }
+        if (father) {
+          var bare = String(father.name).replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, '');
+          var sfx = /\sJr\.?$/i.test(father.name) ? ' III' : /\sIII$/i.test(father.name) ? ' IV' : ' Jr.';
+          if (!taken[(bare + sfx).toLowerCase()]) { name = bare + sfx; sons[father.id] = 1; r.pot = Math.min(97, r.pot + 2); }
+          else father = null;
+        }
+      }
       taken[name.toLowerCase()] = true;
       var bd = body(pos, rng);
       var attrs = buildAttrs(pos, r.ovr, rng);
@@ -463,7 +486,7 @@
         id: null, name: name, team: 'DRAFT', pos: pos, age: r.age, ht: bd.ht, wt: bd.wt,
         ovr: r.ovr, pot: r.pot, nbaId: null, injury: null, attrs: attrs, stats: null, face: null,
         draftYear: year, realPick: null, arrivalYear: year + delay, undrafted: false,
-        college: sch.college, country: country, fictional: true
+        college: sch.college, country: country, fictional: true, father: father ? { id: father.id, name: father.name } : null
       });
     }
     // A real class on the big board (data/prospects-2027.js): the best rated prospects take the real names

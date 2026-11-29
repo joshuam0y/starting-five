@@ -284,7 +284,7 @@
       const arr = arrival(st, p, year);
       return `<tr>
         <td>${i + 1}</td>
-        <td class="l"><span class="ft-cell-p"><span class="ft-hs ft-hs-sm">${UI.headshot(p)}</span><span><b>${esc(p.name)}</b>${arr ? `<small class="ft-stash">Playing overseas until ${arr}</small>` : p.college || p.school ? `<small>${esc(p.college || p.school)}</small>` : ''}</span></span></td>
+        <td class="l"><span class="ft-cell-p"><span class="ft-hs ft-hs-sm">${UI.headshot(p)}</span><span><b>${esc(p.name)}</b>${p.father ? `<small class="ft-dad">Son of ${esc(p.father.name)}</small>` : ''}${arr ? `<small class="ft-stash">Playing overseas until ${arr}</small>` : p.college || p.school ? `<small>${esc(p.college || p.school)}</small>` : ''}</span></span></td>
         <td>${esc(p.pos || '-')}</td><td>${esc(p.age || '-')}</td><td class="hide-sm">${UI.fmtHt(p.ht)}</td>
         <td>${(() => { const v = scoutView(st, p); return v && !v.scouted ? `<span class="ftd-range" title="Not scouted yet: somewhere in this range">${v.lo}-${v.hi}</span>${trips > 0 ? `<button type="button" class="ftd-scout" data-act="scout" data-id="${esc(p.id)}">SCOUT</button>` : ''}` : `<b class="${UI.ovrClass(so.get(p.id))}">${so.get(p.id) || '-'}</b>${v && v.how === 'auto' ? '<small class="ftd-auto" title="Scouted by your front office: he is ranked near your pick">A</small>' : ''}`; })()}</td>
         <td><span class="ftd-fit ${fit.get(p.id).cls}" title="${esc(posOf(p).pos)}${posOf(p).pos2 ? '/' + esc(posOf(p).pos2) : ''}: ${fit.get(p.id).n >= 0.8 ? 'a position you need' : fit.get(p.id).n >= 0.4 ? 'you are thin here' : 'you are set here'}">${esc(fit.get(p.id).label)}</span></td>
