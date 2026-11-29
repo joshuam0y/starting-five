@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 602, t: 'Storylines: rivalries, farewell seasons, an MVP ladder, and locker room and owner choices that change moods.' },
   { v: 601, t: 'Owners vote on rule changes after 2026 and you get a vote. Older starts announce real rule changes when they happen.' },
   { v: 600, t: 'All-Stars are revealed 10 days before the game and the sim stops for it, then again at the All-Star break. News shows team logos.' },
   { v: 599, t: 'Real defense in every start from 1975-76 on, and your current leagues get it too.' },

@@ -663,6 +663,8 @@
       if (rng() < 0.08 * days) safe("aiOffers", function () { (W.TRADE.aiOffers(state, rng) || []).forEach(function (o) { state.events.push({ type: "tradeOffer", offer: o, quiet: !autoOn(state, "tradeOffers") }); }); });
     }
     if (mod("MOOD") && rng() < days / 30) safe("mood", function () { W.MOOD.update(state); });
+    // storylines: rivalries, farewell seasons, the MVP ladder and the user's locker room and owner (js/stories.js)
+    if (mod("STORIES")) safe("stories", function () { W.STORIES.tick(state); });
     // mood moves the rating: about 13 mood points a rating point, up to 3 either way (a player at 40 mood plays 2 under his level)
     if (mod("PROG") && W.PROG.setOvr) safe("moodRating", function () {
       Object.keys(state.players).forEach(function (pid) {
@@ -754,6 +756,7 @@
     if (e.type === "contractDecision" && mod("FA") && W.FA.applyDecision) e.result = safe("contractDecision", function () { return W.FA.applyDecision(state, e, answer); }, null);
     if (e.type === "cupChampion" && answer === "cup") e.navigate = "#/cup/knockouts";
     if (e.type === "allStars" && answer === "rosters") e.navigate = "#/awards/allstars";
+    if (W.STORIES && W.STORIES.handles(e)) safe("story", function () { var r = W.STORIES.answer(state, e, answer); if (r) { if (r.text) e.result = r.text; if (r.navigate) e.navigate = r.navigate; } });
     if (e.type === "ruleVote" && W.FUTURE && W.FUTURE.castVote) safe("ruleVote", function () { e.result = W.FUTURE.castVote(state, answer); });
     if (e.type === "allStarWeekend" && answer === "weekend") e.navigate = "#/allstar";
     if (e.type === "injury" || e.type === "injuryReturn") safe("injuryAnswer", function () { injuryAnswer(state, e, answer); coverOut(state); });
@@ -973,6 +976,7 @@
     if (mod("PROG") && W.PROG.fateNews) safe("fateNews", function () { (W.PROG.fateNews(state, state.year) || []).forEach(function (n) { news(state, n.headline, n.body, n.ids); }); });
     // after the real data: rule changes and expansion announced this summer (js/future.js)
     if (mod("FUTURE")) safe("future", function () { W.FUTURE.summer(state); });
+    if (mod("STORIES")) safe("storiesSummer", function () { W.STORIES.summer(state); });
     state.phase = "draftLottery";
   }
 

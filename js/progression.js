@@ -590,6 +590,7 @@
     var age = (p.age || 22) + 1; // his age next season
     var ch = info && !p.offPath ? historyRetireChance(info, seasonDone, p, !isNbaTeam(state, p.team)) : null;
     if (ch == null) ch = ageRetireChance(age, p.ovr - (p.form || 0), !isNbaTeam(state, p.team));
+    if (p.farewellYear && p.farewellYear <= seasonDone) ch = 1;   // he announced his final season (js/stories.js)
     if (p.stashedUntil) ch *= 0.2; // rights held, still overseas
     return ch > 0 && rng() < ch;
   }

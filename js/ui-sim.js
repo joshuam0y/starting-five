@@ -330,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {
@@ -536,7 +536,8 @@
         try { answer = JSON.parse(b.getAttribute('data-answer')); } catch (x) { answer = b.getAttribute('data-answer'); }
       }
       try { UI.state.L.resolveEvent(g, i, answer); } catch (x) { console.warn('resolveEvent failed', x); UI.toast('Could not apply that decision: ' + x.message, 'error'); }
-      if (e.type === 'ruleVote' && e.result) UI.toast((e.result.passed ? 'Approved ' : 'Voted down ') + e.result.yes + '-' + e.result.no + '.');
+      if (typeof e.result === 'string') UI.toast(e.result);
+      if (e.type === 'ruleVote' && e.result && typeof e.result === 'object') UI.toast((e.result.passed ? 'Approved ' : 'Voted down ') + e.result.yes + '-' + e.result.no + '.');
       const r = e.result;
       if (r && r.message && !(e.type === 'contractDecision' && answer === 'accept')) UI.toast(r.message, r.ok === false ? 'error' : '');
       const nav = (r && r.navigate) || e.navigate || null;

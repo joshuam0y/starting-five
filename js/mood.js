@@ -250,7 +250,10 @@
       if (wantsTrade && !p.tradeRequest) { p.tradeRequest = true; out.tradeRequests.push(id); }
       var why = m.reasons.length ? m.reasons.join('; ') : 'Unhappy with his situation';
       var text = p.name + ' is unhappy (mood ' + p.mood + '). ' + why + '.' + (wantsTrade ? ' He wants to be traded.' : '');
-      var c = { type: 'complaint', playerId: id, team: p.team, mood: p.mood, reasons: m.reasons, tradeRequest: wantsTrade, text: text, year: state.year };
+      var c = { type: 'complaint', playerId: id, team: p.team, mood: p.mood, reasons: m.reasons, tradeRequest: wantsTrade, text: text, year: state.year,
+        // what the user does about it (js/stories.js answer)
+        options: wantsTrade ? [{ value: 'talk', label: 'TALK HIM DOWN' }, { value: 'promiseTrade', label: 'PROMISE TO TRADE HIM' }, { value: 'trade', label: 'SHOP HIM NOW' }]
+          : [{ value: 'talk', label: 'TALK TO HIM' }, { value: 'minutes', label: 'PROMISE MORE MINUTES' }, { value: 'ok', label: 'IGNORE IT' }] };
       out.complaints.push(c);
       if (p.team === state.userTeam) state.events.push(c);
       else if (wantsTrade) state.news.push({ year: state.year, day: state.day || 0, headline: p.name + ' requests a trade from ' + p.team, body: text, ids: [id] });
