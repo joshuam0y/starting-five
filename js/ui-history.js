@@ -661,6 +661,13 @@
         all.push({ team: t, number: x.number != null ? x.number : '', name: x.name || (p && p.name) || '', year: x.year || null, p, before: !x.id && !(x.year && x.year >= 2013) });
       }));
     } else all = H ? priorRetired(H).map(x => Object.assign({ before: true }, x)) : [];
+    // the real retired numbers as of this league's start (data/retired.js): a number hangs only once his career is over,
+    // so a 2009 league has no Kobe jersey yet and a 2027 league has Duncan, Dirk and Wade
+    if (window.RETIRED) {
+      const start = s.startYear || 2013;
+      all = all.filter(x => !x.before);
+      window.RETIRED.forEach(r => { const end = r[4] || r[3]; if (end && end < start && (!s.teams || s.teams[r[0]])) all.push({ team: r[0], number: r[1], name: r[2], year: null, p: null, before: true }); });
+    }
     const dup = (team, name, number) => all.some(a => a.team === team && (a.name === name || (number != null && number !== '' && String(a.number) === String(number) && a.name === name)));
     // jerseys retired during this Association
     Object.keys(s.teams || {}).forEach(abbr => {

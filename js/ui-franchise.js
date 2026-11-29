@@ -14,6 +14,49 @@
     document.head.appendChild(s);
     return false;
   }
+  // real single-game highs (data/highs-YYYY.js, the player page's file) for this start
+  const HIGHS_FILES = { 2013: 'data/highs-2013.js', 2027: 'data/highs-2027.js' };
+  let hLoading = {};
+  function needHighs(y) {
+    const f = HIGHS_FILES[y];
+    if (!f || (window.CAREER_HIGHS && window.CAREER_HIGHS[y]) || hLoading[y]) return;
+    hLoading[y] = true;
+    const s = document.createElement('script');
+    s.src = f;
+    s.onload = () => { if (/^#\/franchise\//.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange')); };
+    document.head.appendChild(s);
+  }
+  const OLD = { SEA: 'OKC', NJN: 'BKN', BRK: 'BKN', CHH: 'CHA', CHO: 'CHA', NOK: 'NOH', NOP: 'NOH', VAN: 'MEM', PHO: 'PHX', WSB: 'WAS' };
+  const seasonOf = d => { const m = String(d || '').split('-'); return m.length === 3 ? (+m[1] >= 8 ? +m[0] + 1 : +m[0]) : null; };
+  // the franchise's best single games: real career-high games played for it before the start, and this save's
+  function gameRecords(g, abbr, start) {
+    const out = { pts: [], reb: [], ast: [], stl: [], blk: [], tpm: [] };
+    const H = window.CAREER_HIGHS && window.CAREER_HIGHS[start], CP = window.CAREER_PRIOR || {};
+    if (H) Object.keys(H).forEach(id => {
+      const r = H[id].r || {};
+      Object.keys(out).forEach(k => {
+        const x = r[k]; if (!x) return;
+        const y = seasonOf(x[2]); if (!y || y >= start) return;
+        const row = (CP[id] || []).find(c => c && c.year === y);
+        const tm = row && row.team !== 'TOT' ? (OLD[row.team] || row.team) : null;
+        if (tm === abbr) out[k].push({ id, v: x[0], date: x[2], opp: x[3] });
+      });
+    });
+    const R = window.RECORDS;
+    Object.keys(g.players || {}).forEach(id => {
+      const p = g.players[id], hi = R && R.careerHighs ? R.careerHighs(g, p).r : null;
+      if (!hi) return;
+      Object.keys(out).forEach(k => {
+        const x = hi[k]; if (!x) return;
+        const y = seasonOf(x[2]); if (!y || y < start) return;
+        const cs = (p.careerStats || []).filter(c => c && c.year === y);
+        const tm = cs.length === 1 ? cs[0].team : y === g.year ? p.team : null;
+        if (tm === abbr && !out[k].some(o => o.id === id && o.v === x[0])) out[k].push({ id, v: x[0], date: x[2], opp: x[3] });
+      });
+    });
+    Object.keys(out).forEach(k => out[k].sort((a, b) => b.v - a.v));
+    return out;
+  }
   const KEYS = [['pts', 'POINTS'], ['reb', 'REBOUNDS'], ['ast', 'ASSISTS'], ['stl', 'STEALS'], ['blk', 'BLOCKS'], ['tpm', 'THREES'], ['g', 'GAMES']];
 
   P.franchise = function (app, abbr) {
@@ -22,6 +65,7 @@
     if (!g) { app.innerHTML = UI.empty('NO LEAGUE LOADED', 'Load an Association to see franchise history.', '<a class="btn" href="#/home">MAIN MENU</a>'); return; }
     if (!need()) { app.innerHTML = '<div class="loading">Loading franchise history...</div>'; return; }
     const F = window.FRANCHISE, start = g.startYear || 2013, name = UI.teamName(abbr);
+    needHighs(start);
     // seasons: real ones before the start, then the save's
     const seasons = (F.seasons[abbr] || []).filter(x => x[0] < start).map(x => ({ y: x[0], w: x[1], l: x[2], po: x[3] || '', real: true }));
     ((g.history && g.history.seasons) || []).forEach(h => {
@@ -60,6 +104,9 @@
     app.innerHTML = `<section class="frn-hero" style="--tc:${esc(UI.teamColor(abbr))}">${UI.logo(abbr, 64)}<div><small>FRANCHISE HISTORY</small><h1>${esc(name.toUpperCase())}</h1>
         <p>${seasons.length} seasons | ${wins.toLocaleString('en-US')}-${losses.toLocaleString('en-US')} | ${titles} title${titles === 1 ? '' : 's'}${start > 1947 ? ' | real history through ' + esc(UI.seasonLabel(start - 1)) + ', then this save' : ''}</p></div></section>
       ${UI.header('FRANCHISE LEADERS', 'Career totals with this franchise.')}<div class="frn-grid">${leaders}</div>
+      ${(() => { const GR = gameRecords(g, abbr, start), L2 = { pts: 'POINTS', reb: 'REBOUNDS', ast: 'ASSISTS', stl: 'STEALS', blk: 'BLOCKS', tpm: 'THREES' };
+        const cards = Object.keys(L2).filter(k => GR[k].length).map(k => `<section class="frn-card"><h4>${L2[k]}</h4><ol>${GR[k].slice(0, 5).map(x => `<li><span>${link(x.id)}<small>vs ${esc(x.opp)}, ${esc(x.date)}</small></span><b>${esc(x.v)}</b></li>`).join('')}</ol></section>`).join('');
+        return cards ? UI.header('SINGLE-GAME BESTS', 'Real games since 1997-98 and this save.') + '<div class="frn-grid">' + cards + '</div>' : ''; })()}
       ${UI.header('BEST SEASONS', 'Per game, 40 games or more.')}<div class="frn-grid">${bestOf('ppg', 'POINTS')}${bestOf('rpg', 'REBOUNDS')}${bestOf('apg', 'ASSISTS')}</div>
       ${UI.header('SEASON BY SEASON')}<div class="tscroll"><table class="stats"><thead><tr><th class="l">SEASON</th><th>W</th><th>L</th><th>PCT</th><th class="l">PLAYOFFS</th></tr></thead>
       <tbody>${seasons.map(x => `<tr${/CHAMPIONS|Won Finals/i.test(x.po) ? ' class="frn-champ"' : ''}><td class="l">${esc(UI.seasonLabel(x.y))}${x.real ? '' : ' <small class="muted">save</small>'}</td><td>${x.w}</td><td>${x.l}</td><td>${UI.fmtWinPct(x.w, x.l)}</td><td class="l">${esc(poText(x.po)) || '<span class="muted">-</span>'}</td></tr>`).join('')}</tbody></table></div>

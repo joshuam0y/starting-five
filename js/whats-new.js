@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 614, t: 'Retired numbers match your start year (no Kobe jersey in 2009, Duncan and Dirk in 2027), and Franchise History adds single-game bests like Kobe\'s 81.' },
   { v: 613, t: 'Breakout players keep their breakout: past the real data, players grow by age and potential instead of sliding back.' },
   { v: 612, t: 'Franchise History on every team page: real season-by-season records, all-time franchise leaders and best seasons as of your start year, plus your save.' },
   { v: 611, t: 'Rivalries matter: louder home crowds, mood swings and a Rivalries section on team pages. Sim buttons on the rotation page, draft spot on player cards, 3PM columns, and no more veterans in rookie lists.' },
