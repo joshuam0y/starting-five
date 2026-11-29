@@ -103,7 +103,9 @@ function load(f, marker, tail) {
   const pp = {}, rp = {}; Object.keys(byG).forEach(g => { pp[g] = pct(byG[g], x => x.perf); rp[g] = pct(byG[g], x => b0(x.p)); });
   const perfPct = (v, p) => pp[grp(p)](v), ratePct = (v, p) => rp[grp(p)](v);
   const move = {};
-  q.forEach(x => { const w = Math.min(1, x.r.gp / FULL_GP); const dlt = Math.round(K * (perfPct(x.perf, x.p) - ratePct(b0(x.p), x.p)) * w); move[x.p.id] = Math.max(-MAXMOVE, Math.min(MAXMOVE, dlt)); });
+  // rookies start from a pre-draft guess, so their real games count sooner and can move them further
+  const prior = (st.obj.prior && st.obj.prior.career) || {}, rookie = p => !(prior[p.id] || []).length;
+  q.forEach(x => { const rk = rookie(x.p), w = Math.min(1, x.r.gp / (rk ? 15 : FULL_GP)), mm = rk ? 10 : MAXMOVE; const dlt = Math.round((rk ? 16 : K) * (perfPct(x.perf, x.p) - ratePct(b0(x.p), x.p)) * w); move[x.p.id] = Math.max(-mm, Math.min(mm, dlt)); });
   const matched = players.filter(p => espn[key(p.name)]).length;
   console.log('ESPN players', rows.length, '| league players', players.length, '| matched', matched, '| qualified', q.length, '| most games', Math.max.apply(null, rows.map(r => r.gp)));
   if (matched < 150) { console.log('too few matched, nothing written.'); process.exit(1); }

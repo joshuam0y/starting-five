@@ -470,6 +470,16 @@
         if (p.offPath) rem = null;
         var wi = rem == null && (age <= 25 || (age <= 27 && (draftPick(p) || 99) <= 10) || (p.offPath && age <= 28));
         if (rem == null) rem = wi ? whatIf(p, rng) : p.ovr;
+        // his real ratings stop at the last real season: a young player's ceiling comes from the age curve instead
+        // (about +10 at 19, +7 at 21, +4 at 23), drawn once per save with a spread, so some boom and some stall
+        var lastY = Math.max.apply(null, info.years);
+        if (lastY >= LAST_DATA_YEAR && age <= 25 && !p.offPath) {
+          if (p.projPot == null) {
+            var grow = { 18: 11, 19: 10, 20: 9, 21: 7, 22: 5, 23: 4, 24: 2, 25: 1 }[age] || 0;
+            p.projPot = Math.round(clamp(p.ovr + grow * (0.55 + 0.5 * rng()) + gauss(rng) * 2.5, p.ovr, 97));
+          }
+          rem = Math.max(rem, p.projPot);
+        }
         var pr = p.prog || {}, off = (pr.drift || 0) + (pr.boost || 0);
         if (wi) off = Math.min(off, 3);   // the what-if ceiling moves only a little with his form
         off += pr.lost || 0;   // growth he missed by not playing also lowers his ceiling
@@ -482,6 +492,12 @@
       return;
     }
     var pot = p.pot != null ? p.pot : p.ovr;
+    // a real young player with no ratings past the real data (the newest draft classes): the same age-curve ceiling
+    if (p.pot == null && age <= 25 && p.projPot == null) {
+      var g2 = { 18: 11, 19: 10, 20: 9, 21: 7, 22: 5, 23: 4, 24: 2, 25: 1 }[age] || 0;
+      p.projPot = Math.round(clamp(p.ovr + g2 * (0.55 + 0.5 * rng()) + gauss(rng) * 2.5, p.ovr, 97));
+    }
+    if (p.projPot != null && age <= 25) pot = Math.max(pot, p.projPot);
     if (age <= 25) pot += Math.round(gauss(rng) * 1.2);
     if (age >= 30) pot = p.ovr;
     else if (age >= 27) pot = Math.min(pot, p.ovr + 3);

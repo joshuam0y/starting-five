@@ -69,6 +69,10 @@
       headline: 'High Schoolers Can Enter The Draft Again',
       body: 'The one-and-done rule is gone: 18 year olds are eligible again from the {season} draft on (the draft held the summer before). Classes get younger and rawer.' }
   ];
+  // world events: not voted on, they just happen (js/future.js world), some for one season only
+  CHANGES.push(
+    { id: 'pandemic', cat: 'world', oneYear: true, games: 66, headline: 'Pandemic Pauses The NBA', body: 'A new virus shuts arenas down. The {season} season will be cut to 66 games, with testing, empty arenas for weeks and a bubble if it comes to that.' },
+    { id: 'lockout', cat: 'world', oneYear: true, games: 66, headline: 'Lockout: Owners And Players Cannot Agree', body: 'The CBA talks broke down. The {season} season starts late and is cut to 66 games.' });
   var BY_ID = {};
   CHANGES.forEach(function (c) { BY_ID[c.id] = c; });
 
@@ -81,7 +85,7 @@
   }
   function active(state, year) {
     if (!state || !state.future || !settingOn(state, 'futureRules')) return [];
-    return state.future.changes.filter(function (c) { return c.year <= year && BY_ID[c.id]; });
+    return state.future.changes.filter(function (c) { return c.year <= year && BY_ID[c.id] && (!BY_ID[c.id].oneYear || c.year === year); });
   }
 
   // ---------------------------------------------------------------------------
@@ -140,6 +144,8 @@
         out = { expansion: next + 1 };
       }
     }
+    // a world event now and then: pandemics, lockouts, disasters, a franchise on the move, and the odd UFO
+    if (settingOn(state, 'futureRules') && rng() < 0.14) world(state, next, done, rng);
     if (!settingOn(state, 'futureRules')) { activate(state); return out; }
     // a rule change most summers, never two in one summer
     if (rng() < 0.4) {
@@ -214,6 +220,57 @@
     f.vote = null;
     activate(state);
     return { passed: pass, yes: t.yes, no: t.no };
+  }
+
+  var NEW_HOMES = [['MEX', 'Mexico City', 'Aztecas', ['#006847', '#CE1126']], ['VAN', 'Vancouver', 'Grizzlies', ['#00B2A9', '#E43C40']], ['KCK', 'Kansas City', 'Monarchs', ['#1D428A', '#C4A353']],
+    ['LOU', 'Louisville', 'Colonels', ['#C8102E', '#041E42']], ['MTL', 'Montreal', 'Voyageurs', ['#003DA5', '#E4002B']]];
+  var ODD = [
+    ['UFO Sighting Delays Tip-Off', 'Fans and both benches watched bright lights hover over the arena for 20 minutes before the game. The league says it is "aware of the reports".'],
+    ['Player Claims He Was Abducted By Aliens', 'He missed two practices and says he spent them "somewhere very far away". The team fined him anyway.'],
+    ['League Explores A Game On The Moon', 'The commissioner says a regular-season game in low gravity is "a long way off, but on the list". Dunk contest ideas are already pouring in.'],
+    ['Robot Referee Tested In Summer League', 'An AI official called a perfect game, then ejected a mascot. The union has questions.']
+  ];
+  function news2(state, headline, body) { post(state, headline, body); if (state.events) state.events.push({ type: 'worldNews', year: state.year + 1, headline: headline, text: body, options: [{ value: 'ok', label: 'WOW' }] }); }
+  function world(state, next, done, rng) {
+    var f = fut(state), used = {}, pool = [];
+    (f.world || []).forEach(function (w) { used[w.id] = Math.max(used[w.id] || 0, w.year); });
+    var gap = function (id, n) { return used[id] == null || next - used[id] >= n; };
+    if (next >= 2028 && gap('pandemic', 20)) pool.push(['pandemic', 0.8]);
+    if (gap('lockout', 12)) pool.push(['lockout', 0.6]);
+    if (gap('disaster', 5)) pool.push(['disaster', 1.2]);
+    if (next >= 2029 && (f.world || []).filter(function (w) { return w.id === 'relocation'; }).length < 2 && gap('relocation', 6)) pool.push(['relocation', 0.9]);
+    if (gap('odd', 3)) pool.push(['odd', 0.8]);
+    var tot = 0; pool.forEach(function (x) { tot += x[1]; });
+    var r = rng() * tot, id = null;
+    pool.forEach(function (x) { if (id == null) { r -= x[1]; if (r <= 0) id = x[0]; } });
+    if (!id) return;
+    var teams = Object.keys(state.teams || {});
+    if (id === 'pandemic' || id === 'lockout') {
+      if (f.changes.some(function (c) { return c.year === next && BY_ID[c.id] && BY_ID[c.id].games; })) return;
+      f.changes.push({ id: id, year: next, announced: done });
+      news2(state, BY_ID[id].headline, BY_ID[id].body.replace('{season}', 'the ' + seasonLabel(next)));
+    } else if (id === 'disaster') {
+      var a = teams[Math.floor(rng() * teams.length)], t = state.teams[a], kind = ['A hurricane', 'An earthquake', 'Wildfires', 'A flood'][Math.floor(rng() * 4)];
+      var host = ['Las Vegas', 'Kansas City', 'Nashville', 'Louisville', 'Seattle'][Math.floor(rng() * 5)];
+      t.displaced = { year: next, city: host };
+      news2(state, kind + ' Forces The ' + (t.city || '') + ' ' + (t.name || a) + ' Out Of Their Arena', kind + ' badly damaged the arena. The team will play its ' + seasonLabel(next) + ' home games in ' + host + ' while it is rebuilt.' + (a === state.userTeam ? ' That means a lot of travel for your team.' : ''));
+    } else if (id === 'relocation') {
+      var L = root && root.LEAGUE, M = root && root.MOOD;
+      var cands = teams.filter(function (x) { return x !== state.userTeam; }).map(function (x) {
+        var st = state.season && state.season.standings && state.season.standings[x], w = st && st.w + st.l ? st.w / (st.w + st.l) : 0.5;
+        return { a: x, v: w + ((M && M.MARKET && M.MARKET[x]) || 0.4) };
+      }).sort(function (x, y) { return x.v - y.v; });
+      var home = NEW_HOMES.filter(function (h) { return !state.teams[h[0]]; })[0];
+      if (!home || !cands.length || !L || !L.relocate) return;
+      var from = cands[0].a, ft = state.teams[from], old = (ft.city || '') + ' ' + (ft.name || from);
+      var ok = L.relocate(state, { from: from, to: home[0], city: home[1], name: home[2], colors: home[3], headline: 'The ' + old + ' Move To ' + home[1], body: 'Low attendance and no new arena: the owners approved the move. The franchise is now the ' + home[1] + ' ' + home[2] + ', starting in ' + seasonLabel(next) + '. Players, contracts and picks all come along.' });
+      if (!ok) return;
+      if (state.events) state.events.push({ type: 'worldNews', year: next, headline: 'The ' + old + ' Move To ' + home[1], text: 'Meet the ' + home[1] + ' ' + home[2] + '. Same players, same picks, new city.', options: [{ value: 'ok', label: 'WOW' }] });
+    } else {
+      var o = ODD[Math.floor(rng() * ODD.length)];
+      news2(state, o[0], o[1]);
+    }
+    (f.world = f.world || []).push({ id: id, year: next });
   }
 
   // Real rule changes, announced in the season they started (older starts); the engine already plays each real era

@@ -330,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { worldNews: 'BREAKING NEWS', storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {
@@ -416,7 +416,7 @@
   // ---------- rule votes and real rule changes (js/future.js) ----------
   function ruleBody(e) {
     const F = window.FUTURE, g = UI.state.game;
-    if (e.type === 'ruleNews') return `<div class="rv"><div class="rv-hero"><small>${esc(UI.seasonLabel(e.year))} | NEW THIS SEASON</small><h2>${esc(String(e.headline || '').toUpperCase())}</h2></div><p class="rv-text">${esc(e.text || '')}</p></div>`;
+    if (e.type === 'ruleNews' || e.type === 'worldNews') return `<div class="rv${e.type === 'worldNews' ? ' rv-world' : ''}"><div class="rv-hero"><small>${e.type === 'worldNews' ? 'BREAKING NEWS' : esc(UI.seasonLabel(e.year)) + ' | NEW THIS SEASON'}</small><h2>${esc(String(e.headline || '').toUpperCase())}</h2></div><p class="rv-text">${esc(e.text || '')}</p></div>`;
     const c = F && F.BY_ID && F.BY_ID[e.ruleId], t = F && F.tally ? F.tally(g) : null;
     if (!c) return '<p class="ev-text">The owners are voting on a rule change.</p>';
     const m = c.mods || {}, fx = [];
@@ -475,9 +475,9 @@
     let body = '', actions = '';
     const custom = e.type === 'roster' ? rosterBody(e) : null;
     if (e.type === 'allStars' || e.type === 'allStarWeekend') { body = allStarBody(e); if (window.SFX && modal.hidden) window.SFX.play('chime'); }
-    if (e.type === 'ruleVote' || e.type === 'ruleNews') body = ruleBody(e);
+    if (e.type === 'ruleVote' || e.type === 'ruleNews' || e.type === 'worldNews') body = ruleBody(e);
     if (custom) { body = custom.body; actions = custom.actions; }
-    else if (e.type === 'allStars' || e.type === 'allStarWeekend' || e.type === 'ruleVote' || e.type === 'ruleNews') { /* drawn above */ }
+    else if (e.type === 'allStars' || e.type === 'allStarWeekend' || e.type === 'ruleVote' || e.type === 'ruleNews' || e.type === 'worldNews') { /* drawn above */ }
     else if (e.type === 'simSummary') {
       body = `<p class="ev-text">${esc(text)}</p><ul class="ev-sum">${(e.items || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
     } else {

@@ -1260,3 +1260,8 @@ a.cup-tag{color:inherit;text-decoration:underline}
 .rv-nums { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; letter-spacing: .12em; color: var(--text2); }
 .rv-nums b { color: #fff; font-size: 15px; }
 .rv-swing { margin: 8px 0 0; text-align: center; color: #fff; font-weight: 600; }
+.ev-box.ev-worldNews .ev-body { padding: 0; }
+.rv-world .rv-hero { background: radial-gradient(120% 150% at 50% 0%, rgba(220, 40, 40, .3), transparent 60%), linear-gradient(135deg, #1f0d0d, #0d0b08 55%, #10151f); }
+.rv-world .rv-hero small { color: #ff6b6b; animation: rv-blink 1.2s steps(2) infinite; }
+@keyframes rv-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .rv-world .rv-hero small { animation: none; } }

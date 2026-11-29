@@ -392,9 +392,15 @@
     return baseMap[id] || null;
   }
   // A rookie in the first season of the save: in the opening-night league with no NBA seasons before.
+  // drafted well before the class and not a late-arriving stash: a veteran, even when his old seasons are missing
+  function draftedLongBefore(p, cls) {
+    const dy = p.draft && p.draft.year != null ? +p.draft.year : p.draftYear != null ? +p.draftYear : null;
+    return dy != null && cls - dy > 2 && !(p.arrivalYear != null && +p.arrivalYear >= cls);
+  }
   function initialRookie(p) {
     const b = baseOf(p.id);
     if (!b) return false;
+    if (draftedLongBefore(p, startYear())) return false;
     const CP = window.CAREER_PRIOR;
     if (CP) {
       const yrs = {};
@@ -427,7 +433,7 @@
   // before the class year. Service is credited each summer when free agency opens, so the years he has
   // now can be at most the seasons completed since the class year.
   function firstSeasonRookie(p, cls) {
-    if (!p || p.returning) return false;
+    if (!p || p.returning || draftedLongBefore(p, cls)) return false;
     if (initialRookie(p)) return cls === startYear();
     const CP = window.CAREER_PRIOR;
     if (CP && (CP[p.id] || []).length) return false;
