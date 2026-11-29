@@ -1816,16 +1816,19 @@
   // Play-In games count as neither regular season nor playoffs: their lines go to season.playInStats.
   function recordResult(season, by, g, res, isPlayoff, dayDate) {
     res.id = g.id; res.date = dayDate;
-    var isPI = !!g.playIn, isCup = !!g.cupKO;   // an NBA Cup knockout game (js/cup.js): no standings, its own stat lines
+    // an NBA Cup knockout game (js/cup.js): like the real NBA, the quarterfinals and semifinals count in the standings and
+    // the season lines, the championship does not; every knockout line also goes to season.cupStats (the Cup MVP)
+    var isPI = !!g.playIn, isCup = !!g.cupKO, cupFinal = g.cupKO === 'final';
     if (isPlayoff || isPI) res.playoff = true;
     if (isPI) res.playIn = true;
     if (isCup) res.cup = g.cupKO;
     if (!res.winner) res.winner = res.home.pts > res.away.pts ? res.home.abbr : res.away.abbr;
     g.played = true; g.hs = res.home.pts; g.as = res.away.pts;
-    var statMap = isCup ? (season.cupStats = season.cupStats || {}) : isPI ? (season.playInStats = season.playInStats || {}) : isPlayoff ? season.playoffStats : season.playerStats;
-    res.home.box.forEach(function (r) { addLine(statMap, r); if (isCup) statMap[r.id].team = res.home.abbr; });
-    res.away.box.forEach(function (r) { addLine(statMap, r); if (isCup) statMap[r.id].team = res.away.abbr; });
-    if (!isPlayoff && !isPI && !isCup) recordStanding(season, g.home, g.away, res.home.pts, res.away.pts);
+    var statMap = cupFinal ? null : isPI ? (season.playInStats = season.playInStats || {}) : isPlayoff ? season.playoffStats : season.playerStats;
+    var cupMap = isCup ? (season.cupStats = season.cupStats || {}) : null;
+    res.home.box.forEach(function (r) { if (statMap) addLine(statMap, r); if (cupMap) { addLine(cupMap, r); cupMap[r.id].team = res.home.abbr; } });
+    res.away.box.forEach(function (r) { if (statMap) addLine(statMap, r); if (cupMap) { addLine(cupMap, r); cupMap[r.id].team = res.away.abbr; } });
+    if (!isPlayoff && !isPI && !cupFinal) recordStanding(season, g.home, g.away, res.home.pts, res.away.pts);
     var fresh = {};
     res.injuries = res.injuries || [];
     res.injuries.forEach(function (inj) { fresh[inj.id] = 1; });
@@ -2319,7 +2322,7 @@
     schedulePlayoffDay: schedulePlayoffDay,
     recordGame: recordGame,
     // a real result with no box score (a league that starts during a season): the score and the standings only
-    recordScore: function (season, g, hs, as) { g.played = true; g.hs = hs; g.as = as; if (!g.cupKO) recordStanding(season, g.home, g.away, hs, as); },
+    recordScore: function (season, g, hs, as) { g.played = true; g.hs = hs; g.as = as; if (g.cupKO !== 'final') recordStanding(season, g.home, g.away, hs, as); },
     emptyLine: emptyLine,
     getBoxScore: getBoxScore,
     teamSchedule: teamSchedule,

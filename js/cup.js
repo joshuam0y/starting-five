@@ -1,7 +1,8 @@
 // The NBA Cup (2023-24 on, CBA.rules(year).nbaCup): six groups of five (three a conference), four group games a team on
 // Cup nights in November, then eight teams (the six group winners and the best runner-up in each conference) play
-// quarterfinals, semifinals and a final in December. Group games are regular-season games (they count in the standings);
-// knockout games do not, and their lines go to season.cupStats.
+// quarterfinals, semifinals and a final in December. Like the real NBA, group games, quarterfinals and semifinals count in
+// the standings and the championship does not; each counting knockout game takes the place of a later regular game, so
+// every team still plays 82. Knockout lines also go to season.cupStats (the Cup MVP).
 // Group tables are worked out from the games themselves (g.cup = group id), so a real score, a simmed one or a watched
 // one all count the same way. state.season.cup = { year, groups: {EA: [5 abbrs]...}, stage, ko: [rounds], champion, mvp }.
 (function (root) {
@@ -173,15 +174,46 @@
   function groupDone(s) { return Object.keys(s.cup.groups).every(function (gid) { return groupGames(s, gid).every(function (x) { return x.g.played; }); }); }
 
   // ---------- knockouts ----------
+  // a quarterfinal or semifinal counts, so the two teams give up a later regular game: their own next meeting, or
+  // (when they do not meet again) one game each against two other teams, who then play each other instead
+  function futureGames(s, abbr, not) {
+    var out = [];
+    for (var i = (s.day || 0) + 1; i < s.days.length; i++) s.days[i].games.forEach(function (g) {
+      if (!g.played && !g.cup && !g.cupKO && !g.series && !g.playIn && (g.home === abbr || g.away === abbr) && !(not && (g.home === not || g.away === not))) out.push({ g: g, d: s.days[i] });
+    });
+    return out;
+  }
+  function drop(x) { x.d.games.splice(x.d.games.indexOf(x.g), 1); }
+  function balance(s, a, b) {
+    var meet = futureGames(s, a).find(function (x) { return x.g.home === b || x.g.away === b; });
+    if (meet) { drop(meet); return true; }
+    var ga = futureGames(s, a, b), gb = futureGames(s, b, a);
+    for (var i = 0; i < ga.length; i++) {
+      var X = ga[i].g.home === a ? ga[i].g.away : ga[i].g.home;
+      for (var j = 0; j < gb.length; j++) {
+        var Y = gb[j].g.home === b ? gb[j].g.away : gb[j].g.home;
+        if (X === Y) continue;
+        var from = ga[i].d.date > gb[j].d.date ? ga[i].d.date : gb[j].d.date, gx = ga[i].g, gy = gb[j].g, to = null;
+        drop(ga[i]); drop(gb[j]);
+        for (var k = 0; k < 40 && !to; k++) { var dt = add(from, k); if (!busy(s, X, dt) && !busy(s, Y, dt)) to = dt; }
+        var day = to && (s.days[dayIndex(s, to)] || dayFor(s, to));
+        if (!day) { ga[i].d.games.push(gx); gb[j].d.games.push(gy); continue; }
+        day.games.push({ home: X, away: Y, id: gx.id + 'x', played: false, hs: null, as: null });
+        return true;
+      }
+    }
+    return false;
+  }
   function koGame(s, round, key, hi, lo, date) {
     var c = s.cup;
     var g = { home: hi, away: lo, id: 'c' + s.year + round + key, played: false, hs: null, as: null, cupKO: round };
     var real = (c.real || []).find(function (r) { return (r[1] === hi && r[2] === lo) || (r[1] === lo && r[2] === hi); });
     var cur = s.days[s.day || 0];
     if (real && cur && real[0] < cur.date) {   // a start-today league: this game is already played, with its real score
-      g.home = real[1]; g.away = real[2]; g.played = true; g.hs = real[3]; g.as = real[4]; g.real = true;
+      g.home = real[1]; g.away = real[2]; g.real = true;
       var past = s.days[dayIndex(s, real[0])] || s.days[Math.max(0, (s.day || 0) - 1)];
       past.games.push(g);
+      if (W.ENGINE && W.ENGINE.recordScore) W.ENGINE.recordScore(s, g, real[3], real[4]); else { g.played = true; g.hs = real[3]; g.as = real[4]; }
     } else {
       if (cur && date < cur.date) date = cur.date;
       var d = null;
@@ -193,6 +225,7 @@
       if (!d) d = dayFor(s, add(date, 10)) || s.days[s.days.length - 1];
       d.games.push(g);
     }
+    if (round !== 'final') balance(s, hi, lo);
     return { key: key, round: round, home: g.home, away: g.away, id: g.id };
   }
   function koResult(s, m) {

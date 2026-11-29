@@ -88,7 +88,7 @@
       <section class="po-hero"${u ? ` style="--tc:${esc(UI.teamColor(u))}"` : ''}><div class="po-hk">${esc((s.year - 1) + '-' + String(s.year).slice(2))} NBA CUP</div><h1 class="po-rd">${RN[c.stage]}</h1>
       ${st ? `<div class="po-you">${u ? UI.logo(u, 30) : ''}<span>${esc(st)}</span></div>` : ''}</section>
       ${ctl}${champ}
-      <p class="cup-note muted">Group games count in the standings, knockout games do not. The six group winners and the best runner-up in each conference reach the knockouts.</p>
+      <p class="cup-note muted">Like the real NBA: group games, quarterfinals and semifinals count in the standings, the championship does not, and every team still plays 82. The six group winners and the best runner-up in each conference reach the knockouts.</p>
       ${bracket(s, u)}
       <h2 class="cup-h">GROUPS</h2>
       <div class="cup-gs">${['EA', 'EB', 'EC', 'WA', 'WB', 'WC'].map(k => groupCard(s, k, u, c.qualified || null)).join('')}</div>

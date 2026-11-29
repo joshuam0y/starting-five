@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 588, t: 'NBA Cup rules like the real NBA: quarterfinals and semifinals count in the standings, the final does not, and every team still plays 82. Saves before November get this season\'s Cup.' },
   { v: 586, t: 'Association: the NBA Cup. Six groups, Cup nights in November, then knockouts and a final in Vegas, all on its own screen (Menu, NBA Cup) with sims for each round. The playoff bracket opens when the season ends.' },
   { v: 584, t: 'Association: start 2026-27 TODAY and it really is today. Real scores, stats and injuries update every morning.' },
   { v: 582, t: 'Association: extend a player during the season. Free Agency, Team Salary, EXTEND on anyone with one or two seasons left. No cap room needed.' },

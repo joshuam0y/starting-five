@@ -1115,6 +1115,11 @@
   var UNDRAFTED_MAX = 70;
   function migrate(state) {
     if (!state || !state.teams) return state;
+    // a save from before the NBA Cup existed, in a Cup season that has not reached its first Cup night: it gets this
+    // season's Cup now (later in the season, the next one)
+    var cs = state.season;
+    if (mod("CUP") && cs && !cs.cup && cs.phase === "regular" && cs.days && cs.days[cs.day || 0] && cs.days[cs.day || 0].date < W.CUP.dates(cs.year).from.slice(0, 8) + "07")
+      safe("cupMigrate", function () { W.CUP.setup(state); });
     // the past this save started from (another start year swaps the career, awards and history tables)
     useStart(state.startYear || 2013);
     // saves from before the 2K13 rating scale: every rating once onto it (players by the current
