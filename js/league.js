@@ -218,7 +218,8 @@
     // a start's first season: AI rotations lean on who really played (real minutes per game that season)
     if (other && base.seasonStats) Object.keys(base.seasonStats).forEach(function (id) { var rp = state.players[id]; if (rp) rp.realMpg = { year: base.season, mpg: base.seasonStats[id].mpg }; });
     var today = opts.today && base.today ? base.today : null;
-    state.todayDate = today ? today.date : null;   // real games before this date happened in this league (js/records.js career highs)
+    state.todayDate = today ? today.date : null;
+    state.defFix = 1;   // built from start files with real defensive ratings (tools/fix-defense.js)   // real games before this date happened in this league (js/records.js career highs)
     if (today) todayRosters(state, today);
     state._cupLater = !!today;   // a start-today league draws the Cup from its real groups once the real scores are in
     startSeason(state);
@@ -1188,6 +1189,21 @@
     // season's Cup now (later in the season, the next one)
     var cs = state.season;
     if (cs && cs.phase === "regular") safe("clearHealed", function () { clearHealed(state); });
+    // a save from before the real defensive ratings: each player's change from tools/fix-defense.js (p.defFix in the
+    // start file) is added once, on top of whatever he has become since. Overalls stay as they are.
+    if (!state.defFix) safe("defFix", function () {
+      var S = startData(state.startYear || 2013), map = {};
+      ((S && S.players) || []).forEach(function (sp) { if (sp.defFix) map[sp.id] = sp; });
+      var ids = Object.keys(map).filter(function (id) { var p = state.players[id]; return p && p.attrs && !p.retired; });
+      // a league started after the new ratings went out but before this flag existed already has them
+      var test = ids.filter(function (id) { return Math.abs(map[id].defFix.perD) >= 6; }).slice(0, 40);
+      var same = test.filter(function (id) { return Math.abs(state.players[id].attrs.perD - map[id].attrs.perD) <= 2; }).length;
+      if (!test.length || same * 2 < test.length) ids.forEach(function (id) {
+        var p = state.players[id], d = map[id].defFix;
+        Object.keys(d).forEach(function (k) { if (p.attrs[k] != null) p.attrs[k] = Math.max(25, Math.min(99, Math.round(p.attrs[k] + d[k]))); });
+      });
+      state.defFix = 1;
+    });
     if (mod("CUP") && cs && !cs.cup && cs.phase === "regular" && cs.days && cs.days[cs.day || 0] && cs.days[cs.day || 0].date < W.CUP.dates(cs.year).from)
       safe("cupMigrate", function () { W.CUP.setup(state); });
     // the past this save started from (another start year swaps the career, awards and history tables)

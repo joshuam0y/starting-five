@@ -1,117 +1,126 @@
-// Rebuilds the defensive ratings of data/start-2027.js (perD, intD, diq, steal, block) from real defense, because the
-// overall-driven ratings gave every star elite defense (Jokic 98 interior D, Gobert 90). Evidence, last three seasons:
-// defensive box plus-minus and minutes (Basketball-Reference advanced pages), blocks and steals per 36
-// (data/defense-history.js), and real DPOY and All-Defensive picks (data/awards-recent.js), compared within position.
-// Every overall stays exactly as it is (the Daily and its answer keys read overalls), and each defensive rating keeps
-// its league average (minutes weighted), so stars lose what stoppers gain and league scoring does not drift.
+// Rebuilds the defensive ratings (perD, intD, diq, steal, block) of the start files from real defense, because the
+// overall-driven ratings gave every star elite defense (Jokic had 98 interior D, Gobert 90). Evidence, the three seasons
+// before the start: defensive box plus-minus, minutes, steal and block rates (Basketball-Reference advanced pages, from
+// 1973-74, so starts from 1975-76 on), real DPOY and All-Defensive picks, and a small cost for a heavy offensive load,
+// compared within position. Every overall stays exactly as it is (the Daily and its answer keys read overalls), and
+// each defensive rating keeps its minutes-weighted league average, so stars lose what stoppers gain.
+// Each changed player gets p.defFix = {rating: change}, which js/league.js uses to bring older saves up to date once.
 // The weekly bot scales all ratings together (js/progression.js setOvr), so it keeps this shape.
-//   node tools/fix-defense.js           dry run (prints the biggest changes and a few names)
-//   node tools/fix-defense.js --write   writes data/start-2027.js
+//   node tools/fix-defense.js [--year 2027 | --all] [--only-new] [--write]
+//   --only-new: players without p.defFix (the weekly bot runs this for players it adds)
 'use strict';
 const fs = require('fs');
-const WRITE = process.argv.includes('--write');
-const SEASONS = [2024, 2025, 2026];
+const os = require('os');
+const path = require('path');
+const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+const WRITE = process.argv.includes('--write'), ONLY_NEW = process.argv.includes('--only-new'), ALL = process.argv.includes('--all');
 const DEF = ['perD', 'intD', 'diq', 'steal', 'block'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 global.window = global;
-require('../data/defense-history.js');
+console.warn = () => {};
+require('../data/awards-prior.js');
 require('../data/awards-recent.js');
 require('../data/tendencies.js');
+const CACHE = path.join(os.tmpdir(), 'sf-bbref-adv');
+if (!fs.existsSync(CACHE)) fs.mkdirSync(CACHE);
 
-(async () => {
-  const F = 'data/start-2027.js', s = fs.readFileSync(F, 'utf8'), tag = 'window.START_LEAGUES[2027] = ';
-  const a = s.indexOf(tag) + tag.length, b = s.indexOf(';\n', a);
+// one season's advanced page: { id: {mp, dbpm, stl, blk} } (a traded player's first row is his season total)
+async function season(y) {
+  const f = path.join(CACHE, y + '.json');
+  if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
+  let html = '';
+  for (let k = 0; k < 4 && !html; k++) {
+    try { const r = await fetch('https://www.basketball-reference.com/leagues/NBA_' + y + '_advanced.html', { headers: { 'User-Agent': 'starting-five-data-build' } }); if (r.ok) html = (await r.text()).replace(/<!--|-->/g, ''); } catch (e) { /* retry */ }
+    if (!html) await sleep(10000 * (k + 1));
+  }
+  if (!html) throw new Error('Basketball-Reference did not answer for ' + y);
+  const out = {};
+  (html.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).forEach(row => {
+    const id = (row.match(/\/players\/\w\/(\w+)\.html/) || [])[1];
+    if (!id || out[id]) return;
+    const cell = k => { const m = row.match(new RegExp('data-stat="' + k + '"[^>]*>([^<]*)<')); return m ? +m[1] : NaN; };
+    const mp = cell('mp'), dbpm = cell('dbpm');
+    if (!(mp > 0) || isNaN(dbpm)) return;
+    out[id] = { mp, dbpm, stl: cell('stl_pct') || 0, blk: cell('blk_pct') || 0 };
+  });
+  fs.writeFileSync(f, JSON.stringify(out));
+  await sleep(3500);
+  return out;
+}
+
+async function fixYear(Y) {
+  const F = 'data/start-' + Y + '.js';
+  if (!fs.existsSync(F)) return;
+  const SEASONS = [Y - 3, Y - 2, Y - 1].filter(y => y >= 1974);
+  if (SEASONS.length < 2) { console.log(Y + ': no steals or blocks on record yet, left alone'); return; }
+  const s = fs.readFileSync(F, 'utf8'), tag = 'window.START_LEAGUES[' + Y + '] = ';
+  const a = s.indexOf(tag) + tag.length, b = s.indexOf(';\n', a) < 0 ? s.trimEnd().lastIndexOf(';') : s.indexOf(';\n', a);
   const L = JSON.parse(s.slice(a, b));
   const players = L.players.filter(p => p.attrs);
-
-  // DBPM and minutes per season (the first row of a traded player is his season total)
   const adv = {};
-  for (const y of SEASONS) {
-    const r = await fetch('https://www.basketball-reference.com/leagues/NBA_' + y + '_advanced.html', { headers: { 'User-Agent': 'starting-five-data-build' } });
-    const html = (await r.text()).replace(/<!--|-->/g, '');
-    const seen = {};
-    (html.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).forEach(row => {
-      const id = (row.match(/\/players\/\w\/(\w+)\.html/) || [])[1];
-      if (!id || seen[id]) return;
-      const cell = k => { const m = row.match(new RegExp('data-stat="' + k + '"[^>]*>([^<]*)<')); return m ? +m[1] : NaN; };
-      const mp = cell('mp'), dbpm = cell('dbpm');
-      if (!(mp > 0) || isNaN(dbpm)) return;
-      seen[id] = 1;
-      (adv[id] = adv[id] || []).push({ y, mp, dbpm });
-    });
-    console.log(y + ': ' + Object.keys(seen).length + ' players');
-    await sleep(3500);
-  }
-
-  const W = { 2026: 1, 2025: 0.7, 2024: 0.45 };
+  for (const y of SEASONS) adv[y] = await season(y);
+  const W = { [Y - 1]: 1, [Y - 2]: 0.7, [Y - 3]: 0.45 };
+  const awards = id => [].concat((window.AWARDS_PRIOR || {})[id] || [], (L.prior && L.prior.awards && L.prior.awards[id]) || [], (window.AWARDS_RECENT || {})[id] || []);
   const REP = { 'DPOY': 4, 'All-Defensive 1st Team': 3, 'All-Defensive 2nd Team': 2 };
-  const DECAY = { 2026: 1, 2025: 0.8, 2024: 0.6, 2023: 0.4, 2022: 0.25 };
+  const DECAY = { [Y - 1]: 1, [Y - 2]: 0.8, [Y - 3]: 0.6, [Y - 4]: 0.4, [Y - 5]: 0.25 };
   const grp = p => { const t = String(p.pos || '').toUpperCase().split(/[-\/ ]/)[0]; return t === 'C' || (t === 'PF' && (+p.ht || 0) >= 82) ? 'B' : t === 'PG' || t === 'SG' ? 'G' : 'W'; };
   const ev = {};
   players.forEach(p => {
-    const A = adv[p.id] || [];
-    let wm = 0, wd = 0, mins = 0;
-    A.forEach(x => { const w = (W[x.y] || 0) * x.mp; wm += w; wd += w * x.dbpm; mins += x.mp; });
-    const dbpm = wm ? wd / (wm + 1200) : null;                       // shrunk toward 0 on small samples
-    const D = window.DEFENSE_HISTORY[p.id] || [];
-    let bm = 0, bl = 0, st = 0;
-    for (let i = 0; i < D.length; i += 4) if (SEASONS.includes(D[i])) { const m = D[i + 3] * 10 * (W[D[i]] || 0); bm += m; bl += m * D[i + 1] / 10; st += m * D[i + 2] / 10; }
-    const blk36 = bm ? bl / bm : null, stl36 = bm ? st / bm : null;
-    let rep = 0;
-    (window.AWARDS_RECENT[p.id] || []).forEach(x => { if (REP[x.award] && DECAY[x.year]) rep += REP[x.award] * DECAY[x.year]; });
-    if (dbpm == null && blk36 == null) return;                       // no NBA defense on record (rookies): left alone
-    ev[p.id] = { p, g: grp(p), dbpm: dbpm || 0, blk36: blk36 || 0, stl36: stl36 || 0, rep: Math.min(rep, 8), mins };
+    let wm = 0, wd = 0, ws = 0, wb = 0, mins = 0;
+    SEASONS.forEach(y => { const x = adv[y][p.id]; if (!x) return; const w = W[y] * x.mp; wm += w; wd += w * x.dbpm; ws += w * x.stl; wb += w * x.blk; mins += x.mp; });
+    if (!wm) return;                                                   // no NBA defense on record (rookies): left alone
+    const seen = {}; let rep = 0;
+    awards(p.id).forEach(x => { const k = x.year + x.award; if (REP[x.award] && DECAY[x.year] && !seen[k]) { seen[k] = 1; rep += REP[x.award] * DECAY[x.year]; } });
+    ev[p.id] = { p, g: grp(p), dbpm: wd / (wm + 1200), stl: ws / wm, blk: wb / wm, rep: Math.min(rep, 8), mins };
   });
-
-  // z-scores within position group
+  const E = Object.values(ev).filter(x => !ONLY_NEW || !x.p.defFix);
+  const POOL = Object.values(ev);
+  if (!E.length) { console.log(Y + ': nothing to do'); return; }
   const z = (list, f) => { const v = list.map(f), m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length) || 1; return x => (f(x) - m) / sd; };
-  const E = Object.values(ev);
+  const load = x => { const t = x.p.tend || window.TENDENCIES[x.p.id]; return x.g !== 'B' && t && t.usage > 60 ? (t.usage - 60) * 0.03 : 0; };   // post-up bigs still protect the rim
   ['G', 'W', 'B'].forEach(g => {
-    const list = E.filter(x => x.g === g && x.mins >= 500);
-    const zd = z(list, x => x.dbpm), zs = z(list, x => x.stl36 + 1.4 * x.blk36);
-    // a heavy offensive load costs a little on defense (the box score stats flatter high-usage stars)
-    const load = x => { const t = x.p.tend || window.TENDENCIES[x.p.id]; return t && t.usage > 60 ? (t.usage - 60) * 0.03 : 0; };
-    E.filter(x => x.g === g).forEach(x => { x.S = 0.5 * zd(x) + 0.2 * zs(x) + 0.32 * x.rep - load(x); });
+    const list = POOL.filter(x => x.g === g && x.mins >= 500);
+    if (list.length < 5) return;
+    const zd = z(list, x => x.dbpm), zs = z(list, x => x.stl + 0.6 * x.blk);
+    POOL.filter(x => x.g === g).forEach(x => { x.S = 0.5 * zd(x) + 0.2 * zs(x) + 0.32 * x.rep - load(x); });
   });
-  // block and steal ratings are absolute (Wembanyama blocks like nobody), from league percentiles
-  const pctOf = f => { const v = E.filter(x => x.mins >= 500).map(f).sort((a, b) => a - b); return x => { let i = 0; while (i < v.length && v[i] < f(x)) i++; return i / v.length; }; };
-  const bp = pctOf(x => x.blk36), sp = pctOf(x => x.stl36);
-  E.forEach(x => {
-    const lvl = 64 + 9.5 * x.S;                                      // his defense, on the rating scale
-    const t = {
-      diq: lvl,
-      perD: x.g === 'B' ? lvl - 16 : lvl + 1,
-      intD: x.g === 'B' ? lvl + 4 : x.g === 'W' ? lvl - 7 : lvl - 15,
-      block: 30 + 69 * Math.pow(bp(x), 1.25),
-      steal: 36 + 60 * sp(x)
-    };
-    x.t = t;
+  const pctOf = f => { const v = POOL.filter(x => x.mins >= 500).map(f).sort((a, b) => a - b); return x => { let i = 0; while (i < v.length && v[i] < f(x)) i++; return i / v.length; }; };
+  const bp = pctOf(x => x.blk), sp = pctOf(x => x.stl);
+  POOL.forEach(x => {
+    const lvl = 64 + 9.5 * (x.S || 0);
+    x.t = { diq: lvl, perD: x.g === 'B' ? lvl - 16 : lvl + 1, intD: x.g === 'B' ? 0.6 * (lvl + 4) + 0.4 * (30 + 69 * Math.pow(bp(x), 1.25)) : x.g === 'W' ? lvl - 7 : lvl - 15,
+      block: 30 + 69 * Math.pow(bp(x), 1.25), steal: 36 + 60 * sp(x) };
   });
-  // blend toward the evidence (a little of the old rating stays), then hold each league average where it was
-  const mpgW = p => (ev[p.id] ? ev[p.id].mins : 0);   // real minutes, last three seasons
-  const before = {}, after = {};
+  // blend toward the evidence, bend the top toward 99 (js/progression.js softCap), and hold each league average
+  const mins = p => (ev[p.id] ? ev[p.id].mins : 0);
+  const soft = v => v <= 88 ? v : 88 + 11 * (1 - Math.exp(-(v - 88) / 11));
+  const changing = new Set(E.map(x => x.p.id));
   DEF.forEach(k => {
     let w = 0, s0 = 0;
-    players.forEach(p => { const m = mpgW(p); w += m; s0 += m * p.attrs[k]; });
-    before[k] = s0 / w;
+    players.forEach(p => { const m = mins(p); w += m; s0 += m * p.attrs[k]; });
     E.forEach(x => { x.n = x.n || {}; x.n[k] = 0.15 * x.p.attrs[k] + 0.85 * x.t[k]; });
-    let s1 = 0;
-    players.forEach(p => { const m = mpgW(p); s1 += m * (ev[p.id] ? ev[p.id].n[k] : p.attrs[k]); });
-    // the top bends toward 99 like every other rating (js/progression.js softCap), and the shift is solved with it
-    const soft = v => v <= 88 ? v : 88 + 11 * (1 - Math.exp(-(v - 88) / 11));
-    const mean = sh => { let t = 0; players.forEach(p => { const m = mpgW(p); t += m * (ev[p.id] ? soft(clamp(ev[p.id].n[k] + sh, 25, 400)) : p.attrs[k]); }); return t / w; };
+    const mean = sh => { let t = 0; players.forEach(p => { const m = mins(p); t += m * (changing.has(p.id) ? soft(clamp(ev[p.id].n[k] + sh, 25, 400)) : p.attrs[k]); }); return t / w; };
     let lo = -30, hi = 40;
-    for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (mean(mid) < before[k]) lo = mid; else hi = mid; }
-    const shift = (lo + hi) / 2;
+    if (!ONLY_NEW) for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (mean(mid) < s0 / w) lo = mid; else hi = mid; }
+    const shift = ONLY_NEW ? (L.defShift && L.defShift[k]) || 0 : (lo + hi) / 2;   // new players get the league's shift
     E.forEach(x => { x.n[k] = Math.round(clamp(soft(clamp(x.n[k] + shift, 25, 400)), 25, 99)); });
-    after[k] = shift;
+    if (!ONLY_NEW) (L.defShift = L.defShift || {})[k] = Math.round(shift * 10) / 10;
   });
-  console.log('league average shift kept at zero by adding: ' + DEF.map(k => k + ' ' + after[k].toFixed(1)).join(', '));
-  const show = n => { const x = E.find(e => e.p.name.includes(n)); if (!x) return; console.log(n.padEnd(20), 'S ' + x.S.toFixed(2), 'dbpm ' + x.dbpm.toFixed(1), 'rep ' + x.rep.toFixed(1), '|', DEF.map(k => k + ' ' + x.p.attrs[k] + '>' + x.n[k]).join(' ')); };
-  ['Wembanyama', 'Rudy Gobert', 'Nikola Jok', 'LeBron', 'LaMelo', 'Kevin Durant', 'Luka Don', 'Trae Young', 'Herbert Jones', 'Alex Caruso', 'Dyson Daniels', 'Derrick White', 'Ausar', 'Jalen Brunson', 'Anthony Edwards', 'Bam Adebayo', 'Chet Holmgren', 'Jaren Jackson', 'Alperen', 'Stephen Curry', 'Shai'].forEach(show);
-  if (!WRITE) { console.log('dry run: nothing written (use --write).'); return; }
-  E.forEach(x => { DEF.forEach(k => { x.p.attrs[k] = x.n[k]; }); });   // p.ovr is untouched
+  const show = n => { const x = E.find(e => e.p.name.includes(n)); if (x) console.log('  ' + n.padEnd(18) + DEF.map(k => k + ' ' + x.p.attrs[k] + '>' + x.n[k]).join(' ')); };
+  console.log(Y + ': ' + E.length + ' players');
+  ({ 1980: ['Kareem', 'Dennis Johnson'], 1990: ['Michael Jordan', 'Dennis Rodman'], 2000: ['Shaquille', 'Gary Payton'], 2010: ['LeBron', 'Dwight Howard'], 2017: ['Stephen Curry', 'Kawhi'], 2027: ['Nikola Jok', 'Rudy Gobert'] }[Y] || []).forEach(show);
+  if (!WRITE) return;
+  E.forEach(x => {
+    const d = x.p.defFix || {};
+    DEF.forEach(k => { d[k] = (d[k] || 0) + (x.n[k] - x.p.attrs[k]); x.p.attrs[k] = x.n[k]; });   // p.ovr is untouched
+    x.p.defFix = d;
+  });
   fs.writeFileSync(F, s.slice(0, a) + JSON.stringify(L) + s.slice(b));
-  console.log('wrote ' + F + ': ' + E.length + ' players');
+}
+
+(async () => {
+  const years = ALL ? fs.readdirSync('data').map(x => (x.match(/^start-(\d+)\.js$/) || [])[1]).filter(Boolean).map(Number).sort() : [+(arg('--year') || 2027)];
+  for (const y of years) await fixYear(y);
+  if (!WRITE) console.log('dry run: nothing written (use --write).');
 })().catch(e => { console.error(e.message || e); process.exit(1); });

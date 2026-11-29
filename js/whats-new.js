@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 599, t: 'Real defense in every start from 1975-76 on, and your current leagues get it too.' },
   { v: 598, t: 'Real defense: stoppers like Gobert, Caruso and Daniels defend like themselves, and scorers like Luka and Brunson no longer have elite defense. Overalls did not change.' },
   { v: 597, t: 'Turnovers, fouls and triple-doubles on every stats screen, with real numbers for past seasons.' },
   { v: 596, t: 'Real career highs (Luka 73, Booker 70) and real awards since 2016-17 on every player. All-Defense goes to real stoppers, and stars back from injury no longer win Most Improved.' },
