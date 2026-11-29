@@ -22,6 +22,7 @@
   function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function rngOf(state, tag) { return mulberry32(hash((state.rngSeed || 1) + ':future:' + tag)); }
   function gauss(rng) { return (rng() + rng() + rng() + rng() - 2) * 1.732; }
+  function name(state, a) { var t = state.teams && state.teams[a]; return t ? ((t.city ? t.city + ' ' : '') + (t.name || a)) : a; }
   function seasonLabel(y) { return (y - 1) + '-' + String(y).slice(2); }
 
   // ---------------------------------------------------------------------------
@@ -145,7 +146,18 @@
       }
     }
     // a world event now and then: pandemics, lockouts, disasters, a franchise on the move, and the odd UFO
-    if (settingOn(state, 'futureRules') && rng() < 0.14) world(state, next, done, rng);
+    if (settingOn(state, 'futureRules') && rng() < 0.18) world(state, next, done, rng);
+    // a second wave to 34 teams, years after the first: two of the cities that do not have a team
+    if (X && X.addSecond && settingOn(state, 'futureExpansion') && f.expansion && X.isExpanded(state) && !f.expansion2 && done - f.expansion.year >= 5 && rng() < 0.25) {
+      var west = NEW_HOMES.filter(function (h) { return !state.teams[h[0]] && /MEX|VAN|KCK/.test(h[0]); })[0], east = NEW_HOMES.filter(function (h) { return !state.teams[h[0]] && /MTL|LOU/.test(h[0]); })[0];
+      if (west && east) {
+        var two = [{ abbr: west[0], city: west[1], name: west[2], colors: west[3], conf: 'West', div: 'Southwest' }, { abbr: east[0], city: east[1], name: east[2], colors: east[3], conf: 'East', div: 'Atlantic' }];
+        if (X.addSecond(state, two, next + 1)) {
+          f.expansion2 = { year: next + 1, announced: done };
+          news2(state, 'NBA Votes To Expand To ' + (Object.keys(state.teams).length + 2) + ' Teams', 'The ' + two[0].city + ' ' + two[0].name + ' and the ' + two[1].city + ' ' + two[1].name + ' join for the ' + seasonLabel(next + 1) + ' season. An expansion draft follows the ' + next + ' draft: every team protects 8 players.');
+        }
+      }
+    }
     if (!settingOn(state, 'futureRules')) { activate(state); return out; }
     // a rule change most summers, never two in one summer
     if (rng() < 0.4) {
@@ -240,6 +252,8 @@
     if (gap('disaster', 5)) pool.push(['disaster', 1.2]);
     if (next >= 2029 && (f.world || []).filter(function (w) { return w.id === 'relocation'; }).length < 2 && gap('relocation', 6)) pool.push(['relocation', 0.9]);
     if (gap('odd', 3)) pool.push(['odd', 0.8]);
+    if (gap('abduct', 8)) pool.push(['abduct', 0.35]);
+    if (gap('president', 4)) pool.push(['president', 0.7]);
     var tot = 0; pool.forEach(function (x) { tot += x[1]; });
     var r = rng() * tot, id = null;
     pool.forEach(function (x) { if (id == null) { r -= x[1]; if (r <= 0) id = x[0]; } });
@@ -265,7 +279,25 @@
       var from = cands[0].a, ft = state.teams[from], old = (ft.city || '') + ' ' + (ft.name || from);
       var ok = L.relocate(state, { from: from, to: home[0], city: home[1], name: home[2], colors: home[3], headline: 'The ' + old + ' Move To ' + home[1], body: 'Low attendance and no new arena: the owners approved the move. The franchise is now the ' + home[1] + ' ' + home[2] + ', starting in ' + seasonLabel(next) + '. Players, contracts and picks all come along.' });
       if (!ok) return;
+      var nt = state.teams[home[0]]; if (nt) { delete nt.logo; delete nt.logoNoRef; }   // new city, new look: the colors badge until it has art
       if (state.events) state.events.push({ type: 'worldNews', year: next, headline: 'The ' + old + ' Move To ' + home[1], text: 'Meet the ' + home[1] + ' ' + home[2] + '. Same players, same picks, new city.', options: [{ value: 'ok', label: 'WOW' }] });
+    } else if (id === 'abduct') {
+      // a star vanishes for a dozen games, then turns up with a story nobody can disprove
+      var stars = Object.keys(state.players).map(function (k) { return state.players[k]; }).filter(function (p) { return p && !p.retired && state.teams[p.team] && (p.ovr || 0) >= 82; });
+      if (!stars.length) return;
+      var v = stars[Math.floor(rng() * stars.length)];
+      v.injury = { type: 'Abducted by aliens', games: 12 };
+      news2(state, v.name + ' Taken By Aliens, Team Says', 'Witnesses saw a beam of light over ' + v.name + '\'s house. The ' + name(state, v.team) + ' list him as out indefinitely ("about 12 games, we think"). He is expected back early in the ' + seasonLabel(next) + ' season.');
+    } else if (id === 'president') {
+      var champ = (state.playoffs && state.playoffs.champion) || (state.season && state.season.playoffs && state.season.playoffs.champion) || null;
+      var P = [
+        ['The President Hosts The Champions', (champ ? 'The ' + name(state, champ) : 'The champions') + ' visit the White House. The President hit a free throw in the Rose Garden and asked for a jersey with his name on it.'],
+        ['The President Challenges The MVP To H-O-R-S-E', 'It happened on the South Lawn. The President lost on H-O-R-S-E, then demanded a rematch "on a regulation hoop".'],
+        ['Candidate Promises An NBA Team In Every State', 'A presidential hopeful wants 50 teams. The league says 30 is plenty, thanks.'],
+        ['National Holiday Proposed For Game 7 Of The Finals', 'A bill in Congress would give everyone the day after a Finals Game 7 off. It has more support than most bills.']
+      ];
+      var q = P[Math.floor(rng() * P.length)];
+      news2(state, q[0], q[1]);
     } else {
       var o = ODD[Math.floor(rng() * ODD.length)];
       news2(state, o[0], o[1]);
@@ -332,6 +364,9 @@
     if (!s) return;
     if (state.future && state.future.vote && !state.future.vote.done && state.future.vote.year <= state.year) castVote(state, 'abstain');
     realNews(state);
+    // a team forced out of its arena plays its home games elsewhere: no home court this season
+    s.displaced = null;
+    Object.keys(state.teams || {}).forEach(function (a) { var d = state.teams[a].displaced; if (d && d.year === state.year) (s.displaced = s.displaced || {})[a] = d.city; });
     var era = eraFor(state, state.year);
     if (era) s.era = era; else delete s.era;
     var g = seasonGames(state, state.year);

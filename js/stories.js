@@ -37,7 +37,8 @@
   function pct(r) { return r.w + r.l ? r.w / (r.w + r.l) : 0.5; }
   function grp(p) { var t = String(p.pos || '').toUpperCase().split(/[-\/ ]/)[0]; return t === 'PG' || t === 'SG' ? 'G' : t === 'C' || t === 'PF' ? 'B' : 'W'; }
   function mood(p, d) { p.mood = clamp(Math.round((typeof p.mood === 'number' ? p.mood : 60) + d), 0, 100); }
-  function canAsk(state) { var s = S(state); return (s.count[state.year] || 0) < 4 && day(state) - s.lastEvent >= 21; }
+  function popupsOn(state) { var a = state.settings && state.settings.auto; return !(a && a.storyPopups === false); }
+  function canAsk(state) { var s = S(state); if (!popupsOn(state)) return false; return (s.count[state.year] || 0) < 4 && day(state) - s.lastEvent >= 21; }
   function ask(state, ev) { var s = S(state); s.lastEvent = day(state); s.count[state.year] = (s.count[state.year] || 0) + 1; ev.story = true; ev.year = state.year; state.events.push(ev); }
   function allStars(p) { return ((W.AWARDS_PRIOR && W.AWARDS_PRIOR[p.id]) || []).concat(p.awards || []).filter(function (a) { return a && a.award === 'All-Star'; }).length; }
 
@@ -228,7 +229,21 @@
     o.settled = true;
     var r = rec(state, state.userTeam), half = r.w + r.l ? r.w / (r.w + r.l) : 0;
     if (half >= 0.45) news(state, 'Owner Pleased With ' + name(state, state.userTeam) + ' Turnaround', 'The turnaround came. The owner says the team is headed the right way.', [], 'league');
-    else news(state, 'Owner Furious After ' + name(state, state.userTeam) + ' Miss The Turnaround', 'The promised turnaround never came (' + r.w + '-' + r.l + '). The owner says changes are coming, starting with the coaching staff.', [], 'league');
+    else {
+      // the owner acts: the head coach is fired and the best coach on the market takes over
+      var C = W.COACH, u = state.userTeam, gone = null, hired = null;
+      try {
+        var cur = C && C.of ? C.of(state, u) : null;
+        if (cur && C.fire && C.hire) {
+          gone = cur.name; state._aiFiring = true; C.fire(state, u); state._aiFiring = false;
+          var free = Object.keys(state.coaches || {}).map(function (id) { return state.coaches[id]; }).filter(function (c) { return c && c.status === 'free' && c.id !== cur.id && !((c.available || 0) > state.year); })
+            .sort(function (a, b) { return (C.ovr ? C.ovr(b) : 0) - (C.ovr ? C.ovr(a) : 0); });
+          if (free[0] && C.hire(state, u, free[0].id).ok) hired = free[0].name;
+        }
+      } catch (e) { state._aiFiring = false; }
+      news(state, 'Owner Fires ' + (gone || 'The Coach') + ' After ' + name(state, state.userTeam) + ' Miss The Turnaround', 'The promised turnaround never came (' + r.w + '-' + r.l + ').' + (gone ? ' The owner fired ' + gone + (hired ? ' and hired ' + hired + '.' : '.') : ''), [], 'league');
+      if (state.events) state.events.push({ type: 'storyOwner', story: true, text: 'The owner kept his word. ' + (gone ? gone + ' is out' + (hired ? ' and ' + hired + ' is your new head coach.' : '.') : 'Changes are coming.'), options: [{ value: 'ok', label: 'UNDERSTOOD' }] });
+    }
   }
 
   var STORIES = { tick: tick, answer: answer, handles: handles, summer: summer, rivalOf: rivalOf };

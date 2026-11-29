@@ -254,3 +254,14 @@
 .rs-list .fa-row { grid-template-columns: minmax(0, 1fr) 110px 240px 180px; }
 .rs-list .fa-act { flex-direction: column; align-items: stretch; gap: 6px; }
 @media (max-width: 860px) { .rs-list .fa-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rs-list .fa-act { flex-direction: row; flex-wrap: wrap; } }
+
+/* phones: the re-signing cards stack cleanly (player, then asking and his line, then the buttons) */
+@media (max-width: 860px) {
+  .rs-list .fa-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-areas: 'who who' 'ask fit' 'act act' 'reply reply' 'offer offer'; padding: 0 12px 12px 0; }
+  .rs-list .fa-row > * { min-width: 0; }
+  .rs-list .fa-ask, .rs-list .fa-fit { padding-left: 12px; }
+  .rs-list .fa-fit small { display: block; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+  .rs-list .fa-act { grid-area: act; padding-left: 12px; gap: 8px; }
+  .rs-list .fa-act .btn { flex: 1 1 auto; }
+  .rs-list .rs-note { grid-column: 1 / -1; padding-left: 12px; }
+}

@@ -132,8 +132,15 @@
       if (a && byTeam[a]) { byTeam[a].push(p); owner[id] = a; }
     });
     var pool = [];
+    var mineList = state.expansion && Array.isArray(state.expansion.userProtect) && state.expansion.userProtect.length ? state.expansion.userProtect : null;
     Object.keys(byTeam).forEach(function (a) {
       var list = byTeam[a].sort(function (x, y) { return value(y, Y) - value(x, Y); });
+      // the user's own list (the #/expansion page), up to PROTECT; anyone left off is exposed
+      if (a === state.userTeam && mineList) {
+        protectedBy[a] = list.filter(function (p) { return mineList.indexOf(p.id) >= 0; }).slice(0, PROTECT);
+        list.filter(function (p) { return protectedBy[a].indexOf(p) < 0; }).forEach(function (p) { pool.push(p); });
+        return;
+      }
       protectedBy[a] = list.slice(0, PROTECT);
       list.slice(PROTECT).forEach(function (p) { pool.push(p); });
     });
@@ -299,7 +306,40 @@
     var picks = apply(state, Y);
     return { ok: true, year: Y, teams: TEAMS.map(function (t) { return t.abbr; }), picks: picks.length };
   }
+  // A second expansion to 34 (js/future.js picks two new cities): same rules, one team to each conference
+  function addSecond(state, teams, Y) {
+    state.expansion = state.expansion || {};
+    if (state.expansion.pending2 || state.expansion.second) return false;
+    state.expansion.pending2 = { year: Y, teams: teams };
+    return true;
+  }
+  function applySecond(state) {
+    var P = state.expansion && state.expansion.pending2;
+    if (!P || !OFFSEASON_AFTER_DRAFT[state.phase] || P.year !== state.year + 1) return false;
+    var Y = P.year;
+    P.teams.forEach(function (t0) { if (!state.teams[t0.abbr]) state.teams[t0.abbr] = makeTeam(t0, Y); });
+    var C = mod('COACH');
+    if (C && C.init) { try { C.init(state); } catch (e) { /* coaches are cosmetic */ } }
+    var D = mod('DRAFT');
+    if (D && D.ensurePicks) D.ensurePicks(state, 7, Y);
+    var picks = expansionDraft(state, Y, seeded(state, 'expansion2' + Y), P.teams);
+    state.expansion.second = Y; state.expansion.pending2 = null;
+    state.expansion.capDraft = Y; state.expansion.capPick = CAP_PICK; state.expansion.capTeams = P.teams.map(function (t) { return t.abbr; });
+    state.expansion.userProtect = null;
+    var label = (Y - 1) + '-' + String(Y).slice(2);
+    addNews(state, 'The NBA expands to ' + Object.keys(state.teams).length + ' teams', P.teams.map(function (t) { return 'The ' + t.city + ' ' + t.name; }).join(' and ') + ' join the league for the ' + label + ' season. Each took ' + ROSTER + ' players in the expansion draft.', []);
+    addTx(state, 'Expansion: ' + P.teams.map(function (t) { return t.city + ' ' + t.name; }).join(' and ') + ' join for ' + label + '.', []);
+    return picks.length > 0;
+  }
+  // the user's players who can be protected (under contract for season Y, not two-way)
+  function protectable(state, Y) {
+    return Object.keys(state.players).map(function (id) { return state.players[id]; }).filter(function (p) {
+      return p && !p.retired && p.team === state.userTeam && ownerOf(state, p, Y) === state.userTeam;
+    }).sort(function (a, b) { return value(b, Y) - value(a, Y); });
+  }
+  function nextDraftYear(state) { var E = state.expansion || {}; return E.pending2 ? E.pending2.year : !isExpanded(state) && E.pending ? E.pending : null; }
   function applyPending(state) {
+    if (applySecond(state)) return true;
     var Y = state && state.expansion && state.expansion.pending;
     if (!Y || isExpanded(state)) return false;
     if (!OFFSEASON_AFTER_DRAFT[state.phase] || Y !== state.year + 1) return false;
@@ -389,7 +429,7 @@
     return { ok: true };
   }
 
-  var EXPANSION = { customTeam: customTeam, draftPool: draftPool, draftPick: draftPick, draftAuto: draftAuto, draftFinish: draftFinish, addTeams: addTeams, applyPending: applyPending, applyHistoric: applyHistoric, applyMoves: applyMoves, HISTORIC: HISTORIC, isExpanded: isExpanded, TEAMS: TEAMS, ALIGN: ALIGN, PROTECT: PROTECT, ROSTER: ROSTER, CAP_PICK: CAP_PICK };
+  var EXPANSION = { addSecond: addSecond, protectable: protectable, nextDraftYear: nextDraftYear, customTeam: customTeam, draftPool: draftPool, draftPick: draftPick, draftAuto: draftAuto, draftFinish: draftFinish, addTeams: addTeams, applyPending: applyPending, applyHistoric: applyHistoric, applyMoves: applyMoves, HISTORIC: HISTORIC, isExpanded: isExpanded, TEAMS: TEAMS, ALIGN: ALIGN, PROTECT: PROTECT, ROSTER: ROSTER, CAP_PICK: CAP_PICK };
   if (root) root.EXPANSION = EXPANSION;
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPANSION;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

@@ -741,7 +741,7 @@
   // quiet events (trade offers with the GM Assistant's popups off) wait in their tab and never stop the sim
   function pendingEvents(state) { return state.events.some(function (e) { return !e.resolved && !e.quiet; }); }
   // GM Assistant toggles (state.settings.auto, set on the settings page); a missing key is its default
-  var AUTO_DEFAULTS = { rotation: true, roster: false, resign: true, draft: true, tradeOffers: true, injuryAlerts: true, confirmations: true };
+  var AUTO_DEFAULTS = { rotation: true, roster: false, resign: true, draft: true, tradeOffers: true, injuryAlerts: true, confirmations: true, storyPopups: true };
   function autoOn(state, key) {
     var S = W.AUTO_SETTINGS, all = S && typeof S.get === "function" ? safe("autoSettings", function () { return S.get(state); }, null) : null;
     var a = all || (state.settings && state.settings.auto);
@@ -755,6 +755,7 @@
     if (e.type === "roster" && mod("FA") && W.FA.resolveRosterEvent) e.result = safe("rosterEvent", function () { return W.FA.resolveRosterEvent(state, e, answer); }, null);
     if (e.type === "contractDecision" && mod("FA") && W.FA.applyDecision) e.result = safe("contractDecision", function () { return W.FA.applyDecision(state, e, answer); }, null);
     if (e.type === "cupChampion" && answer === "cup") e.navigate = "#/cup/knockouts";
+    if (e.type === "expansionProtect" && answer === "pick") e.navigate = "#/expansion";
     if (e.type === "allStars" && answer === "rosters") e.navigate = "#/awards/allstars";
     if (W.STORIES && W.STORIES.handles(e)) safe("story", function () { var r = W.STORIES.answer(state, e, answer); if (r) { if (r.text) e.result = r.text; if (r.navigate) e.navigate = r.navigate; } });
     if (e.type === "ruleVote" && W.FUTURE && W.FUTURE.castVote) safe("ruleVote", function () { e.result = W.FUTURE.castVote(state, answer); });
@@ -977,6 +978,15 @@
     // after the real data: rule changes and expansion announced this summer (js/future.js)
     if (mod("FUTURE")) safe("future", function () { W.FUTURE.summer(state); });
     if (mod("STORIES")) safe("storiesSummer", function () { W.STORIES.summer(state); });
+    // an expansion draft after next summer's draft: the user picks the 8 players to protect (#/expansion)
+    if (mod("EXPANSION") && W.EXPANSION.nextDraftYear) safe("protectAsk", function () {
+      var ny = W.EXPANSION.nextDraftYear(state);
+      if (ny === state.year + 1 && state.expansion && state.expansion.askedProtect !== ny) {
+        state.expansion.askedProtect = ny;
+        state.events.push({ type: "expansionProtect", text: "The expansion draft follows this summer's draft. Every team protects 8 players and can lose one. Choose yours, or your GM protects the 8 most valuable.",
+          options: [{ value: "pick", label: "CHOOSE MY 8" }, { value: "ok", label: "LET THE GM DECIDE" }] });
+      }
+    });
     state.phase = "draftLottery";
   }
 

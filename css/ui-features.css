@@ -1265,3 +1265,19 @@ a.cup-tag{color:inherit;text-decoration:underline}
 .rv-world .rv-hero small { color: #ff6b6b; animation: rv-blink 1.2s steps(2) infinite; }
 @keyframes rv-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .rv-world .rv-hero small { animation: none; } }
+
+/* phones: pop-ups fit the visible screen (iPhone Safari's bottom bar covers 100vh) and clear the home bar */
+.lot-wrap { background: rgba(0, 0, 0, .96); padding: max(10px, env(safe-area-inset-top)) 12px max(14px, calc(env(safe-area-inset-bottom) + 10px)); }
+.lot-box { max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.ev-box, .gd-box, .ic-box { max-height: calc(100dvh - 32px - env(safe-area-inset-bottom)); }
+
+/* expansion draft protection (#/expansion) */
+.xp-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; font-family: var(--display); letter-spacing: .12em; color: var(--text2); }
+.xp-bar b { color: var(--gold); font-size: 20px; } .xp-save { margin-left: auto; }
+.xp-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.xp-list label { display: grid; grid-template-columns: 22px 40px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line2); background: var(--bg2); cursor: pointer; }
+.xp-list li.on label { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+.xp-h img { width: 40px; height: 40px; object-fit: cover; }
+.xp-n small { display: block; color: var(--text2); font-size: 11px; }
+.xp-o { font-family: var(--display); font-size: 20px; }
+.xp-list em { font-style: normal; font-size: 10px; letter-spacing: .14em; color: var(--text2); } .xp-list li.on em { color: var(--gold); }

@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 604, t: 'Protect your 8 in expansion drafts, the league can grow to 34, owners really fire coaches, aliens can take a star, and pop-ups fit phones. Locker room pop-ups can be turned off in Settings.' },
   { v: 603, t: 'Rookies rated by how they really play (Acuff 85), young players grow toward real potential, and the future brings pandemics, lockouts, disasters, relocations and the odd UFO.' },
   { v: 602, t: 'Storylines: rivalries, farewell seasons, an MVP ladder, and locker room and owner choices that change moods.' },
   { v: 601, t: 'Owners vote on rule changes after 2026 and you get a vote. Older starts announce real rule changes when they happen.' },

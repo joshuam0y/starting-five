@@ -255,7 +255,9 @@
         options: wantsTrade ? [{ value: 'talk', label: 'TALK HIM DOWN' }, { value: 'promiseTrade', label: 'PROMISE TO TRADE HIM' }, { value: 'trade', label: 'SHOP HIM NOW' }]
           : [{ value: 'talk', label: 'TALK TO HIM' }, { value: 'minutes', label: 'PROMISE MORE MINUTES' }, { value: 'ok', label: 'IGNORE IT' }] };
       out.complaints.push(c);
-      if (p.team === state.userTeam) state.events.push(c);
+      var auto = state.settings && state.settings.auto;
+      if (p.team === state.userTeam && !(auto && auto.storyPopups === false)) state.events.push(c);
+      else if (p.team === state.userTeam) state.news.push({ year: state.year, day: state.day || 0, headline: p.name + (wantsTrade ? ' wants out' : ' is unhappy'), body: text, ids: [id] });
       else if (wantsTrade) state.news.push({ year: state.year, day: state.day || 0, headline: p.name + ' requests a trade from ' + p.team, body: text, ids: [id] });
     });
     return out;

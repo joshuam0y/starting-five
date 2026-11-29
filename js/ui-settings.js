@@ -20,7 +20,7 @@
    Works without the UI too: window.AUTO_SETTINGS.get(state) does the same on any league state. */
 (function () {
   'use strict';
-  const DEFAULTS = { rotation: true, roster: false, resign: true, draft: true, tradeOffers: true, injuryAlerts: true, confirmations: true };
+  const DEFAULTS = { rotation: true, roster: false, resign: true, draft: true, tradeOffers: true, injuryAlerts: true, confirmations: true, storyPopups: true };
   const SPEEDS = [1, 4, 16];
 
   // Makes sure state.settings.auto exists with every key; returns it.
@@ -72,6 +72,7 @@
     ['draft', 'Draft for me when I sim past', 'If I sim past the draft, the AI makes my picks for me.'],
     ['tradeOffers', 'Trade offers', 'Other teams can send me trade offers to accept or turn down.'],
     ['injuryAlerts', 'Injury alerts', 'The sim stops when one of my players gets hurt or is ready to return.'],
+    ['storyPopups', 'Locker room and owner', 'The sim stops for unhappy players, feuds and the owner. Off: they are news only.'],
     ['confirmations', 'Ask before key dates', 'I get asked before a sim passes the trade deadline, the draft or free agency.']
   ];
 

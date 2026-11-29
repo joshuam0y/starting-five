@@ -330,7 +330,7 @@
   };
 
   // ---------- decisions modal ----------
-  const TYPE_TITLES = { worldNews: 'BREAKING NEWS', storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
+  const TYPE_TITLES = { expansionProtect: 'EXPANSION DRAFT', worldNews: 'BREAKING NEWS', storyMinutes: 'LOCKER ROOM', storyFeud: 'LOCKER ROOM', storyOwner: 'FROM THE OWNER', storyFarewell: 'FAREWELL TOUR', ruleVote: 'OWNERS VOTE', ruleNews: 'NEW RULE', allStars: 'ALL-STARS ANNOUNCED', allStarWeekend: 'ALL-STAR BREAK', cupChampion: 'NBA CUP CHAMPIONS', injury: 'INJURY REPORT', injuryReturn: 'BACK FROM INJURY', tradeOffer: 'TRADE OFFER', contractDecision: 'CONTRACT DECISION',
     complaint: 'PLAYER COMPLAINT', simSummary: 'WHILE YOU SIMMED' };
   const ROSTER_TITLES = { short: 'OPEN ROSTER SPOT', cut: 'TOO MANY PLAYERS', pitch: 'FREE AGENT' };
   const DEFAULT_OPTIONS = {
