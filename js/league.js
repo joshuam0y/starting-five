@@ -671,6 +671,8 @@
       if (rng() < 0.08 * days) safe("aiOffers", function () { (W.TRADE.aiOffers(state, rng) || []).forEach(function (o) { state.events.push({ type: "tradeOffer", offer: o, quiet: !autoOn(state, "tradeOffers") }); }); });
     }
     if (mod("MOOD") && rng() < days / 30) safe("mood", function () { W.MOOD.update(state); });
+    // AI coaches pick a rotation style for their roster every two weeks (not just the highest overalls)
+    safe("aiStyles", function () { aiStyles(state); });
     // storylines: rivalries, farewell seasons, the MVP ladder and the user's locker room and owner (js/stories.js)
     if (mod("STORIES")) safe("stories", function () { W.STORIES.tick(state); });
     // mood moves the rating: about 13 mood points a rating point, up to 3 either way (a player at 40 mood plays 2 under his level)
@@ -879,6 +881,49 @@
     var e = state.season && state.season.injuries && state.season.injuries[id], p = state.players[id];
     if (!(e && e.games > 0)) e = p && p.injury && p.injury.games > 0 ? p.injury : null;
     return !e || !!(e.hurt && e.games < 900 && t.playHurt !== false);
+  }
+  // The AI coach's rotation style (ENGINE.AUTO_STYLES, the same ones the user picks): rebuilding teams play the kids,
+  // contenders lean on their stars (and tighten to eight in the playoffs), and the roster's strength decides the rest:
+  // shooters spread the floor, stoppers play defense first, two good bigs go big, guards and wings with no bigs go small.
+  function aiStyles(state) {
+    var se = state.season; if (!se || !se.days) return;
+    var key = se.phase + ":" + Math.floor((se.day || 0) / 14);
+    if (se.aiStyleKey === key) return;
+    se.aiStyleKey = key;
+    var A = function (p, k) { return p.attrs && p.attrs[k] != null ? +p.attrs[k] : 55; };
+    var prof = {};
+    Object.keys(state.teams).forEach(function (abbr) {
+      var r0 = Object.keys(state.players).map(function (id) { return state.players[id]; }).filter(function (p) { return p && p.team === abbr && !p.retired && !p.gleague; })
+        .sort(function (a, b) { return (b.ovr || 0) - (a.ovr || 0); }).slice(0, 9);
+      if (r0.length) prof[abbr] = { three: r0.reduce(function (m, p) { return m + A(p, "three"); }, 0) / r0.length, def: r0.reduce(function (m, p) { return m + (A(p, "perD") + A(p, "intD")) / 2; }, 0) / r0.length };
+    });
+    // a style stands out only against this league: a team's shooting or defense must be well above the other teams'
+    var bar = function (k) { var v = Object.keys(prof).map(function (a) { return prof[a][k]; }), m = v.reduce(function (x, y) { return x + y; }, 0) / v.length, sd = Math.sqrt(v.reduce(function (x, y) { return x + (y - m) * (y - m); }, 0) / v.length) || 1; return { hi: m + 0.8 * sd, mid: m }; };
+    var B3 = bar("three"), BD = bar("def");
+    Object.keys(state.teams).forEach(function (abbr) {
+      if (abbr === state.userTeam) return;
+      var t = state.teams[abbr];
+      var r = Object.keys(state.players).map(function (id) { return state.players[id]; }).filter(function (p) { return p && p.team === abbr && !p.retired && !p.gleague && !(p.injury && p.injury.games > 0); })
+        .sort(function (a, b) { return (b.ovr || 0) - (a.ovr || 0); }).slice(0, 9);
+      if (r.length < 8) { t.autoStyle = null; return; }
+      var st = se.standings && se.standings[abbr], gp = st ? st.w + st.l : 0, pct = gp ? st.w / gp : 0.5;
+      var avg = function (f) { return r.reduce(function (m, p) { return m + f(p); }, 0) / r.length; };
+      var age = avg(function (p) { return +p.age || 27; }), stars = r.filter(function (p) { return (p.ovr || 0) >= 88; }).length;
+      var kids = r.filter(function (p) { return (+p.age || 30) <= 23; }).length;
+      var three = avg(function (p) { return A(p, "three"); }), def = avg(function (p) { return (A(p, "perD") + A(p, "intD")) / 2; });
+      var bigs = r.filter(function (p) { return /C|PF/.test(String(p.pos || "").split(/[-\/]/)[0]) && (p.ovr || 0) >= 80; }).length;
+      var coach = W.COACH && W.COACH.of ? W.COACH.of(state, abbr) : null;
+      var style = null;
+      if (se.phase === "playoffs") style = stars ? "eight" : "nine";
+      else if ((age <= 24.5 && stars === 0) || (gp >= 25 && pct < 0.35 && kids >= 3)) style = "young";
+      else if (stars >= 2 && (gp < 15 || pct >= 0.55)) style = "stars";
+      else if (coach && coach.defense >= 82 && def >= BD.mid) style = "defense";
+      else if (three >= B3.hi) style = "shoot";
+      else if (def >= BD.hi) style = "defense";
+      else if (bigs >= 2) style = "big";
+      else if (bigs === 0 && avg(function (p) { return A(p, "speed"); }) >= 72) style = "small";
+      t.autoStyle = style;
+    });
   }
   function coverOut(state) {
     var abbr = state.userTeam, t = state.teams[abbr];
