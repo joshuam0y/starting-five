@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 622, t: 'While You Were Simming no longer lists the same big game twice.' },
   { v: 621, t: 'Franchise History has its own tab next to Records and in the menu: pick any team.' },
   { v: 620, t: 'Injured players can be traded for real value: teams only discount the time he misses, and rebuilding teams barely mind.' },
   { v: 619, t: 'Sons of real NBA players are back in future drafts, with ages that work (Jimmy Butler IV, since his dad is a III).' },

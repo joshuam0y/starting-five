@@ -423,7 +423,7 @@
             else if (mineP && reb >= 20) what = 'grabbed ' + reb + ' rebounds';
             else if (mineP && (r.ast || 0) >= 15) what = 'dished ' + r.ast + ' assists';
             else if (mineP && (r.blk || 0) >= 8) what = 'blocked ' + r.blk + ' shots';
-            if (what) out.rows.push({ kind: 'milestone', label: 'MILESTONE', mine: mineP, pri: mineP ? 1 : 4, text: p.name + ' ' + what + ' vs ' + opp + '.', href: '#/game/' + encodeURIComponent(gm.id) });
+            if (what) { (out.msIds = out.msIds || {})[p.id] = 1; out.rows.push({ kind: 'milestone', label: 'MILESTONE', mine: mineP, pri: mineP ? 1 : 4, text: p.name + ' ' + what + ' vs ' + opp + '.', href: '#/game/' + encodeURIComponent(gm.id) }); }
           });
         });
       }
@@ -462,6 +462,7 @@
       const info = UI.newsInfo(n);
       if (info.kind === 'trade' || info.kind === 'injury') return;
       if ((n.ids || []).some(id => seenIds[id]) && info.kind === 'signing') return;
+      if (info.kind === 'milestone' && out.msIds && (n.ids || []).some(id => out.msIds[id])) return;   // the game line above already has it
       if (!(info.kind === 'award' || info.kind === 'world' || info.kind === 'milestone' || info.mine)) return;
       if (/ win the \d{4} title/.test(n.headline || '') && (g.history && g.history.seasons || []).length > a.seasons) return;   // the champions row below says it
       out.rows.push({ kind: info.kind, label: info.label, mine: info.mine, pri: info.mine ? 1 : info.kind === 'award' ? 2 : 6, text: n.headline || n.body, href: allStarHref(n) || '#/news' + (info.mine ? '/mine' : '/' + info.kind) });
