@@ -69,10 +69,14 @@
   const pct = v => (v == null || isNaN(v) ? null : Number(v) > 1 ? Number(v) / 100 : Number(v));
 
   function careerRows(p) {
-    const rows = [];
+    const rows = [], g0 = UI.state.game;
+    // real turnovers, fouls and triple-doubles per season (ESPN game logs, data/highs-YYYY.js), where known
+    const ex = g0 && window.CAREER_HIGHS && window.CAREER_HIGHS[g0.startYear] && window.CAREER_HIGHS[g0.startYear][p.id];
     priorOf(p.id).forEach(c => {
       const team = c.team === 'TOT' && Array.isArray(c.teams) && c.teams.length ? c.teams.join('/') : c.team;
-      rows.push({ year: c.year, team, s: { g: c.g, mpg: c.mpg, pts: c.pts, reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, fgp: pct(c.fgp), tpp: pct(c.tpp), ftp: pct(c.ftp) } });
+      const x = ex && ex.s && ex.s[c.year], n = x && x[0];
+      rows.push({ year: c.year, team, s: { g: c.g, mpg: c.mpg, pts: c.pts, reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, fgp: pct(c.fgp), tpp: pct(c.tpp), ftp: pct(c.ftp),
+        tov: n ? x[1] / n : null, pf: n ? x[2] / n : null, td: n ? x[3] : null } });
     });
     const seen = new Set(rows.map(r => r.year));
     (Array.isArray(p.careerStats) ? p.careerStats : []).forEach(c => {
@@ -91,6 +95,7 @@
   }
 
   function careerHtml(p) {
+    if (UI.state.game) needHighs(UI.state.game.startYear);
     const rows = careerRows(p);
     if (!rows.length) return UI.empty('NO NBA GAMES YET', esc(p.name) + ' has not played an NBA game.');
     // Career line weighted by games (percentages skip seasons with no attempts).
@@ -101,20 +106,20 @@
     };
     const G = rows.reduce((t, r) => t + (Number(r.s.g) || 0), 0);
     const tdSum = rows.some(r => r.s.td != null) ? rows.reduce((t, r) => t + (Number(r.s.td) || 0), 0) : null;
-    const total = { g: G, mpg: avg('mpg'), pts: avg('pts'), reb: avg('reb'), ast: avg('ast'), stl: avg('stl'), blk: avg('blk'), fgp: avg('fgp'), tpp: avg('tpp'), ftp: avg('ftp'), pm: avg('pm'), td: tdSum, ofg: avg('ofg') };
+    const total = { g: G, mpg: avg('mpg'), pts: avg('pts'), reb: avg('reb'), ast: avg('ast'), stl: avg('stl'), blk: avg('blk'), fgp: avg('fgp'), tpp: avg('tpp'), ftp: avg('ftp'), pm: avg('pm'), td: tdSum, ofg: avg('ofg'), tov: avg('tov'), pf: avg('pf') };
     const best = {};
     ['pts', 'reb', 'ast', 'stl', 'blk'].forEach(k => { best[k] = Math.max.apply(null, rows.map(r => Number(UI.fmt1(r.s[k])) || 0)); });
     const hi = (r, k) => (rows.length > 1 && best[k] > 0 && Number(UI.fmt1(r.s[k])) === best[k] ? ' class="pk-hi"' : '');
-    const cells = (st, r) => `<td>${esc(st.g == null ? '-' : st.g)}</td><td>${UI.fmt1(st.mpg)}</td><td${r ? hi(r, 'pts') : ''}><b>${UI.fmt1(st.pts)}</b></td><td${r ? hi(r, 'reb') : ''}>${UI.fmt1(st.reb)}</td><td${r ? hi(r, 'ast') : ''}>${UI.fmt1(st.ast)}</td><td${r ? hi(r, 'stl') : ''}>${UI.fmt1(st.stl)}</td><td${r ? hi(r, 'blk') : ''}>${UI.fmt1(st.blk)}</td><td>${UI.fmtPct(st.fgp)}</td><td>${UI.fmtPct(st.tpp)}</td><td>${UI.fmtPct(st.ftp)}</td><td>${st.pm == null ? '-' : (st.pm > 0 ? '+' : '') + UI.fmt1(st.pm)}</td><td>${st.td == null ? '-' : st.td}</td><td>${UI.fmtPct(st.ofg)}</td>`;
+    const cells = (st, r) => `<td>${esc(st.g == null ? '-' : st.g)}</td><td>${UI.fmt1(st.mpg)}</td><td${r ? hi(r, 'pts') : ''}><b>${UI.fmt1(st.pts)}</b></td><td${r ? hi(r, 'reb') : ''}>${UI.fmt1(st.reb)}</td><td${r ? hi(r, 'ast') : ''}>${UI.fmt1(st.ast)}</td><td${r ? hi(r, 'stl') : ''}>${UI.fmt1(st.stl)}</td><td${r ? hi(r, 'blk') : ''}>${UI.fmt1(st.blk)}</td><td>${UI.fmtPct(st.fgp)}</td><td>${UI.fmtPct(st.tpp)}</td><td>${UI.fmtPct(st.ftp)}</td><td>${st.tov == null ? '-' : UI.fmt1(st.tov)}</td><td>${st.pf == null ? '-' : UI.fmt1(st.pf)}</td><td>${st.pm == null ? '-' : (st.pm > 0 ? '+' : '') + UI.fmt1(st.pm)}</td><td>${st.td == null ? '-' : st.td}</td><td>${UI.fmtPct(st.ofg)}</td>`;
     const known = abbr => UI.teams().some(t => t.abbr === abbr);
     const teamCell = abbr => {
       const parts = String(abbr || '').split('/');
       return parts.length > 1 ? `<span class="pk-tot">${esc(parts.join(', '))}</span>` : `<span class="pk-tm">${known(abbr) ? UI.logo(abbr, 18) : ''}${esc(abbr || '')}</span>`;
     };
-    return `<div class="tscroll"><table class="stats pk-career"><thead><tr><th class="l">SEASON</th><th class="l">TEAM</th><th>G</th><th>MPG</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG%</th><th>3P%</th><th>FT%</th><th title="Plus-minus per game">+/-</th><th title="Triple-doubles">TD</th><th title="Field goal percentage of the shots he guarded">OPP FG%</th></tr></thead>
+    return `<div class="tscroll"><table class="stats pk-career"><thead><tr><th class="l">SEASON</th><th class="l">TEAM</th><th>G</th><th>MPG</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG%</th><th>3P%</th><th>FT%</th><th title="Turnovers per game">TOV</th><th title="Personal fouls per game">PF</th><th title="Plus-minus per game">+/-</th><th title="Triple-doubles">TD</th><th title="Field goal percentage of the shots he guarded">OPP FG%</th></tr></thead>
       <tbody>${rows.map(r => `<tr${r.live ? ' class="pk-live"' : ''}><td class="l">${esc(UI.seasonLabel(r.year))}${r.live ? ' <small>so far</small>' : ''}</td><td class="l">${teamCell(r.team)}</td>${cells(r.s, r)}</tr>`).join('')}</tbody>
       <tfoot><tr><td class="l">CAREER</td><td class="l">${rows.length} season${rows.length > 1 ? 's' : ''}</td>${cells(total)}</tr></tfoot></table></div>
-      <p class="pk-note">Regular season, per game. Gold marks a career high. OPP FG% is how often the shots he guarded went in.</p>
+      <p class="pk-note">Regular season, per game. Gold marks a career high. TD counts triple-doubles. OPP FG% is how often the shots he guarded went in (tracked in this save only).</p>
       ${highsHtml(p)}`;
   }
 

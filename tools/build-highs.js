@@ -4,6 +4,7 @@
 //   node tools/build-highs.js --write   writes data/highs-2027.js
 // window.CAREER_HIGHS[2027] = { id: { r: {pts: [value, games at that value, first date, opp]}, p: {...}, t: {...} } }
 //   r and p: every season before 2026-27. t: 2026-27 regular season games so far (a start-today league counts them).
+//   s: { year: [games, turnovers, fouls, triple-doubles] } for each real regular season before 2026-27.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -64,6 +65,8 @@ const KEYS = ['pts', 'reb', 'ast', 'stl', 'blk', 'tpm'];
         if (!post && !reg) continue;
         const box = y >= START ? (reg ? rec.t : null) : post ? rec.p : rec.r;
         if (!box) continue;
+        // each real regular season before the start: games, turnovers, fouls and triple-doubles (the career table's TOV, PF and TD)
+        const line = reg && y < START ? ((rec.s = rec.s || {})[y] = rec.s[y] || [0, 0, 0, 0]) : null;
         for (const cat of st.categories || []) for (const e of cat.events || []) {
           const ev = j.events && j.events[e.eventId], s = e.stats || [];
           if (!ev) continue;
@@ -73,10 +76,12 @@ const KEYS = ['pts', 'reb', 'ast', 'stl', 'blk', 'tpm'];
           take(box, 'pts', v('PTS'), date, opp); take(box, 'reb', v('REB'), date, opp); take(box, 'ast', v('AST'), date, opp);
           take(box, 'stl', v('STL'), date, opp); take(box, 'blk', v('BLK'), date, opp);
           take(box, 'tpm', +String(s[ix('3PT')] || '0-0').split('-')[0] || 0, date, opp);
+          if (line) { line[0]++; line[1] += v('TO'); line[2] += v('PF'); if ([v('PTS'), v('REB'), v('AST'), v('STL'), v('BLK')].filter(n => n >= 10).length >= 3) line[3]++; }
         }
       }
     }
     ['r', 'p', 't'].forEach(k => { if (!Object.keys(rec[k]).length) delete rec[k]; });
+    if (rec.s) Object.keys(rec.s).forEach(y => { if (!rec.s[y][0]) delete rec.s[y]; });
     if (Object.keys(rec).length) out[id] = rec;
     if (++done % 50 === 0) console.log('  ' + done + ' players');
   }

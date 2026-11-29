@@ -323,7 +323,7 @@
   }
 
   // ---------- PLAYERS ----------
-  const PCOLS = [['g', 'G'], ['gs', 'GS'], ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['oreb', 'OREB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'],
+  const PCOLS = [['g', 'G'], ['gs', 'GS'], ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['oreb', 'OREB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['pf', 'PF'],
     ['fgm', 'FGM'], ['fga', 'FGA'], ['fgp', 'FG%'], ['tpm', '3PM'], ['tpa', '3PA'], ['tpp', '3P%'], ['ftm', 'FTM'], ['fta', 'FTA'], ['ftp', 'FT%'], ['tsp', 'TS%'], ['dd', 'DD'], ['td', 'TD'], ['pm', '+/-'], ['ofg', 'OPP FG%'], ['eff', 'EFF']];
   const MODES = [['pg', 'PER GAME'], ['tot', 'TOTALS'], ['p36', 'PER 36']];
   const seg = (name, opts, on) => `<div class="sc-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-sc-${name}="${esc(v)}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}">${l}</button>`).join('')}</div>`;
@@ -701,7 +701,7 @@
     });
     return { map, n: pick.length, w, l, pf, pa };
   }
-  const MCOLS = [['g', 'G'], ['gs', 'GS'], ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['fgp', 'FG%'], ['tpp', '3P%'], ['ftp', 'FT%'], ['tsp', 'TS%'], ['dd', 'DD'], ['eff', 'EFF']];
+  const MCOLS = [['g', 'G'], ['gs', 'GS'], ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['pf', 'PF'], ['fgp', 'FG%'], ['tpp', '3P%'], ['ftp', 'FT%'], ['tsp', 'TS%'], ['dd', 'DD'], ['td', 'TD'], ['ofg', 'OPP FG%'], ['eff', 'EFF']];
   function myRows(ctx, user) {
     const g = game(), cur = curYear(), live = ctx.year === cur;
     const split = live ? V.my.split : 'season';
