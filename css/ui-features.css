@@ -1195,3 +1195,5 @@ a.pi-g:hover { border-color: var(--gold-dim); }
   .cup-br > .cup-col:nth-child(1) { order: 1; } .cup-br > .cup-col:nth-child(5) { order: 2; }
   .cup-br > .cup-col:nth-child(2) { order: 3; } .cup-br > .cup-col:nth-child(4) { order: 4; }
 }
+.gl-cup{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--gold,#f5b301);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:6px;flex:none}
+a.cup-tag{color:inherit;text-decoration:underline}

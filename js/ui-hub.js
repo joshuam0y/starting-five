@@ -773,17 +773,18 @@
   UI.gameList = function (games, focus) {
     return `<ul class="glist">${games.map(g => {
       const dayLbl = esc(UI.gameDay(g));
+      const cup = UI.cupTag(g) ? `<small class="gl-cup" title="${esc(UI.cupTag(g))}">CUP</small>` : '';
       if (!g.played) {
         const vs = focus ? (g.home === focus ? 'vs ' + g.away : '@ ' + g.home) : g.away + ' @ ' + g.home;
         const opp = focus ? (g.home === focus ? g.away : g.home) : null;
-        return `<li><span class="gl-day">${dayLbl}</span>${opp ? UI.logo(opp, 26) : ''}<span class="gl-vs">${esc(vs)}</span></li>`;
+        return `<li><span class="gl-day">${dayLbl}</span>${opp ? UI.logo(opp, 26) : ''}<span class="gl-vs">${esc(vs)}</span>${cup}</li>`;
       }
       const won = focus ? ((g.home === focus) === (g.hs > g.as)) : null;
       const label = focus
         ? `<span class="gl-wl ${won ? 'w' : 'l'}">${won ? 'W' : 'L'}</span>${UI.logo(g.home === focus ? g.away : g.home, 26)}<span class="gl-vs">${esc(g.home === focus ? 'vs ' + g.away : '@ ' + g.home)}</span>`
         : `${UI.logo(g.away, 26)}<span class="gl-vs">${esc(g.away)} ${g.as} <span class="muted">@</span> ${esc(g.home)} ${g.hs}</span>`;
       const score = focus ? `${g.home === focus ? g.hs : g.as}-${g.home === focus ? g.as : g.hs}` : '';
-      return `<li><span class="gl-day">${dayLbl}</span>${label}<span class="gl-res">${score}</span><a class="gl-box" href="#/game/${encodeURIComponent(g.id)}">BOX</a></li>`;
+      return `<li><span class="gl-day">${dayLbl}</span>${label}${cup}<span class="gl-res">${score}</span><a class="gl-box" href="#/game/${encodeURIComponent(g.id)}">BOX</a></li>`;
     }).join('')}</ul>`;
   };
 

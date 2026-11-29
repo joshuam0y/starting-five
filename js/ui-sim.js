@@ -267,8 +267,8 @@
           if (UI.pendingEvents()) break;
           if (until && until()) break;
           // the user's team just made the Cup knockouts: stop and show the Cup screen
-          if (!until && cupStage === 'group' && g.season.cup && g.season.cup.stage !== 'group' && g.season.cup.qualified && UI.pages.cup &&
-            ['E', 'W'].some(c => g.season.cup.qualified[c].some(x => x.abbr === g.userTeam))) { so.cupNav = true; break; }
+          if (!until && cupStage === 'group' && g.season.cup && g.season.cup.stage !== 'group' && g.season.cup.qualified && UI.pages.cup) {
+            so.cupNav = ['E', 'W'].some(c => g.season.cup.qualified[c].some(x => x.abbr === g.userTeam)) ? 'in' : 'out'; break; }
           if (UI.OFFSEASON().includes(g.phase)) break;
           if (how === 'endRegular' && g.season.phase !== 'regular') break;
           result = L.advance(g, { days: 1 });
@@ -316,7 +316,7 @@
     if (!go && !offseason && seasonPhaseBefore === 'regular' && g.season && g.season.phase === 'playoffs') go = '#/playoffs';
     // the regular season just ended: the awards show (js/ui-awards.js), once a season, before the playoffs
     if (!offseason && UI.awardShowDue && UI.awardShowDue()) go = '#/awardshow';
-    if (!go && so.cupNav) { go = '#/cup'; UI.toast('You made the NBA Cup knockouts.'); }
+    if (!go && so.cupNav) { go = '#/cup/knockouts'; UI.toast(so.cupNav === 'in' ? 'You made the NBA Cup knockouts.' : 'The NBA Cup knockouts are set.'); }
     if (go && location.hash !== go) location.hash = go;
     else if (seasonJustEnded && how === 'endPlayoffs' && location.hash !== '#/playoffs') location.hash = '#/playoffs';
     else UI.route();

@@ -15,9 +15,30 @@
   var wd = function (s) { return new Date(pd(s)).getUTCDay(); };
   function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-  function dates(year) {   // year = the season's end year (2027 = 2026-27)
+  // The real Cups (NBA.com, Wikipedia, CBS, ESPN): the draw and the dates. Keyed by the season's end year (2027 = 2026-27).
+  var REAL = {
+    2024: { from: '2023-11-03', to: '2023-11-28', qf1: '2023-12-04', qf2: '2023-12-05', sf: '2023-12-07', fin: '2023-12-09', venue: 'LAS VEGAS',
+      g: { EA: 'IND CLE PHI ATL DET', EB: 'MIL NYK MIA CHA WAS', EC: 'BOS ORL BKN TOR CHI', WA: 'LAL PHX UTA POR MEM', WB: 'NOH HOU DAL DEN LAC', WC: 'SAC GSW MIN OKC SAS' } },
+    2025: { from: '2024-11-12', to: '2024-12-03', qf1: '2024-12-10', qf2: '2024-12-11', sf: '2024-12-14', fin: '2024-12-17', venue: 'LAS VEGAS',
+      g: { EA: 'NYK ORL PHI BKN CHA', EB: 'MIL DET MIA TOR IND', EC: 'ATL BOS CLE CHI WAS', WA: 'HOU LAC MIN POR SAC', WB: 'OKC PHX LAL SAS UTA', WC: 'DEN DAL NOH GSW MEM' } },
+    2026: { from: '2025-10-31', to: '2025-11-28', qf1: '2025-12-09', qf2: '2025-12-10', sf: '2025-12-13', fin: '2025-12-16', venue: 'LAS VEGAS',
+      g: { EA: 'TOR ATL CLE IND WAS', EB: 'ORL BOS DET PHI BKN', EC: 'NYK MIA MIL CHA CHI', WA: 'OKC PHX MIN UTA SAC', WB: 'LAL MEM LAC DAL NOH', WC: 'HOU DEN GSW POR SAS' } },
+    2027: { from: '2026-10-30', to: '2026-11-27', qf1: '2026-12-04', qf2: '2026-12-05', sf: '2026-12-08', sf2: '2026-12-09', fin: '2026-12-11', venue: 'INDIANAPOLIS', sfHome: true,
+      qf: { E1: '2026-12-05', E2: '2026-12-04', W1: '2026-12-04', W2: '2026-12-05' },
+      g: { EA: 'DET TOR ORL MIL BKN', EB: 'NYK CLE PHI MIA IND', EC: 'BOS ATL CHA CHI WAS', WA: 'DEN HOU PHX DAL UTA', WB: 'OKC MIN LAC NOH MEM', WC: 'SAS LAL POR GSW SAC' } }
+  };
+  function dates(year) {
+    var R = REAL[year]; if (R) return { from: R.from, to: R.to, qf1: R.qf1, qf2: R.qf2, qf: R.qf || {}, sf: R.sf, sf2: R.sf2 || R.sf, fin: R.fin, venue: R.venue, sfVenue: R.sfHome ? 'HIGHER SEED HOSTS' : R.venue };
     var y = year - 1;
-    return { from: y + '-11-01', to: y + '-12-03', qf1: y + '-12-09', qf2: y + '-12-10', sf: y + '-12-13', fin: y + '-12-16' };
+    return { from: y + '-11-01', to: y + '-12-03', qf1: y + '-12-09', qf2: y + '-12-10', qf: {}, sf: y + '-12-13', sf2: y + '-12-13', fin: y + '-12-16', venue: 'LAS VEGAS', sfVenue: 'LAS VEGAS' };
+  }
+  // the real draw for that season, when every team in it is in the league in the right conference
+  function realDraw(s) {
+    var R = REAL[s.year]; if (!R) return null;
+    var conf = {}; s.teams.forEach(function (t) { conf[t.abbr] = t.conf === 'West' ? 'W' : 'E'; });
+    var out = {}, ok = true;
+    Object.keys(R.g).forEach(function (k) { out[k] = R.g[k].split(' '); out[k].forEach(function (a) { if (conf[a] !== k[0]) ok = false; }); });
+    return ok ? out : null;
   }
   function cupNights(year) {
     var D = dates(year), out = [];
@@ -71,6 +92,12 @@
     Object.keys(parent).forEach(function (a) { var k = find(a); (by[k] = by[k] || []).push(a); });
     var list = Object.keys(by).map(function (k) { return by[k].sort(); });
     if (list.length !== 6 || list.some(function (g) { return g.length !== 5; })) return null;
+    var known = realDraw(s);   // the real letters: the group that holds the same teams as the real draw
+    if (known) {
+      var named = {};
+      list.forEach(function (g) { Object.keys(known).forEach(function (k) { if (known[k].slice().sort().join() === g.join()) named[k] = known[k]; }); });
+      if (Object.keys(named).length === 6) return named;
+    }
     var conf = {}; s.teams.forEach(function (t) { conf[t.abbr] = t.conf; });
     var out = {}, n = { East: 0, West: 0 };
     list.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (g) { var c = conf[g[0]] === 'West' ? 'West' : 'East'; out[c[0] + 'ABC'[n[c]++]] = g; });
@@ -102,7 +129,7 @@
     var on = CBA && CBA.rules ? CBA.rules(s.year).nbaCup : s.year >= 2024;
     if (!on) return null;
     var rows = opts.real || [];
-    var groups = (rows.length && realGroups(s, rows)) || draw(state, s);
+    var groups = (rows.length && realGroups(s, rows)) || realDraw(s) || draw(state, s);
     if (!groups) return null;
     var D = dates(s.year), nights = cupNights(s.year), realKey = {};
     rows.forEach(function (r) { realKey[r[0] + ':' + r[1] + ':' + r[2]] = r; });
@@ -155,7 +182,10 @@
       h.h2h[g.away] = (h.h2h[g.away] || 0) + (hw ? 1 : -1); a.h2h[g.home] = (a.h2h[g.home] || 0) + (hw ? -1 : 1);
     });
     var list = t.map(function (a) { var r = row[a]; r.pd = r.pf - r.pa; r.group = gid; return r; });
-    list.sort(function (x, y) { return y.w - x.w || (y.h2h[x.abbr] || 0) - (x.h2h[y.abbr] || 0) || y.pd - x.pd || y.pf - x.pf || (x.abbr < y.abbr ? -1 : 1); });
+    // NBA tiebreakers: record, then head-to-head among all the tied teams, then point differential, then points scored
+    var tiedH2H = function (r) { var n = 0; list.forEach(function (o) { if (o !== r && o.w === r.w) n += r.h2h[o.abbr] || 0; }); return n; };
+    list.forEach(function (r) { r.tie = tiedH2H(r); });
+    list.sort(function (x, y) { return y.w - x.w || y.tie - x.tie || y.pd - x.pd || y.pf - x.pf || (x.abbr < y.abbr ? -1 : 1); });
     list.forEach(function (r, i) { r.rank = i + 1; });
     return list;
   }
@@ -242,8 +272,8 @@
       if (c.stage === 'group') {
         if (!groupDone(s)) return;
         var q = qualifiers(s); c.qualified = q;
-        c.ko = [[koGame(s, 'qf', 'E1', q.E[0].abbr, q.E[3].abbr, D.qf1), koGame(s, 'qf', 'E2', q.E[1].abbr, q.E[2].abbr, D.qf1),
-          koGame(s, 'qf', 'W1', q.W[0].abbr, q.W[3].abbr, D.qf2), koGame(s, 'qf', 'W2', q.W[1].abbr, q.W[2].abbr, D.qf2)]];
+        c.ko = [[koGame(s, 'qf', 'E1', q.E[0].abbr, q.E[3].abbr, D.qf.E1 || D.qf1), koGame(s, 'qf', 'E2', q.E[1].abbr, q.E[2].abbr, D.qf.E2 || D.qf1),
+          koGame(s, 'qf', 'W1', q.W[0].abbr, q.W[3].abbr, D.qf.W1 || D.qf2), koGame(s, 'qf', 'W2', q.W[1].abbr, q.W[2].abbr, D.qf.W2 || D.qf2)]];
         c.stage = 'qf'; continue;
       }
       var round = c.ko[c.ko.length - 1], res = round.map(function (m) { return koResult(s, m); });
@@ -252,7 +282,7 @@
       var order = function (a, b) { return seedOf(a) <= seedOf(b) ? [a, b] : [b, a]; };
       if (c.stage === 'qf') {
         var e = order(res[0].winner, res[1].winner), w = order(res[2].winner, res[3].winner);
-        c.ko.push([koGame(s, 'sf', 'E', e[0], e[1], D.sf), koGame(s, 'sf', 'W', w[0], w[1], D.sf)]);
+        c.ko.push([koGame(s, 'sf', 'E', e[0], e[1], D.sf), koGame(s, 'sf', 'W', w[0], w[1], D.sf2)]);
         c.stage = 'sf'; continue;
       }
       if (c.stage === 'sf') {

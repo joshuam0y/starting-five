@@ -487,7 +487,7 @@
       list.push({
         id: String(g.id), day: i, date: d.date || null, playoff: !!d.playoff,
         home: g.home, away: g.away, played: !!g.played,
-        hs: g.hs, as: g.as, series: g.series || null, gameNum: g.gameNum || null, real: !!g.real,
+        hs: g.hs, as: g.as, series: g.series || null, gameNum: g.gameNum || null, real: !!g.real, cup: g.cup || null, cupKO: g.cupKO || null,
         get result() { return (s.boxScores && s.boxScores[g.id]) || null; }
       });
     }));
@@ -495,6 +495,9 @@
     return list;
   };
   UI.game = id => UI.games().find(g => g.id === String(id)) || null;
+  // "NBA CUP" on a group game, "NBA CUP QUARTERFINAL" and so on in the knockouts, '' otherwise (js/cup.js tags them)
+  UI.CUP_GROUPS = { EA: 'EAST GROUP A', EB: 'EAST GROUP B', EC: 'EAST GROUP C', WA: 'WEST GROUP A', WB: 'WEST GROUP B', WC: 'WEST GROUP C' };
+  UI.cupTag = g => !g ? '' : g.cupKO ? 'NBA CUP ' + ({ qf: 'QUARTERFINAL', sf: 'SEMIFINAL', final: 'CHAMPIONSHIP' }[g.cupKO] || '') : g.cup ? 'NBA CUP | ' + (UI.CUP_GROUPS[g.cup] || 'GROUP PLAY') : '';
   UI.currentDay = () => { const s = UI.state.season; return s ? s.day || 0 : 0; };
   UI.regularDays = () => { const s = UI.state.season; return s && s.days ? s.days.filter(d => !d.playoff).length : 0; };
   UI.lastDay = () => { const n = UI.regularDays(); return n ? n - 1 : null; };

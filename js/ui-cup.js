@@ -5,7 +5,7 @@
   const UI = window.UI;
   const P = UI.pages = UI.pages || {};
   const esc = UI.esc;
-  const GN = { EA: 'EAST A', EB: 'EAST B', EC: 'EAST C', WA: 'WEST A', WB: 'WEST B', WC: 'WEST C' };
+  const GN = UI.CUP_GROUPS;
   const RN = { qf: 'QUARTERFINALS', sf: 'SEMIFINALS', final: 'CHAMPIONSHIP', done: 'CHAMPIONS', group: 'GROUP PLAY' };
   const short = d => UI.dateLabel(d).replace(/, \d{4}$/, '');
   const sign = n => (n > 0 ? '+' : '') + n;
@@ -34,15 +34,15 @@
     return `<div class="cup-m"><small>${esc(label)}</small>${line(m.away)}${line(m.home)}</div>`;
   }
   function bracket(s, u) {
-    const c = s.cup, ko = c.ko || [], qf = ko[0] || [], sf = ko[1] || [], fin = ko[2] || [];
+    const D = window.CUP.dates(s.year), V = D.venue || 'LAS VEGAS', SV = D.sfVenue || V, c = s.cup, ko = c.ko || [], qf = ko[0] || [], sf = ko[1] || [], fin = ko[2] || [];
     const q = c.qualified || (window.CUP.groupDone(s) ? null : projected(s));
     const pre = (conf, a, b) => q ? { away: q[conf][b].abbr, home: q[conf][a].abbr, proj: true } : null;
     const qbox = (i, conf, a, b, lbl) => qf[i] ? matchBox(s, qf[i], u, lbl) : projBox(pre(conf, a, b), lbl, u);
     return `<section class="cup-br" aria-label="NBA Cup knockout bracket">
       <div class="cup-col"><h4>EAST QUARTERFINALS</h4>${qbox(0, 'E', 0, 3, '1 VS 4')}${qbox(1, 'E', 1, 2, '2 VS 3')}</div>
-      <div class="cup-col"><h4>EAST SEMIFINAL</h4>${matchBox(s, sf[0], u, 'LAS VEGAS')}</div>
-      <div class="cup-col cup-fin"><h4>CHAMPIONSHIP</h4>${matchBox(s, fin[0], u, 'LAS VEGAS')}${c.champion ? `<div class="cup-champ">${UI.logo(c.champion, 44)}<b>${esc(UI.teamName(c.champion).toUpperCase())}</b><small>NBA CUP CHAMPIONS</small></div>` : ''}</div>
-      <div class="cup-col"><h4>WEST SEMIFINAL</h4>${matchBox(s, sf[1], u, 'LAS VEGAS')}</div>
+      <div class="cup-col"><h4>EAST SEMIFINAL</h4>${matchBox(s, sf[0], u, SV)}</div>
+      <div class="cup-col cup-fin"><h4>CHAMPIONSHIP</h4>${matchBox(s, fin[0], u, V)}${c.champion ? `<div class="cup-champ">${UI.logo(c.champion, 44)}<b>${esc(UI.teamName(c.champion).toUpperCase())}</b><small>NBA CUP CHAMPIONS</small></div>` : ''}</div>
+      <div class="cup-col"><h4>WEST SEMIFINAL</h4>${matchBox(s, sf[1], u, SV)}</div>
       <div class="cup-col"><h4>WEST QUARTERFINALS</h4>${qbox(2, 'W', 0, 3, '1 VS 4')}${qbox(3, 'W', 1, 2, '2 VS 3')}</div>
     </section>`;
   }
@@ -64,7 +64,12 @@
     return lost ? 'Out: lost to ' + lost.winner + ' ' + Math.max(lost.hs, lost.as) + '-' + Math.min(lost.hs, lost.as) : 'Still alive: #' + me.seed + ' seed in the ' + (q.E.includes(me) ? 'East' : 'West');
   }
 
-  P.cup = function (app) {
+  // the six group tables, also shown on the standings page (#/standings/cup)
+  UI.cupGroupsHtml = function (s, u) {
+    const c = s && s.cup; if (!c || !window.CUP) return '';
+    return `<div class="cup-gs">${['EA', 'EB', 'EC', 'WA', 'WB', 'WC'].map(k => groupCard(s, k, u, c.qualified || null)).join('')}</div>`;
+  };
+  P.cup = function (app, arg) {
     if (!UI.canPlay() || !UI.state.game) { app.innerHTML = UI.empty('NO LEAGUE LOADED', 'Start an Association to play the NBA Cup.', '<div class="row-btns"><a class="btn btn-gold" href="#/new">PLAY THE ASSOCIATION</a></div>'); return; }
     const s = UI.state.season, u = UI.userTeam(), c = s && s.cup;
     if (!c) { app.innerHTML = UI.empty('NO NBA CUP THIS SEASON', 'The NBA Cup starts in 2023-24. It runs every November and December from then on.', '<div class="row-btns"><a class="btn" href="#/season">BACK</a></div>'); return; }
@@ -84,14 +89,14 @@
     const mvp = c.mvp && UI.player(c.mvp);
     const champ = c.champion ? `<a class="po-cb" href="#/team/${esc(c.champion)}" style="--tc:${esc(UI.teamColor(c.champion))}">${UI.logo(c.champion, 40)}<span><small>${esc(UI.seasonLabel ? UI.seasonLabel(s.year) : s.year)} NBA CUP CHAMPIONS</small><b>${esc(UI.teamName(c.champion).toUpperCase())}</b></span>${mvp ? `<span class="po-cb-mvp"><small>CUP MVP</small><b>${esc(mvp.name)}</b></span>` : ''}</a>` : '';
     const st = statusLine(s, u);
+    const view = arg === 'groups' || arg === 'knockouts' ? arg : c.stage === 'group' ? 'groups' : 'knockouts';
     app.innerHTML = `<div class="po-page cup-page">
       <section class="po-hero"${u ? ` style="--tc:${esc(UI.teamColor(u))}"` : ''}><div class="po-hk">${esc((s.year - 1) + '-' + String(s.year).slice(2))} NBA CUP</div><h1 class="po-rd">${RN[c.stage]}</h1>
       ${st ? `<div class="po-you">${u ? UI.logo(u, 30) : ''}<span>${esc(st)}</span></div>` : ''}</section>
       ${ctl}${champ}
-      <p class="cup-note muted">Like the real NBA: group games, quarterfinals and semifinals count in the standings, the championship does not, and every team still plays 82. The six group winners and the best runner-up in each conference reach the knockouts.</p>
-      ${bracket(s, u)}
-      <h2 class="cup-h">GROUPS</h2>
-      <div class="cup-gs">${['EA', 'EB', 'EC', 'WA', 'WB', 'WC'].map(k => groupCard(s, k, u, c.qualified || null)).join('')}</div>
+      <nav class="tabs cup-tabs" aria-label="NBA Cup views"><a href="#/cup/groups" class="${view === 'groups' ? 'on' : ''}"${view === 'groups' ? ' aria-current="page"' : ''}>GROUPS</a><a href="#/cup/knockouts" class="${view === 'knockouts' ? 'on' : ''}"${view === 'knockouts' ? ' aria-current="page"' : ''}>KNOCKOUTS</a></nav>
+      ${view === 'knockouts' ? bracket(s, u) + '<p class="cup-note muted">Quarterfinals and semifinals count in the standings. The championship does not, and every team still plays 82.</p>'
+        : UI.cupGroupsHtml(s, u) + '<p class="cup-note muted">Group winners and the best runner-up in each conference reach the knockouts. Ties: head-to-head, then point differential, then points.</p>'}
     </div>`;
     const on = (id, fn) => { const b = UI.$('#' + id, app); if (b) b.addEventListener('click', fn); };
     on('cupNight', () => { const target = s.days[nextDay].date; UI.sim({ until: () => { const d = s.days[s.day]; return !d || d.date > target || UI.inOffseason(); } }); });

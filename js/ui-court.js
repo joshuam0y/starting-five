@@ -1546,7 +1546,7 @@
         `<div class="row-btns">${g ? `<a class="btn" href="#/game/${esc(g.id)}">BOX SCORE</a>` : ''}<a class="btn" href="#/season">SEASON</a></div>`);
       return;
     }
-    const dayLbl = (g.date && UI.dateLabel ? UI.dateLabel(g.date).toUpperCase() : '') + (g.playoff ? ' | PLAYOFFS GAME ' + (g.gameNum || '') : '');
+    const dayLbl = (g.date && UI.dateLabel ? UI.dateLabel(g.date).toUpperCase() : '') + (g.playoff ? ' | PLAYOFFS GAME ' + (g.gameNum || '') : '') + (UI.cupTag(g) ? ' | ' + UI.cupTag(g) : '');
     app.innerHTML = UI.header('COURT VIEW', esc(UI.teamName(g.away)) + ' at ' + esc(UI.teamName(g.home)) + (dayLbl ? ' | ' + esc(dayLbl) : '')) +
       `<div class="ct-host" id="ctHost"></div>
       <div class="row-btns center"><a class="btn" href="#/game/${esc(g.id)}">BOX SCORE</a><a class="btn" href="#/season">BACK TO SEASON</a></div>`;

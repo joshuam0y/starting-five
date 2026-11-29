@@ -274,7 +274,7 @@
     return `<div class="tscroll"><table class="stats"><thead><tr><th class="l">GAME</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG</th><th>3P</th><th>FT</th><th>+/-</th><th></th></tr></thead><tbody>${log.map(({ game: g, side, row: r }) => {
       const opp = side === 'home' ? g.away : g.home;
       const won = side === 'home' ? g.hs > g.as : g.as > g.hs;
-      return `<tr><td class="l">${esc(UI.gameDay(g))} ${side === 'home' ? 'vs' : '@'} ${esc(opp)} <span class="${won ? 'win' : 'loss'}">${won ? 'W' : 'L'}</span>${g.playoff ? ' <small>PO</small>' : ''}</td><td>${Math.round(r.min || 0)}</td><td><b>${r.pts || 0}</b></td><td>${r.reb != null ? r.reb : (r.oreb || 0) + (r.dreb || 0)}</td><td>${r.ast || 0}</td><td>${r.stl || 0}</td><td>${r.blk || 0}</td><td>${r.fgm || 0}-${r.fga || 0}</td><td>${r.tpm || 0}-${r.tpa || 0}</td><td>${r.ftm || 0}-${r.fta || 0}</td><td>${r.pm > 0 ? '+' : ''}${r.pm || 0}</td><td><a href="#/game/${encodeURIComponent(g.id)}">BOX</a></td></tr>`;
+      return `<tr><td class="l">${esc(UI.gameDay(g))} ${side === 'home' ? 'vs' : '@'} ${esc(opp)} <span class="${won ? 'win' : 'loss'}">${won ? 'W' : 'L'}</span>${g.playoff ? ' <small>PO</small>' : ''}${UI.cupTag(g) ? ' <small>CUP</small>' : ''}</td><td>${Math.round(r.min || 0)}</td><td><b>${r.pts || 0}</b></td><td>${r.reb != null ? r.reb : (r.oreb || 0) + (r.dreb || 0)}</td><td>${r.ast || 0}</td><td>${r.stl || 0}</td><td>${r.blk || 0}</td><td>${r.fgm || 0}-${r.fga || 0}</td><td>${r.tpm || 0}-${r.tpa || 0}</td><td>${r.ftm || 0}-${r.fta || 0}</td><td>${r.pm > 0 ? '+' : ''}${r.pm || 0}</td><td><a href="#/game/${encodeURIComponent(g.id)}">BOX</a></td></tr>`;
     }).join('')}</tbody></table></div>`;
   }
 

@@ -23,7 +23,7 @@
   const REAL = {
     tradeDeadline: { 2013: '02-21', 2014: '02-20', 2015: '02-19', 2016: '02-18', 2017: '02-23', 2018: '02-08', 2019: '02-07', 2020: '02-06', 2021: '03-25', 2022: '02-10', 2023: '02-09', 2024: '02-08', 2025: '02-06', 2026: '02-05' },
     allStar: { 2013: '02-17', 2014: '02-16', 2015: '02-15', 2016: '02-14', 2017: '02-19', 2018: '02-18', 2019: '02-17', 2020: '02-16', 2021: '03-07', 2022: '02-20', 2023: '02-19', 2024: '02-18', 2025: '02-16', 2026: '02-15' },
-    cupFinal: { 2024: '2023-12-09', 2025: '2024-12-17', 2026: '2025-12-16' },
+    cupFinal: { 2024: '2023-12-09', 2025: '2024-12-17', 2026: '2025-12-16', 2027: '2026-12-11' },
     draft: { 2013: '06-27', 2014: '06-26', 2015: '06-25', 2016: '06-23', 2017: '06-22', 2018: '06-21', 2019: '06-20', 2020: '11-18', 2021: '07-29', 2022: '06-23', 2023: '06-22', 2024: '06-26', 2025: '06-25' },
     freeAgency: { 2020: '11-20', 2021: '08-02' },
     camp: { 2020: '12-01', 2021: '09-28' }
@@ -700,7 +700,7 @@
     if (next) {
       const home = next.home === user;
       const opp = home ? next.away : next.home;
-      match = `<a class="play-next" href="#/team/${esc(opp)}">${UI.logo(opp, 56)}<span><small>${next.playoff ? 'PLAYOFFS GAME ' + esc(next.gameNum || '') : 'NEXT GAME'} | ${esc(UI.gameDay(next).toUpperCase())}</small><b>${home ? 'VS' : '@'} ${esc(UI.teamName(opp).toUpperCase())}</b><small>${esc(UI.record(opp))}</small></span></a>`;
+      match = `<a class="play-next" href="#/team/${esc(opp)}">${UI.logo(opp, 56)}<span><small>${next.playoff ? 'PLAYOFFS GAME ' + esc(next.gameNum || '') : esc(UI.cupTag(next) || 'NEXT GAME')} | ${esc(UI.gameDay(next).toUpperCase())}</small><b>${home ? 'VS' : '@'} ${esc(UI.teamName(opp).toUpperCase())}</b><small>${esc(UI.record(opp))}</small></span></a>`;
     } else if (ser && !ser.winner) {
       const opp = ser.a === user ? ser.b : ser.a;
       match = `<a class="play-next" href="#/playoffs">${UI.logo(opp, 56)}<span><small>${esc(ser.round)} | NEXT GAME</small><b>VS ${esc(UI.teamName(opp).toUpperCase())}</b><small>${esc(seriesText(ser))}</small></span></a>`;
@@ -875,7 +875,7 @@
         <div class="sb-mid">${score}</div>
         <a class="sb-team" href="#/team/${esc(g.home)}">${UI.logo(g.home, 72)}<span class="sb-name">${esc(UI.teamName(g.home))}</span><small>${esc(UI.record(g.home))}</small></a>
       </section>`;
-    const dayLbl = esc(g.date ? UI.dateLabel(g.date).toUpperCase() : 'DAY ' + (g.day + 1)) + (g.playoff ? ' | PLAYOFFS GAME ' + esc(g.gameNum || '') : '');
+    const dayLbl = esc(g.date ? UI.dateLabel(g.date).toUpperCase() : 'DAY ' + (g.day + 1)) + (g.playoff ? ' | PLAYOFFS GAME ' + esc(g.gameNum || '') : '') + (UI.cupTag(g) ? '</div><div class="sb-k"><a class="cup-tag" href="#/cup">' + esc(UI.cupTag(g)) + '</a>' : '');   // the Cup line sits under the date
     const r = g.result;
     if (!g.played || !r) {
       app.innerHTML = head(`<div class="sb-k">${dayLbl}</div>${g.played ? `<div class="sb-score"><span class="${g.as > g.hs ? 'win' : ''}">${g.as}</span><i>-</i><span class="${g.hs > g.as ? 'win' : ''}">${g.hs}</span></div><div class="sb-k">${g.real ? 'REAL RESULT, PLAYED BEFORE THIS LEAGUE STARTED' : 'BOX SCORE NOT KEPT'}</div>` : '<div class="sb-at">@</div><div class="sb-k">NOT PLAYED YET</div>'}`) +
@@ -922,7 +922,7 @@
   };
 
   // ---------- Standings ----------
-  P.standings = function (app) {
+  P.standings = function (app, arg) {
     const user = UI.userTeam();
     const confList = [];
     UI.teams().forEach(t => { if (t.conf && !confList.includes(t.conf)) confList.push(t.conf); });
@@ -937,7 +937,10 @@
           <td class="hide-sm">${r.hw}-${r.hl}</td><td class="hide-sm">${r.aw}-${r.al}</td><td class="hide-sm">${r.l10}</td><td>${esc(r.streakText)}</td></tr>`).join('')}</tbody></table></div></section>`;
     }).join('');
     const sub = UI.state.game ? esc(UI.seasonLabel(UI.year())) + '. The top 8 in each conference make the playoffs.' : 'No league loaded, so every team is 0-0.';
-    app.innerHTML = UI.header('STANDINGS', sub) + `<div class="two-col tight">${tables}</div>`;
+    const ss = UI.state.game && UI.state.season, cup = ss && ss.cup && UI.cupGroupsHtml;
+    const tabs = cup ? `<nav class="tabs cup-tabs" aria-label="Standings views"><a href="#/standings" class="${arg === 'cup' ? '' : 'on'}">LEAGUE</a><a href="#/standings/cup" class="${arg === 'cup' ? 'on' : ''}">NBA CUP GROUPS</a></nav>` : '';
+    if (cup && arg === 'cup') { app.innerHTML = UI.header('NBA CUP STANDINGS', 'Group winners and the best runner-up in each conference reach the knockouts.') + tabs + UI.cupGroupsHtml(ss, user) + '<div class="row-btns center"><a class="btn btn-gold" href="#/cup">OPEN THE NBA CUP</a></div>'; return; }
+    app.innerHTML = UI.header('STANDINGS', sub) + tabs + `<div class="two-col tight">${tables}</div>`;
   };
 
   // ---------- Stats: league leaders and the full player table ----------

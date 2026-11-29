@@ -615,7 +615,7 @@
     const season = X.season();
     const g = found.game;
     const ahead = found.dayIndex - (season.day || 0);
-    const label = found.day.playoff ? 'PLAYOFFS | GAME ' + (g.gameNum || '') : 'REGULAR SEASON';
+    const label = found.day.playoff ? 'PLAYOFFS | GAME ' + (g.gameNum || '') : UI.cupTag(g) || 'REGULAR SEASON';
     app.innerHTML = `
       <section class="lv-board lv-pre">
         <div class="lv-team">${UI.logo(g.away, 84)}<b>${esc(X.teamName(g.away))}</b><small>${esc(recordOf(season, g.away))} | AWAY</small></div>
@@ -786,7 +786,7 @@
   function drawLive(app) {
     const g = live.game;
     const season = X.season();
-    const label = live.day.playoff ? 'PLAYOFFS | GAME ' + (g.gameNum || '') : (live.day.date || '');
+    const label = live.day.playoff ? 'PLAYOFFS | GAME ' + (g.gameNum || '') : UI.cupTag(g) ? UI.cupTag(g) + ' | ' + (live.day.date || '') : (live.day.date || '');
     app.innerHTML = `
       <section class="lv-board" id="lvBoard">
         <div class="lv-team">${UI.logo(g.away, 76)}<b>${esc(X.teamName(g.away))}</b><em class="lv-ab">${esc(g.away)}</em><small>${esc(recordOf(season, g.away))}</small></div>
