@@ -1287,8 +1287,17 @@ a.cup-tag{color:inherit;text-decoration:underline}
   .sc-name { max-width: 46vw; }
   .sc-name .sc-wp { align-items: flex-start; }
   .sc-name .sc-wp > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 2px; min-width: 0; white-space: normal; }
-  .sc-name .sc-wp > span > a { flex: 1 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-name .sc-wp > span > a { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
   .sc-name small { font-size: 10px; }
   .sc-name .badge { font-size: 9px; padding: 0 3px; line-height: 1.5; margin: 0; }
 }
 .ft-dad { display: block; color: var(--gold); font-size: 11px; letter-spacing: .04em; }
+/* rotation page: play on without leaving it (sticky above the phone's bottom bar) */
+.frr-sim { position: sticky; bottom: calc(var(--mb-h, 0px) + 8px); z-index: 5; display: flex; gap: 8px; margin: 14px 0 6px; padding: 8px; background: var(--n18150e); border: 1px solid var(--gold-dim); }
+.frr-sim .btn { flex: 1 1 0; }
+/* team page rivalries */
+.rv-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.rv-list a { display: grid; grid-template-columns: 34px minmax(0, 1fr) 90px 52px; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line2); background: var(--bg2); color: inherit; text-decoration: none; }
+.rv-list small { display: block; font-size: 10px; letter-spacing: .14em; color: var(--gold); }
+.rv-heat { height: 8px; background: var(--bg); } .rv-heat i { display: block; height: 100%; background: linear-gradient(90deg, #f9a01b, #c0453f); }
+.rv-h2h { font-family: var(--display); font-size: 18px; text-align: right; }

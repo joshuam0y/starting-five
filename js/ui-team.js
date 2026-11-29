@@ -145,7 +145,7 @@
       <ul>${part('winning', 'WINNING LATELY')}${part('continuity', 'ROSTER CONTINUITY')}${part('mood', 'LOCKER ROOM MOOD')}</ul>
       <p class="muted">${edge >= 0 ? '+' : ''}${Math.round(edge * 2) / 2} for every player. Wins and a steady roster build it.</p></section>`;
   }
-  let STYOPEN = false, COVOPEN = false;   // the rotation page's folded panels stay as you left them
+  let STYOPEN = true, COVOPEN = false;   // the rotation page's folded panels stay as you left them
   const TOTAL_MIN = 240;
   const sumMin = rot => rot.active.reduce((a, id) => a + (Number(rot.minutes[id]) || 0), 0);
 
@@ -431,7 +431,7 @@
             <button type="button" role="radio" aria-checked="${rot.auto}" class="${rot.auto ? 'on' : ''}" data-mode="auto"><b>AUTO</b><small>Best lineup every game</small></button>
             <button type="button" role="radio" aria-checked="${!rot.auto}" class="${!rot.auto ? 'on' : ''}" data-mode="manual"><b>MANUAL</b><small>You set it</small></button>
           </div>
-          <details class="frr-styd" id="frStyD"${STYOPEN ? ' open' : ''}><summary>COACH STYLE: <b>${esc((autoStyles()[team.autoStyle || 'best'] || autoStyles().best || { label: 'BEST FIT' }).label)}</b></summary>
+          <details class="frr-styd" id="frStyD"${STYOPEN !== false ? ' open' : ''}><summary>AUTO ROTATION STYLES: <b>${esc((autoStyles()[team.autoStyle || 'best'] || autoStyles().best || { label: 'BEST FIT' }).label)}</b></summary>
           <div class="frr-styles" role="radiogroup" aria-label="Auto rotation style">${Object.keys(autoStyles()).map(k => {
             const st = autoStyles()[k], on = rot.auto && (team.autoStyle || 'best') === k;
             return `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-style="${k}"><b>${esc(st.label)}</b><small>${esc(st.note)}</small></button>`;
@@ -454,8 +454,13 @@
         <ol class="frr-list">${bench.map((id, i) => row(id, 'active', i + 5)).join('')}${dropRow('bench', picked ? 'Click here to move him to the end of the bench' : 'End of the bench')}</ol>
         <div class="frr-sec">INACTIVE</div>
         <ol class="frr-list">${rot.inactive.map((id, i) => row(id, 'inactive', i)).join('')}${dropRow('inactive', picked ? 'Click here to make him inactive' : (rot.inactive.length ? 'Drop a player here to make him inactive' : 'Nobody inactive. Drop a player here to sit him.'))}</ol>
-        <p class="muted fr-small">Inactive players do not play. Players assigned to the G League are not listed here.</p>`;
+        <p class="muted fr-small">Inactive players do not play. Players assigned to the G League are not listed here.</p>
+        ${UI.simNextGame && UI.canPlay && UI.canPlay() && !(UI.inOffseason && UI.inOffseason()) ? `<div class="frr-sim"><button type="button" class="btn btn-gold" id="frSimNext">SIM NEXT GAME</button><button type="button" class="btn" id="frSimWeek">SIM A WEEK</button></div>` : ''}`;
       bind();
+      // the rotation saves as it changes, so these just play on
+      const sn = UI.$('#frSimNext', body), sw = UI.$('#frSimWeek', body);
+      if (sn) sn.addEventListener('click', () => UI.simNextGame());
+      if (sw) sw.addEventListener('click', () => UI.sim({ days: 7 }));
     }
     // any change in auto mode turns manual on, starting from the auto lineup
     function commit(msg) {

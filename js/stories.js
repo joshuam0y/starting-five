@@ -56,8 +56,16 @@
       (se.days[i].games || []).forEach(function (g) {
         if (!g.played || g.hs == null) return;
         var k = key(g.home, g.away), r = s.rivals[k] || (s.rivals[k] = { heat: 0 });
-        var close = Math.abs(g.hs - g.as) <= 3;
+        var close = Math.abs(g.hs - g.as) <= 3, win = g.hs > g.as ? g.home : g.away;
         r.heat += (se.days[i].playoff ? 0.7 : 0.2) + (close ? 0.6 : 0);
+        (r.wins = r.wins || {})[win] = (r.wins[win] || 0) + 1;
+        // a named rivalry game the user played: the locker room feels it, and it makes bigger news
+        if (r.named && (g.home === state.userTeam || g.away === state.userTeam)) {
+          var won = win === state.userTeam, opp2 = g.home === state.userTeam ? g.away : g.home;
+          roster(state, state.userTeam).forEach(function (q) { mood(q, won ? 2 : -1); });
+          news(state, (won ? name(state, state.userTeam) + ' Win The Grudge Match Over The ' : name(state, opp2) + ' Take The Grudge Match From The ') + name(state, won ? opp2 : state.userTeam),
+            g.away + ' ' + g.as + ', ' + g.home + ' ' + g.hs + '. The series: ' + name(state, state.userTeam) + ' ' + (r.wins[state.userTeam] || 0) + '-' + (r.wins[opp2] || 0) + '.', [], 'league');
+        }
         if (r.heat >= 4.5 && !r.named) {
           r.named = state.year;
           var ab = k.split('|');
@@ -66,6 +74,8 @@
       });
     }
     s.scanned = day(state);
+    // the engine plays named rivalry games with a louder home crowd (js/engine.js playGame)
+    se.rivals = {}; Object.keys(s.rivals).forEach(function (k) { if (s.rivals[k].named) se.rivals[k] = 1; });
     // grudge match: the user's next game is against a named rival
     var u = state.userTeam, next = null;
     for (var j = day(state); j < Math.min(se.days.length, day(state) + 3) && !next; j++) (se.days[j].games || []).forEach(function (g) { if (!next && !g.played && (g.home === u || g.away === u)) next = g; });
@@ -76,6 +86,13 @@
         news(state, 'Grudge Match: ' + name(state, u) + ' vs ' + name(state, opp), 'The rivalry renews. ' + name(state, u) + ' (' + rec(state, u).w + '-' + rec(state, u).l + ') and ' + name(state, opp) + ' (' + rec(state, opp).w + '-' + rec(state, opp).l + ') meet again.', [], 'league');
       }
     }
+  }
+  function rivalsOf(state, a) {
+    var s = S(state);
+    return Object.keys(s.rivals).filter(function (k) { return k.split('|').indexOf(a) >= 0 && s.rivals[k].heat >= 1.5; }).map(function (k) {
+      var r = s.rivals[k], o = k.split('|').filter(function (x) { return x !== a; })[0];
+      return { team: o, heat: r.heat, named: r.named || null, w: (r.wins || {})[a] || 0, l: (r.wins || {})[o] || 0 };
+    }).sort(function (x, y) { return y.heat - x.heat; }).slice(0, 5);
   }
   function rivalOf(state, a) { var s = S(state), best = null; Object.keys(s.rivals).forEach(function (k) { var r = s.rivals[k]; if (r.named && k.split('|').indexOf(a) >= 0 && (!best || r.heat > best.heat)) best = { team: k.split('|').filter(function (x) { return x !== a; })[0], heat: r.heat }; }); return best; }
 
@@ -246,7 +263,7 @@
     }
   }
 
-  var STORIES = { tick: tick, answer: answer, handles: handles, summer: summer, rivalOf: rivalOf };
+  var STORIES = { rivalsOf: rivalsOf, tick: tick, answer: answer, handles: handles, summer: summer, rivalOf: rivalOf };
   root.STORIES = STORIES;
   if (typeof module !== 'undefined' && module.exports) module.exports = STORIES;
 })(typeof window !== 'undefined' ? window : this);

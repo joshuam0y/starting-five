@@ -64,6 +64,26 @@
       <p class="pk-note">Style, not skill: what he likes to do with the ball, ${esc(src)}. The mark is the league average.</p>`;
   }
 
+  // ---------- draft line: the save's draft, else the real one (data/drafts.js, data/draft-prior.js) ----------
+  let draftIdx = null;
+  function draftOf(p) {
+    if (p.draft && p.draft.year) return { year: +p.draft.year, pick: +p.draft.pick || null, team: p.draft.team || '' };
+    if (!draftIdx) {
+      draftIdx = {};
+      const D = window.DRAFTS || {};
+      Object.keys(D).forEach(y => (D[y] || []).forEach(x => { if (x && x.id) draftIdx[x.id] = { year: +(x.draftYear || y), pick: x.undrafted ? null : +x.realPick || null }; }));
+      const P = window.DRAFT_PRIOR || {};
+      Object.keys(P).forEach(id => { if (!draftIdx[id]) draftIdx[id] = { year: +P[id][0], pick: +P[id][1] || null }; });
+    }
+    return draftIdx[p.id] || (p.draftYear ? { year: +p.draftYear, pick: p.realPick || null } : null);
+  }
+  function draftCell(p) {
+    const d = draftOf(p);
+    if (!d) return '';
+    const cell = (k, v, sub) => `<div class="pk-cell"><small>${k}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+    return cell('DRAFT', d.pick ? esc(d.year) + ' <span>#' + esc(d.pick) + '</span>' : esc(d.year) + ' <span>UNDRAFTED</span>', d.team ? esc(d.team) : '');
+  }
+
   // ---------- career ----------
   const priorOf = id => (window.CAREER_PRIOR && Array.isArray(window.CAREER_PRIOR[id]) ? window.CAREER_PRIOR[id] : []);
   const pct = v => (v == null || isNaN(v) ? null : Number(v) > 1 ? Number(v) / 100 : Number(v));
@@ -75,7 +95,7 @@
     priorOf(p.id).forEach(c => {
       const team = c.team === 'TOT' && Array.isArray(c.teams) && c.teams.length ? c.teams.join('/') : c.team;
       const x = ex && ex.s && ex.s[c.year], n = x && x[0];
-      rows.push({ year: c.year, team, s: { g: c.g, mpg: c.mpg, pts: c.pts, reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, fgp: pct(c.fgp), tpp: pct(c.tpp), ftp: pct(c.ftp),
+      rows.push({ year: c.year, team, s: { g: c.g, mpg: c.mpg, pts: c.pts, reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, fgp: pct(c.fgp), tpp: pct(c.tpp), ftp: pct(c.ftp), tpm: c.tpm != null ? +c.tpm : null,
         tov: n ? x[1] / n : null, pf: n ? x[2] / n : null, td: n ? x[3] : null } });
     });
     const seen = new Set(rows.map(r => r.year));
@@ -106,17 +126,17 @@
     };
     const G = rows.reduce((t, r) => t + (Number(r.s.g) || 0), 0);
     const tdSum = rows.some(r => r.s.td != null) ? rows.reduce((t, r) => t + (Number(r.s.td) || 0), 0) : null;
-    const total = { g: G, mpg: avg('mpg'), pts: avg('pts'), reb: avg('reb'), ast: avg('ast'), stl: avg('stl'), blk: avg('blk'), fgp: avg('fgp'), tpp: avg('tpp'), ftp: avg('ftp'), pm: avg('pm'), td: tdSum, ofg: avg('ofg'), tov: avg('tov'), pf: avg('pf') };
+    const total = { g: G, mpg: avg('mpg'), pts: avg('pts'), reb: avg('reb'), ast: avg('ast'), stl: avg('stl'), blk: avg('blk'), fgp: avg('fgp'), tpm: avg('tpm'), tpp: avg('tpp'), ftp: avg('ftp'), pm: avg('pm'), td: tdSum, ofg: avg('ofg'), tov: avg('tov'), pf: avg('pf') };
     const best = {};
     ['pts', 'reb', 'ast', 'stl', 'blk'].forEach(k => { best[k] = Math.max.apply(null, rows.map(r => Number(UI.fmt1(r.s[k])) || 0)); });
     const hi = (r, k) => (rows.length > 1 && best[k] > 0 && Number(UI.fmt1(r.s[k])) === best[k] ? ' class="pk-hi"' : '');
-    const cells = (st, r) => `<td>${esc(st.g == null ? '-' : st.g)}</td><td>${UI.fmt1(st.mpg)}</td><td${r ? hi(r, 'pts') : ''}><b>${UI.fmt1(st.pts)}</b></td><td${r ? hi(r, 'reb') : ''}>${UI.fmt1(st.reb)}</td><td${r ? hi(r, 'ast') : ''}>${UI.fmt1(st.ast)}</td><td${r ? hi(r, 'stl') : ''}>${UI.fmt1(st.stl)}</td><td${r ? hi(r, 'blk') : ''}>${UI.fmt1(st.blk)}</td><td>${UI.fmtPct(st.fgp)}</td><td>${UI.fmtPct(st.tpp)}</td><td>${UI.fmtPct(st.ftp)}</td><td>${st.tov == null ? '-' : UI.fmt1(st.tov)}</td><td>${st.pf == null ? '-' : UI.fmt1(st.pf)}</td><td>${st.pm == null ? '-' : (st.pm > 0 ? '+' : '') + UI.fmt1(st.pm)}</td><td>${st.td == null ? '-' : st.td}</td><td>${UI.fmtPct(st.ofg)}</td>`;
+    const cells = (st, r) => `<td>${esc(st.g == null ? '-' : st.g)}</td><td>${UI.fmt1(st.mpg)}</td><td${r ? hi(r, 'pts') : ''}><b>${UI.fmt1(st.pts)}</b></td><td${r ? hi(r, 'reb') : ''}>${UI.fmt1(st.reb)}</td><td${r ? hi(r, 'ast') : ''}>${UI.fmt1(st.ast)}</td><td${r ? hi(r, 'stl') : ''}>${UI.fmt1(st.stl)}</td><td${r ? hi(r, 'blk') : ''}>${UI.fmt1(st.blk)}</td><td>${UI.fmtPct(st.fgp)}</td><td>${st.tpm == null ? '-' : UI.fmt1(st.tpm)}</td><td>${UI.fmtPct(st.tpp)}</td><td>${UI.fmtPct(st.ftp)}</td><td>${st.tov == null ? '-' : UI.fmt1(st.tov)}</td><td>${st.pf == null ? '-' : UI.fmt1(st.pf)}</td><td>${st.pm == null ? '-' : (st.pm > 0 ? '+' : '') + UI.fmt1(st.pm)}</td><td>${st.td == null ? '-' : st.td}</td><td>${UI.fmtPct(st.ofg)}</td>`;
     const known = abbr => UI.teams().some(t => t.abbr === abbr);
     const teamCell = abbr => {
       const parts = String(abbr || '').split('/');
       return parts.length > 1 ? `<span class="pk-tot">${esc(parts.join(', '))}</span>` : `<span class="pk-tm">${known(abbr) ? UI.logo(abbr, 18) : ''}${esc(abbr || '')}</span>`;
     };
-    return `<div class="tscroll"><table class="stats pk-career"><thead><tr><th class="l">SEASON</th><th class="l">TEAM</th><th>G</th><th>MPG</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG%</th><th>3P%</th><th>FT%</th><th title="Turnovers per game">TOV</th><th title="Personal fouls per game">PF</th><th title="Plus-minus per game">+/-</th><th title="Triple-doubles">TD</th><th title="Field goal percentage of the shots he guarded">OPP FG%</th></tr></thead>
+    return `<div class="tscroll"><table class="stats pk-career"><thead><tr><th class="l">SEASON</th><th class="l">TEAM</th><th>G</th><th>MPG</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG%</th><th title="Threes made per game">3PM</th><th>3P%</th><th>FT%</th><th title="Turnovers per game">TOV</th><th title="Personal fouls per game">PF</th><th title="Plus-minus per game">+/-</th><th title="Triple-doubles">TD</th><th title="Field goal percentage of the shots he guarded">OPP FG%</th></tr></thead>
       <tbody>${rows.map(r => `<tr${r.live ? ' class="pk-live"' : ''}><td class="l">${esc(UI.seasonLabel(r.year))}${r.live ? ' <small>so far</small>' : ''}</td><td class="l">${teamCell(r.team)}</td>${cells(r.s, r)}</tr>`).join('')}</tbody>
       <tfoot><tr><td class="l">CAREER</td><td class="l">${rows.length} season${rows.length > 1 ? 's' : ''}</td>${cells(total)}</tr></tfoot></table></div>
       <p class="pk-note">Regular season, per game. Gold marks a career high. TD counts triple-doubles. OPP FG% is how often the shots he guarded went in (tracked in this save only).</p>
@@ -436,6 +456,7 @@
             ${cell('HEIGHT', UI.fmtHt(p.ht))}
             ${cell('WEIGHT', p.wt ? esc(p.wt) + ' <span>lbs</span>' : '-')}
             ${cell('YEARS PRO', yp ? esc(yp) : 'Rookie')}
+            ${draftCell(p)}${p.college ? cell('COLLEGE', esc(p.college)) : ''}
             ${cell('CONTRACT', esc(ctr.main), esc([ctr.sub, ctr.note].filter(Boolean).join(' | ')), 'wide')}
           </div>
           <div class="pk-status">${status.join('')}</div>

@@ -742,7 +742,7 @@
     var q = 1, clock = 720, elapsed = 0;
     var qStart = [0, 0];
     var injuriesOut = [];
-    var homeEdge = opts.neutral || opts.noHome ? 0 : T.homeMake;   // noHome: a team displaced from its arena (js/future.js)
+    var homeEdge = opts.neutral || opts.noHome ? 0 : T.homeMake * (opts.rivalry ? 1.6 : 1);   // noHome: a team displaced from its arena (js/future.js); a rivalry crowd is louder
     // opts.era: this save's style after 2026 (js/future.js via season.era); else the real season's
     var era = opts.era || eraFor(opts.year);
     H.plan = shotPlan(H.strat, A.strat, era);
@@ -1813,7 +1813,7 @@
 
   function playGame(season, league, by, g, rng, isPlayoff, dayDate) {
     var res = simGame(teamObj(season, league, by, g.home), teamObj(season, league, by, g.away), rng,
-      { injuries: season.injuries, norms: season.norms, year: season.year, era: season.era, noHome: !!(season.displaced && season.displaced[g.home]) });
+      { injuries: season.injuries, norms: season.norms, year: season.year, era: season.era, noHome: !!(season.displaced && season.displaced[g.home]), rivalry: !!(season.rivals && season.rivals[g.home < g.away ? g.home + '|' + g.away : g.away + '|' + g.home]) });
     return recordResult(season, by, g, res, isPlayoff, dayDate);
   }
 

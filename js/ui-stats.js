@@ -393,9 +393,24 @@
   }
   // A rookie in the first season of the save: in the opening-night league with no NBA seasons before.
   // drafted well before the class and not a late-arriving stash: a veteran, even when his old seasons are missing
+  // the real draft year: the save's draft record, else data/drafts.js (2013 to 2026) or data/draft-prior.js
+  let draftIdx = null;
+  function realDraftYear(id) {
+    if (!draftIdx) {
+      draftIdx = {};
+      const D = window.DRAFTS || {};
+      Object.keys(D).forEach(y => (D[y] || []).forEach(x => { if (x && x.id) draftIdx[x.id] = +(x.draftYear || y); }));
+      const P = window.DRAFT_PRIOR || {};
+      Object.keys(P).forEach(id2 => { if (draftIdx[id2] == null && P[id2]) draftIdx[id2] = +P[id2][0]; });
+    }
+    return draftIdx[id] != null ? draftIdx[id] : null;
+  }
   function draftedLongBefore(p, cls) {
-    const dy = p.draft && p.draft.year != null ? +p.draft.year : p.draftYear != null ? +p.draftYear : null;
-    return dy != null && cls - dy > 2 && !(p.arrivalYear != null && +p.arrivalYear >= cls);
+    let dy = p.draft && p.draft.year != null ? +p.draft.year : p.draftYear != null ? +p.draftYear : null;
+    if (dy == null) dy = realDraftYear(p.id);
+    if (dy != null) return cls - dy > 2 && !(p.arrivalYear != null && +p.arrivalYear >= cls);
+    // no draft on record: a real player 24 or older by the class year has been around (G League, overseas)
+    return !p.generated && !p.fictional && (+p.age || 0) - (curYear() - cls) >= 24;
   }
   function initialRookie(p) {
     const b = baseOf(p.id);
@@ -707,7 +722,7 @@
     });
     return { map, n: pick.length, w, l, pf, pa };
   }
-  const MCOLS = [['g', 'G'], ['gs', 'GS'], ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['pf', 'PF'], ['fgp', 'FG%'], ['tpp', '3P%'], ['ftp', 'FT%'], ['tsp', 'TS%'], ['dd', 'DD'], ['td', 'TD'], ['ofg', 'OPP FG%'], ['eff', 'EFF']];
+  const MCOLS = [['g', 'G'], ['gs', 'GS'], ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['pf', 'PF'], ['fgp', 'FG%'], ['tpm', '3PM'], ['tpp', '3P%'], ['ftp', 'FT%'], ['tsp', 'TS%'], ['dd', 'DD'], ['td', 'TD'], ['ofg', 'OPP FG%'], ['eff', 'EFF']];
   function myRows(ctx, user) {
     const g = game(), cur = curYear(), live = ctx.year === cur;
     const split = live ? V.my.split : 'season';

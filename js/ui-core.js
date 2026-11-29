@@ -564,7 +564,7 @@
       fgp: t.fga ? t.fgm / t.fga : null, tpp: t.tpa ? t.tpm / t.tpa : null, ftp: t.fta ? t.ftm / t.fta : null,
       // tracked since plus-minus, triple-doubles and guarded shots were added (null on older seasons)
       pm: t.pm != null ? t.pm / g : null, td: t.td != null ? t.td : null, ofg: t.dfga ? t.dfgm / t.dfga : null,
-      tov: t.tov != null ? t.tov / g : null, pf: t.pf != null ? t.pf / g : null
+      tov: t.tov != null ? t.tov / g : null, pf: t.pf != null ? t.pf / g : null, tpm: t.tpm != null ? t.tpm / g : null
     };
   };
 

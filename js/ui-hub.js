@@ -356,7 +356,9 @@
     const seasonLbl = (start - 1) + '-' + String(start).slice(2), lastLbl = (start - 2) + '-' + String(start - 1).slice(2);
     const teamLogo = (abbr, size) => (S ? UI.logoFor(L.teams.find(t => t.abbr === abbr) || { abbr }, size) : UI.logo(abbr, size));
     const rosters = {};
-    L.players.forEach(p => { const tm = T && T.moves[p.id] || p.team; if (!p.retired && tm && tm !== 'FA' && tm !== 'DRAFT') (rosters[tm] = rosters[tm] || []).push(p); });
+    // opening night shows the ratings before the season (p.ovr0, what js/league.js plays with); start today the current ones
+    const asOf = p => (!T && p.ovr0 != null ? Object.assign({}, p, { ovr: p.ovr0 }) : p);
+    L.players.forEach(p => { const tm = T && T.moves[p.id] || p.team; if (!p.retired && tm && tm !== 'FA' && tm !== 'DRAFT') (rosters[tm] = rosters[tm] || []).push(asOf(p)); });
     Object.keys(rosters).forEach(k => rosters[k].sort(byOvr));
     const H = S ? S.prior && S.prior.history : window.HISTORY_PRIOR;
     const nowRec = {};
@@ -675,6 +677,15 @@
       <small>${c.from === c.to ? seasonLbl(c.from) : seasonLbl(c.from) + ' to ' + seasonLbl(c.to)}${c.note ? ' | ' + esc(c.note) : ''}</small></li>`).join('')}</ul></details>`;
   }
 
+  // the team's rivals (js/stories.js): heat from close games and playoff meetings, the series since this save began
+  function rivalBox(abbr) {
+    const g = UI.state.game, R = window.STORIES;
+    const list = g && R && R.rivalsOf ? R.rivalsOf(g, abbr) : [];
+    if (!list.length) return '';
+    return `${UI.header('RIVALRIES', 'Built by close games and playoff meetings. Named rivalries get a louder home crowd.')}
+      <ul class="rv-list">${list.map(x => `<li><a href="#/team/${esc(x.team)}">${UI.logo(x.team, 30)}<span><b>${esc(UI.teamName(x.team))}</b><small>${x.named ? 'RIVALRY SINCE ' + esc(UI.seasonLabel(x.named)) : 'HEATING UP'}</small></span>
+        <span class="rv-heat" title="Heat ${x.heat.toFixed(1)}"><i style="width:${Math.min(100, x.heat / 8 * 100)}%"></i></span><span class="rv-h2h">${x.w}-${x.l}</span></a></li>`).join('')}</ul>`;
+  }
   P.team = function (app, abbr) {
     if (!abbr) abbr = UI.userTeam() || '';   // #/team on its own (the menu's My Team): the user's team
     const t = UI.team(abbr);
@@ -756,6 +767,7 @@
       ${UI.header('ROSTER', data.length > 1 ? 'Click a column to sort.' : '')}
       ${table}
       ${sched}
+      ${rivalBox(abbr)}
       ${coachBox(abbr)}`;
     const headRow = UI.$('#rtHead', app);
     if (headRow) headRow.addEventListener('click', e => {
