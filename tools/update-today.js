@@ -73,16 +73,38 @@ const dayPlus = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toI
     }
   }
 
-  // injuries: games out from the return date (about one game every two days), else a guess from the status
-  const injuries = {};
+  // injuries: days out (about one game every two days). ESPN's returnDate is often just "tomorrow" when nobody knows,
+  // so the time stated in the report ("four to six weeks", "season-ending") counts from the day it was written, and the
+  // longer of the two wins. Out for the season (OFS) sits the rest of the year.
+  const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+  const W = '(\\d+|' + Object.keys(NUM).join('|') + ')';
+  const spanDays = text => {   // the longest time out the report states, in days
+    const s = String(text || '').toLowerCase();
+    if (/season-ending|rest of the (regular )?season|remainder of the season|out for the season/.test(s)) return 999;
+    let best = /several months|"months"|\bmonths\b/.test(s) ? 75 : /several weeks/.test(s) ? 21 : 0;
+    const re = new RegExp('\\b' + W + '(?:\\s*(?:-|to|or)\\s*' + W + ')?[\\s-]+(day|week|month)s?\\b(?!-)', 'g');
+    for (let m; (m = re.exec(s));) {
+      const v = w => NUM[w] != null ? NUM[w] : +w, k = Math.max(v(m[1]), m[2] ? v(m[2]) : 0);
+      best = Math.max(best, k * ({ day: 1, week: 7, month: 30 })[m[3]]);
+    }
+    return best || null;
+  };
+  const injuries = {}, DAY = 864e5, now = Date.parse(today);
   const inj = await get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries');
   for (const t of inj.injuries || []) for (const x of t.injuries || []) {
     const id = idOf(x.athlete && x.athlete.displayName); if (!id) continue;
     const det = x.details || {}, ret = det.returnDate, out = /out/i.test(x.status || '');
-    const days = ret ? Math.max(0, Math.round((Date.parse(ret) - Date.parse(today)) / 864e5)) : null;
-    const g = days != null ? Math.max(1, Math.round(days / 2)) : out ? 8 : 1;
-    if (!out && days == null && !/day/i.test(x.status || '')) continue;
-    injuries[id] = { type: det.type || 'Injury', games: g, note: (x.status || '') + ' (' + (det.type || 'Injury') + ') ' + (x.shortComment || '') };
+    const fs_ = ((det.fantasyStatus || {}).abbreviation || '').toUpperCase(), type = det.type || 'Injury';
+    const note = (x.status || '') + ' (' + type + ') ' + (x.shortComment || '');
+    const said = Date.parse(x.date) || now, stale = now - said > 3 * DAY;
+    let left = ret ? Math.round((Date.parse(ret) - now) / DAY) : null;
+    if (left != null && left <= 1 && stale) left = null;                     // "tomorrow" from an old report: unknown
+    const span = spanDays(x.shortComment) || spanDays(x.longComment);   // the latest update first; the background can be months old
+    if (fs_ === 'OFS' || span === 999 || left > 200) { injuries[id] = { type: 'Out for the season', games: 999, note }; continue; }
+    if (span) left = Math.max(left || 0, Math.round((said + span * DAY - now) / DAY));
+    if (!out && left == null && !/day/i.test(x.status || '')) continue;
+    const g = left > 0 ? Math.max(1, Math.round(left / 2)) : out && stale ? 3 : 1;   // still out past the stated time: a few more
+    injuries[id] = { type, games: g, note };
   }
 
   const um = Object.keys(unmatched);
