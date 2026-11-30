@@ -1056,8 +1056,8 @@
     const S = window.SFX; if (!st || !st.log) return;
     if (!ASND || ASND.st !== st) { ASND = { st, i: st.i, price: st.price, n: st.log.length }; return; }
     if (st.log.length > ASND.n) {
-      const fresh = st.log.slice(ASND.n), sale = fresh.filter(x => !x.auto).pop(), last = st.log[st.log.length - 1], mine = me() != null ? me() : (VS.cfg && VS.cfg.cpu ? 0 : null);   // vs the CPU you are side 0
-      if (sale && UI.aucSold && B) { const p = B.byId[sale.id] || {}; UI.aucSold({ e: sale, p, name: who(sale.side), me: mine != null && sale.side === mine, blind, color: (B.teamFor(p.team, p.season).colors || ['#555'])[0] }); }   // the SOLD card (it also plays the sound)
+      const fresh = st.log.slice(ASND.n), sales = fresh.filter(x => !x.auto), sale = sales[sales.length - 1], last = st.log[st.log.length - 1], mine = me() != null ? me() : (VS.cfg && VS.cfg.cpu ? 0 : null);   // vs the CPU you are side 0
+      if (sale && UI.aucSold && B) sales.forEach(e => { const p = B.byId[e.id] || {}; UI.aucSold({ e, p, name: who(e.side), me: mine != null && e.side === mine, blind, color: (B.teamFor(p.team, p.season).colors || ['#555'])[0] }); });   // a SOLD card for each sale, in order (they wait in line; it also plays the sound)
       else if (S) S.play(last && mine != null && last.side === mine ? 'land' : 'chime');
     }
     else if (S && st.i === ASND.i && st.price > ASND.price) S.play('tick');

@@ -414,8 +414,9 @@
     const k = TA.snd, nm = i => ((o && o.t && o.t.names && o.t.names[i]) || '').toUpperCase(), pop = text => { TA.pop = { text, until: Date.now() + 1700 }; };
     if (!k || k.st !== st) { TA.snd = { st, i: st.i, price: st.price, n: st.log.length, turn: st.turn }; return; }
     if (st.log.length > k.n) {
-      const last = st.log[st.log.length - 1], p = last && o && o.B ? o.B.byId[last.id] : null, sale = st.log.slice(k.n).filter(x => !x.auto).pop(), sp = sale && o && o.B ? o.B.byId[sale.id] : null;
-      if (sale && UI.aucSold && sp) UI.aucSold({ e: sale, p: sp, name: nm(sale.side), me: w >= 0 && sale.side === w, blind: o.t && o.t.opts && o.t.opts.ratings === false, color: ((o.B.teamFor ? o.B.teamFor(sp.team, sp.season) : null) || {}).colors ? o.B.teamFor(sp.team, sp.season).colors[0] : null });   // the SOLD card (it also plays the sound)
+      const last = st.log[st.log.length - 1], p = last && o && o.B ? o.B.byId[last.id] : null, sales = st.log.slice(k.n).filter(x => !x.auto && o && o.B && o.B.byId[x.id]), sale = sales[sales.length - 1];
+      const tc = q => ((o.B.teamFor ? o.B.teamFor(q.team, q.season) : null) || {}).colors;
+      if (sale && UI.aucSold) sales.forEach(e => { const sp = o.B.byId[e.id], c = tc(sp); UI.aucSold({ e, p: sp, name: nm(e.side), me: w >= 0 && e.side === w, blind: o.t && o.t.opts && o.t.opts.ratings === false, color: c ? c[0] : null }); });   // a SOLD card for each sale, in order (they wait in line; it also plays the sound)
       else if (S) S.play(last && last.side === w && w >= 0 ? 'land' : 'chime');
       if (last) pop('SOLD: ' + (p ? p.name.toUpperCase() : 'HIM') + ' TO ' + nm(last.side) + ' FOR $' + last.price);
     } else if (st.i === k.i && st.price > k.price) { if (S) S.play('tick'); pop(nm(st.holder) + ' BIDS $' + st.price); }

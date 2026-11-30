@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 628, t: 'Head to Head and tournament auctions: every sale gets its SOLD card, one after another.' },
   { v: 627, t: 'Daily: every one of the ten players gets his SOLD card, none skipped.' },
   { v: 626, t: 'Stats tables on phones: player names fit again.' },
   { v: 625, t: 'Rule changes are your call as GM (20, 22 or 28 second shot clock, best-of-five first rounds, reseeding). New awards, new coach styles, a January headline and a summer event every year, and a lockout can even cancel a season.' },

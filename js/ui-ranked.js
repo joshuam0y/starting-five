@@ -388,17 +388,24 @@
   }
 
   // the SOLD card: after a sale, the player spins in big with who got him and the price (tap or wait to go on)
+  // a card still showing makes the next one wait its turn (two sales at once both get seen); leaving the page drops the line
+  const SOLDQ = [];
   UI.aucSold = function (o) {
+    if (document.querySelector('.auc-sold:not(.out)') || SOLDQ.busy) { SOLDQ.push(o); return; }
+    SOLDQ.busy = true;
     const p = o.p || {}, me = o.me != null ? o.me : o.e.side === 0, col = o.color || (p.colors || ['#d4af37'])[0], ov = o.ovr ? o.ovr(p) : p.ovr;
     const nm = String(o.name != null ? o.name : (o.who ? o.who(o.e.side) : '')).toUpperCase();
-    const old = document.querySelector('.auc-sold'); if (old) old.remove();   // a newer sale replaces one still showing
     const el = document.createElement('div'); el.className = 'auc-sold' + (me ? ' me' : ''); el.setAttribute('role', 'status');
     el.innerHTML = `<div class="auc-sold-b" style="--c1:${esc(col)}"><small class="auc-sold-k">${o.e.auto ? (o.e.price ? 'NO ONE LEFT TO BID' : 'AUTO-DRAFTED') : 'SOLD'}</small><div class="auc-face">${UI.faceImg(p, col)}</div>
       <div class="auc-nm">${o.blind || ov == null ? '' : `<b class="ch-ovr auc-ovr ${UI.ovrClass(ov)}">${esc(ov)}</b>`}<h2>${esc(p.name || '')}</h2></div>
       <p class="auc-sold-to">${me ? 'YOU GOT HIM' : esc(nm) + ' GOT HIM'}</p><b class="auc-sold-p">${o.e.price ? '$' + esc(o.e.price) : 'FREE'}</b></div>`;
     let done = false;
-    const close = () => { if (done) return; done = true; clearTimeout(t); window.removeEventListener('hashchange', close); el.classList.add('out'); setTimeout(() => { el.remove(); o.onDone && o.onDone(); }, 140); };
-    const t = setTimeout(close, o.ms || 1500);
+    const close = ev => {
+      if (done) return; done = true; clearTimeout(t); window.removeEventListener('hashchange', close); el.classList.add('out');
+      if (ev && ev.type === 'hashchange') SOLDQ.length = 0;
+      setTimeout(() => { el.remove(); SOLDQ.busy = false; o.onDone && o.onDone(); if (!SOLDQ.busy && SOLDQ.length) UI.aucSold(SOLDQ.shift()); }, 140);
+    };
+    const t = setTimeout(close, o.ms || (SOLDQ.length ? 1200 : 1500));
     const t0 = Date.now();
     el.addEventListener('click', () => { if (Date.now() - t0 > 450) close(); });   // a quick double tap cannot skip the next card
     window.addEventListener('hashchange', close);
