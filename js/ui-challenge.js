@@ -110,11 +110,12 @@
       return;
     }
     if (part[0] === 'any') { drawAny(app); return; }
+    if (part[0] === 'custom') { drawSetup(app); return; }
     if (part[0] === 'sim') { drawSim(app); return; }
     if (part[0] === 'game') { drawGame(app, +part[1] || 0, part[2] || ''); return; }
     if (part[0] === 's') { openShared(app, part.slice(1).join('/')); return; }
     if (part[0] === 'result') { drawResult(app, part[1] != null && part[1] !== '' ? +part[1] : 0); return; }
-    drawSetup(app);
+    drawHome(app);
   };
   P.challenge.navLabel = 'Season Mode';
   P.challenge.navDesc = 'Pick a starting five from any season and sim it';
@@ -126,6 +127,7 @@
   const KEY_ANY = 'a13-ch-any';
   let ANY = Object.assign({ keys: [], ext: [], q: '', from: 'all', year: 0, team: '' }, ls.get(KEY_ANY) || {});
   if (!ANY.v2) { ANY.from = 'all'; ANY.v2 = 1; }   // the search now covers every player of every season by default
+  ANY.keys = ANY.keys.slice(0, 5);   // Season Mode is five players (v633): the five play all 48
   const anySave = () => ls.set(KEY_ANY, ANY);
   const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let POOLC = null;
@@ -136,12 +138,13 @@
   const allList = () => IDXC || (IDXC = (() => { const out = []; Object.keys(window.PLAYER_INDEX || {}).forEach(id => { const [name, ss] = window.PLAYER_INDEX[id], n = norm(name); ss.forEach(([y, team, ovr, pos]) => out.push({ p: { id, name, season: y, team, ovr, pos }, key: id + '@' + y, n })); }); return out.sort((a, b) => b.p.ovr - a.p.ovr); })());
   const seasonList = y => { const d = C.seasonData(y); return d ? d.players.map(p => ({ p: Object.assign({ season: y }, p), key: p.id + '@' + y, n: norm(p.name) })).sort((a, b) => b.p.ovr - a.p.ovr) : []; };
   const ANY_IDEAS = [
-    ['10 KEVIN DURANTS', L => { const kd = L.find(x => x.p.name === 'Kevin Durant'); return kd ? Array(10).fill(kd.key) : []; }],
+    ['RANDOM FIVE', L => { const seen = {}, top = L.filter(e => !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 250), out = []; while (out.length < 5 && top.length) out.push(top.splice(Math.floor(Math.random() * top.length), 1)[0].key); return out; }],
+    ['5 KEVIN DURANTS', L => { const kd = L.find(x => x.p.name === 'Kevin Durant'); return kd ? Array(5).fill(kd.key) : []; }],
     ['5 SHAQS', L => { const x = L.find(e => e.p.name === "Shaquille O'Neal"); return x ? Array(5).fill(x.key) : []; }],
-    ['ALL-TIME TOP 10', L => { const seen = {}; return L.filter(e => !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 10).map(e => e.key); }],
-    ['BEST SHOOTERS', L => { const seen = {}; return L.slice().sort((a, b) => ((b.p.attrs || {}).three || 0) - ((a.p.attrs || {}).three || 0)).filter(e => !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 10).map(e => e.key); }],
-    ['ALL 7-FOOTERS', L => { const seen = {}; return L.filter(e => (e.p.ht || 0) >= 84 && !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 10).map(e => e.key); }],
-    ['ALL GUARDS', L => { const seen = {}; return L.filter(e => /^(PG|SG|G)/.test(String(e.p.pos || '')) && !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 10).map(e => e.key); }]
+    ['ALL-TIME TOP 5', L => { const seen = {}; return L.filter(e => !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 5).map(e => e.key); }],
+    ['BEST SHOOTERS', L => { const seen = {}; return L.slice().sort((a, b) => ((b.p.attrs || {}).three || 0) - ((a.p.attrs || {}).three || 0)).filter(e => !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 5).map(e => e.key); }],
+    ['ALL 7-FOOTERS', L => { const seen = {}; return L.filter(e => (e.p.ht || 0) >= 84 && !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 5).map(e => e.key); }],
+    ['ALL GUARDS', L => { const seen = {}; return L.filter(e => /^(PG|SG|G)/.test(String(e.p.pos || '')) && !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 5).map(e => e.key); }]
   ];
   function drawAny(app) {
     const ready = SEASONS_READY();
@@ -157,7 +160,7 @@
       return;
     }
     const teams = C.seasonData(ANY.year).teams.slice().sort((a, b) => tName(a).localeCompare(tName(b)));
-    if (!teams.some(t => t.abbr === ANY.team)) ANY.team = teams[0].abbr;
+    if (!teams.some(t => t.abbr === ANY.team)) ANY.team = teams[Math.floor(Math.random() * teams.length)].abbr;
     const src = ANY.from === 'pool' ? poolList() : ANY.from === 'all' ? allList() : seasonList(+ANY.from);
     const q = norm(ANY.q).trim();
     // a search over every season lists each match's seasons together, newest first
@@ -167,32 +170,35 @@
     const nMatch = q ? new Set(src.filter(e => e.n.indexOf(q) >= 0).map(e => e.p.id)).size : 0;
     const ent = k => { const e = C.customEntry(k); return e; };
     const lab = y => "'" + String(y - 1).slice(2) + '-' + String(y).slice(2);
-    // only the filled spots, then one line for what is still open (ten empty boxes pushed the search off a phone screen)
-    const openLine = ANY.keys.length < 5 ? `${5 - ANY.keys.length} more to fill the starting five` : ANY.keys.length < 10 ? `Starting five set. Bench: ${10 - ANY.keys.length} open (optional)` : 'Full: five starters, five on the bench';
-    const slots = Array.from({ length: Math.min(10, ANY.keys.length) }, (_, i) => {
-      const k = ANY.keys[i], e = k ? ent(k) : null;
-      return `<li class="any-slot${e ? '' : ' empty'}${i === 5 ? ' any-b1' : ''}">${e ? `<button type="button" data-rm="${i}" aria-label="Remove ${esc(e.name)}"><span class="n">${esc(e.name)}</span><small>${esc(lab(e.season))} ${esc(e.from || '')}</small>${ovrSpan(e.ovr)}<i aria-hidden="true">x</i></button>` : `<span class="muted">${i < 5 ? 'STARTER' : 'BENCH'}</span>`}</li>`;
-    }).join('');
+    // five boxes, filled in order; tap one to take him off
     const n = ANY.keys.length;
-    const seasonOpts = ['<option value="all"' + (ANY.from === 'all' ? ' selected' : '') + '>All players</option>', '<option value="pool"' + (ANY.from === 'pool' ? ' selected' : '') + '>All-time stars</option>'].concat(ready.slice().reverse().map(x => `<option value="${x.year}"${String(ANY.from) === String(x.year) ? ' selected' : ''}>${esc(x.label)}</option>`)).join('');
+    const slots = Array.from({ length: 5 }, (_, i) => {
+      const k = ANY.keys[i], e = k ? ent(k) : null;
+      return e ? `<button type="button" class="pk-slot on" data-rm="${i}" aria-label="Remove ${esc(e.name)}">${face(e, '#444', 'pk-hs')}<b>${esc(lastName(e.name))}</b><small>${esc(lab(e.season))}</small>${ovrSpan(e.ovr)}<i aria-hidden="true">&times;</i></button>`
+        : `<div class="pk-slot"><span>${i + 1}</span></div>`;
+    }).join('');
+    const seasonOpts = ['<option value="all"' + (ANY.from === 'all' ? ' selected' : '') + '>Every season</option>', '<option value="pool"' + (ANY.from === 'pool' ? ' selected' : '') + '>All-time stars</option>'].concat(ready.slice().reverse().map(x => `<option value="${x.year}"${String(ANY.from) === String(x.year) ? ' selected' : ''}>${esc(x.label)}</option>`)).join('');
     const leagueOpts = ready.slice().reverse().map(x => `<option value="${x.year}"${ANY.year === x.year ? ' selected' : ''}>${esc(x.label)}</option>`).join('');
-    app.innerHTML = `${UI.header('BUILD ANY TEAM', 'Tap players to add them. Repeats OK. Then sim a season.')}
-      <div class="ch-chips ch-swipe any-ideas">${ANY_IDEAS.map((x, i) => `<button type="button" class="ch-chip" data-idea="${i}">${x[0]}</button>`).join('')}</div>
-      <section class="any-team"><div class="any-k">YOUR TEAM <b>${n}/10</b>${n ? '<button type="button" class="btn btn-small" id="anyClear">CLEAR</button>' : ''}</div>${slots ? `<ol class="any-slots">${slots}</ol>` : ''}<p class="any-open">${openLine}</p></section>
-      <div class="any-find"><input id="anyQ" type="search" placeholder="${ANY.from === 'all' ? 'Any player, any season' : 'Search players'}" value="${esc(ANY.q)}" autocomplete="off" autocorrect="off" spellcheck="false"><select id="anyFrom" aria-label="Players from">${seasonOpts}</select></div>
-      <p class="any-note">${q ? (nMatch ? nMatch + (nMatch === 1 ? ' player' : ' players') + (ANY.from === 'all' ? ', every season he played' : '') + '. Tap a season to add it.' : '') : ANY.from === 'all' ? 'Each player at his best. Search a name for all his seasons.' : ANY.from === 'pool' ? 'The best few of every season.' : 'The whole league that season.'}</p>
-      <ul class="any-hits">${hits.map(e => { const on = ANY.keys.filter(k => k === e.key).length; return `<li${on ? ' class="in"' : ''}><button type="button" data-add="${esc(e.key)}"${n >= 10 ? ' disabled' : ''}><span class="n">${esc(e.p.name)}${on ? ` <em class="any-on">ON TEAM${on > 1 ? ' x' + on : ''}</em>` : ''}</span><small>${esc(lab(e.p.season))} ${esc(e.p.team || '')} | ${esc(e.p.pos || '')}</small>${ovrSpan(e.p.ovr)}<b class="any-plus" aria-hidden="true">+</b></button></li>`; }).join('') || `<li class="muted any-none">No player by that name${ANY.from === 'all' ? '' : ' here. Try All players'}.</li>`}</ul>
-      <div class="any-go">
-        <label><span>PLAY IN</span><select id="anyYear">${leagueOpts}</select></label>
-        <label><span>AS</span><select id="anyTeam">${teams.map(t => `<option value="${esc(t.abbr)}"${t.abbr === ANY.team ? ' selected' : ''}>${esc(tName(t))}</option>`).join('')}</select></label>
-        <button type="button" class="btn btn-gold btn-big" id="anyStart"${n >= 5 ? '' : ' disabled'}>${n >= 5 ? 'SIM THE SEASON' : 'ADD ' + (5 - n) + ' MORE'}</button>
-      </div>`;
+    const me = teams.find(t => t.abbr === ANY.team) || teams[0];
+    app.innerHTML = `<section class="pk">
+      <div class="pk-head"><div><small>SEASON MODE</small><h1>PICK ANY FIVE</h1></div><a class="btn btn-small" href="#/challenge">BACK</a></div>
+      <div class="pk-slots">${slots}</div>
+      ${n ? '<div class="pk-ideas"><button type="button" class="pk-clear" id="anyClear">CLEAR ALL</button></div>' : ''}
+      <div class="pk-find"><input id="anyQ" type="search" placeholder="Search any player" value="${esc(ANY.q)}" autocomplete="off" autocorrect="off" spellcheck="false"><select id="anyFrom" aria-label="Players from">${seasonOpts}</select></div>
+      <p class="pk-note">${q ? (nMatch ? nMatch + (nMatch === 1 ? ' player' : ' players') + (ANY.from === 'all' ? ', every season he played' : '') + '. Tap a season to add it.' : '') : ANY.from === 'all' ? 'Each player at his best season. Search a name to pick another season.' : ANY.from === 'pool' ? 'The best of every season.' : 'The whole league that season.'}</p>
+      <ul class="pk-list">${hits.map(e => { const on = ANY.keys.filter(k => k === e.key).length; return `<li${on ? ' class="in"' : ''}><button type="button" data-add="${esc(e.key)}"${n >= 5 ? ' disabled' : ''}>${face(e.p, '#444', 'pk-hs')}<span class="pk-n"><b>${esc(e.p.name)}</b><small>${esc(lab(e.p.season))} ${esc(e.p.team || '')} | ${esc(String(e.p.pos || '').replace(/-/g, '/'))}${on ? ' | <em>ON YOUR TEAM' + (on > 1 ? ' x' + on : '') + '</em>' : ''}</small></span>${ovrSpan(e.p.ovr)}<i class="pk-plus" aria-hidden="true">+</i></button></li>`; }).join('') || `<li class="muted pk-none">No player by that name${ANY.from === 'all' ? '' : ' here. Try Every season'}.</li>`}</ul>
+      <details class="pk-league"><summary>PLAYING IN <b>${esc((ready.find(x => x.year === ANY.year) || {}).label || '')}</b> AS THE <b>${esc((me && me.name) || '')}</b> <span>CHANGE</span></summary>
+        <div class="pk-league-b"><label><span>LEAGUE SEASON</span><select id="anyYear">${leagueOpts}</select></label>
+        <label><span>YOUR FRANCHISE</span><select id="anyTeam">${teams.map(t => `<option value="${esc(t.abbr)}"${t.abbr === ANY.team ? ' selected' : ''}>${esc(tName(t))}</option>`).join('')}</select></label>
+        <p class="muted">Your five replace that team's roster. Everyone else is the real league of that season.</p></div></details>
+      <div class="pk-go"><div class="pk-go-n"><b>${n}/5</b><small>${n >= 5 ? 'Your five is set' : 'Pick ' + (5 - n) + ' more'}</small></div><button type="button" class="btn btn-gold btn-big" id="anyStart"${n >= 5 ? '' : ' disabled'}>SIM THE SEASON</button></div>
+    </section>`;
     const redraw = () => { anySave(); drawAny(app); };
     const qi = UI.$('#anyQ', app);
     let tm = null;
     qi.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ANY.q = qi.value; const pos = qi.selectionStart; redraw(); const q2 = UI.$('#anyQ', app); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) { /* */ } } }, 160); });
     app.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
-      if (ANY.keys.length >= 10) return;
+      if (ANY.keys.length >= 5) return;
       const k = b.getAttribute('data-add'), y = +k.split('@')[1];
       ANY.keys.push(k);
       if (ANY.from !== 'pool' && !poolList().some(e => e.key === k) && ANY.ext.indexOf(y) < 0) ANY.ext.push(y);
@@ -209,12 +215,51 @@
       if (ANY.keys.length < 5) return;
       const ys = [...new Set(ANY.keys.map(k => +k.split('@')[1]).filter(y => ANY.ext.indexOf(y) >= 0))];
       const cfg = { mode: 'year', year: ANY.year, build: 'any', team: ANY.team, name: '', seed: Math.floor(Math.random() * 2147483646) + 1,
-        injuries: true, ratings: true, cap: 0, custom: ANY.keys.slice(0, 10), customYears: ys, picks: [] };
+        injuries: true, ratings: true, cap: 0, custom: ANY.keys.slice(0, 5), customYears: ys, picks: [] };
       CUR = { cfg, used: [], respins: 0, spin: null, dr: null };
       ensureData(cfg, app, () => startSim(app));
     });
   }
   const SEASONS_READY = () => C.SEASONS.filter(x => x.ready !== false);
+
+  // =====================================================================
+  // #/challenge: Season Mode's home. One big way in (pick any five), the wheel in one tap, the rest under CUSTOM.
+  // =====================================================================
+  function drawHome(app) {
+    const past = results(), cur = ls.get(KEY_CUR);
+    app.innerHTML = `<section class="sm-hero"><small>SEASON MODE</small><h1>PICK FIVE.<br>SIM A SEASON.</h1><p>Anyone who ever played. They play all 48 minutes, every night.</p></section>
+      ${cur ? '<a class="sm-continue" href="#/challenge/pick"><span><small>IN PROGRESS</small><b>CONTINUE YOUR DRAFT</b></span><i aria-hidden="true">&rsaquo;</i></a>' : ''}
+      <a class="sm-main" href="#/challenge/any"><small>START HERE</small><b>PICK ANY FIVE</b><span>Search every player from every season and take any five. Your call.</span><em>PLAY &rsaquo;</em></a>
+      <div class="sm-cards">
+        <button type="button" class="sm-card" id="smSpin"><b>SPIN THE WHEEL</b><span>Five spins, a random team each time. Take one player from each.</span></button>
+        <a class="sm-card" href="#/challenge/vs"><b>HEAD TO HEAD</b><span>Draft against a friend or the CPU, then play a series.</span></a>
+        <a class="sm-card" href="#/challenge/custom"><b>CUSTOM</b><span>One season, the all-time draft, a salary cap, ratings off, your franchise.</span></a>
+      </div>
+      ${past.length ? `<section class="sm-past">${UI.header('YOUR SEASONS', 'Saved on this device')}<div class="ch-past-list">${past.map((r, i) => `<a class="ch-past-i${r.exit === 'champion' ? ' champ' : ''}" href="#/challenge/result/${i}">${logo(r.team, 30)}<span><b>${esc(tName(r.team))}</b><small>${esc(r.label)} | ${esc(r.five.map(x => lastName(x.name)).join(', '))}</small></span><span class="ch-past-r"><b>${r.w}-${r.l}</b><small>${esc(r.exit === 'champion' ? 'CHAMPIONS' : r.result)}</small></span></a>`).join('')}</div></section>` : ''}`;
+    UI.$('#smSpin', app).addEventListener('click', () => {
+      // the newest season, the wheel, a random franchise: straight to the first spin
+      const ready = SEASONS_READY(), y = ready[ready.length - 1].year;
+      app.innerHTML = '<section class="ch-load"><div class="ch-spin-ring"></div><div>LOADING THE LEAGUE...</div></section>';
+      C.load(y).then(() => {
+        const ts = C.seasonData(y).teams;
+        startFrom(app, Object.assign({}, SETUP, { mode: 'year', year: y, build: 'wheel', team: ts[Math.floor(Math.random() * ts.length)].abbr, name: '', cap: 0, ratings: true }));
+      }).catch(e => UI.toast(e.message, 'error'));
+    });
+  }
+  // a draft from setup choices (the CUSTOM page and the one-tap wheel)
+  function startFrom(app, S) {
+    const isAll = S.mode === 'alltime';
+    const cfg = { mode: S.mode, year: isAll ? 2013 : S.year, build: S.build, team: S.team, name: (S.name || '').trim(),
+      injuries: S.injuries !== false, era: S.era || 2013, cap: +S.cap || 0, seasons: isAll && (S.skip || []).length ? C.SEASONS.map(x => x.year).filter(y => S.skip.indexOf(y) < 0) : null, noRatings: S.ratings === false && !S.cap, dupes: isAll && S.dupes ? 1 : 0, seed: Math.floor(Math.random() * 2147483646) + 1, picks: [] };
+    ensureData(cfg, app, () => {
+      try {
+        CUR = { cfg, used: [], respins: 1, spin: null, dr: isAll ? C.newDraft(cfg) : null };
+        VIEW = { pos: '', q: '', team: '', season: '', letter: '', sort: 'ovr', bud: '', lim: 60 };
+        saveCur();
+        location.hash = '#/challenge/pick';
+      } catch (e) { UI.toast('Could not start: ' + (e && e.message ? e.message : e), 'error'); }
+    });
+  }
 
   let MOREOPEN = false;   // MORE OPTIONS stays open across redraws
   function drawSetup(app) {
@@ -236,12 +281,7 @@
     }).join('');
     const eraBtns = C.SEASONS.filter(x => x.ready !== false).map(x => `<button type="button" class="ch-chip${+s.era === x.year ? ' on' : ''}" data-era="${x.year}">${esc(x.label)}</button>`).join('');
     app.innerHTML = `
-      <section class="ch-hero">
-        <div class="ch-hero-k">SEASON MODE</div>
-        <h1 class="ch-hero-t">PICK FIVE. SIM A SEASON.</h1>
-        <p class="ch-hero-p">Your five play all 48 minutes. Never hurt.</p>
-        <a class="btn btn-gold ch-any-cta" href="#/challenge/any">BUILD ANY TEAM<small>Anyone, any season. Ten KDs?</small></a>
-      </section>
+      <div class="pk-head"><div><small>SEASON MODE</small><h1>CUSTOM</h1></div><a class="btn btn-small" href="#/challenge">BACK</a></div>
       <div class="ch-setup">
         <div class="ch-step"><div class="ch-step-k">1 | THE POOL</div>
           <div class="ch-seg">
@@ -274,7 +314,7 @@
         <div class="ch-go"><button type="button" class="btn btn-gold btn-big" id="chStart"${s.team ? '' : ' disabled'}>${s.team ? 'START THE DRAFT' : 'PICK A FRANCHISE'}</button>
           ${ls.get(KEY_CUR) ? '<a class="btn" href="#/challenge/pick">BACK TO MY DRAFT</a>' : ''}</div>
       </div>
-      ${past.length ? `<section class="ch-past">${UI.header('YOUR RESULTS', 'Saved in this browser')}<div class="ch-past-list">${past.map((r, i) => `<a class="ch-past-i${r.exit === 'champion' ? ' champ' : ''}" href="#/challenge/result/${i}">${logo(r.team, 30)}<span><b>${esc(tName(r.team))}</b><small>${esc(r.label)} | ${esc(r.five.map(x => x.name.split(' ').slice(-1)[0]).join(', '))}</small></span><span class="ch-past-r"><b>${r.w}-${r.l}</b><small>${esc(r.exit === 'champion' ? 'CHAMPIONS' : r.result)}</small></span></a>`).join('')}</div></section>` : ''}`;
+`;
 
     UI.centerChips(app);
     const redraw = () => { ls.set(KEY_SETUP, SETUP); drawSetup(app); };
@@ -303,19 +343,7 @@
     const nm = UI.$('#chName');
     nm.addEventListener('input', () => { SETUP.name = nm.value; ls.set(KEY_SETUP, SETUP); });
     if (!ready) C.load(year).then(() => drawSetup(app)).catch(e => UI.toast(e.message, 'error'));
-    UI.$('#chStart').addEventListener('click', () => {
-      if (!SETUP.team) return;
-      const cfg = { mode: SETUP.mode, year: isAll ? 2013 : SETUP.year, build: SETUP.build, team: SETUP.team, name: (SETUP.name || '').trim(),
-        injuries: SETUP.injuries, era: SETUP.era || 2013, cap: +SETUP.cap || 0, seasons: isAll && (SETUP.skip || []).length ? C.SEASONS.map(x => x.year).filter(y => SETUP.skip.indexOf(y) < 0) : null, noRatings: SETUP.ratings === false && !SETUP.cap, dupes: isAll && SETUP.dupes ? 1 : 0, seed: Math.floor(Math.random() * 2147483646) + 1, picks: [] };
-      ensureData(cfg, app, () => {
-        try {
-          CUR = { cfg, used: [], respins: 1, spin: null, dr: isAll ? C.newDraft(cfg) : null };
-          VIEW = { pos: '', q: '', team: '', season: '', letter: '', sort: 'ovr', bud: '', lim: 60 };
-          saveCur();
-          location.hash = '#/challenge/pick';
-        } catch (e) { UI.toast('Could not start: ' + (e && e.message ? e.message : e), 'error'); }
-      });
-    });
+    UI.$('#chStart').addEventListener('click', () => { if (SETUP.team) startFrom(app, SETUP); });
   }
 
   // =====================================================================
@@ -444,7 +472,7 @@
     }
     app.innerHTML = `
       <div class="ch-top">${logo(me, 48)}<div><div class="ch-top-k">${esc(seasonLabel(cfg.year))} | ${esc(BUILD[cfg.build].label)}${cfg.noRatings ? ' | RATINGS OFF' : ''}${cfg.cap ? ' | $' + cfg.cap + 'M CAP' : ''}</div><div class="ch-top-t">${esc(cfg.name || tName(me))}</div></div>
-        <a class="btn btn-small" href="#/challenge">SETUP</a></div>
+        <a class="btn btn-small" href="#/challenge/custom">SETUP</a></div>
       ${slotsHtml(mine, teams, cfg.build === 'free')}
       ${capBar(cfg.cap, mine)}
       ${mine.length && !noR() ? fitHtml(C.lineupFit(mine)) : ''}
@@ -693,7 +721,7 @@
     const recent = dr.picks.slice().reverse();   // every pick so far, newest first: who is off the board
     app.innerHTML = `
       <div class="ch-top">${logo(me, 48)}<div><div class="ch-top-k">ALL-TIME | ${esc(BUILD[cfg.build].label)} | ${esc(seasonLabel(cfg.era))} RULES${cfg.noRatings ? ' | RATINGS OFF' : ''}${cfg.cap ? ' | $' + cfg.cap + 'M CAP' : ''}</div><div class="ch-top-t">${esc(cfg.name || tName(me))}</div></div>
-        <a class="btn btn-small" href="#/challenge">SETUP</a></div>
+        <a class="btn btn-small" href="#/challenge/custom">SETUP</a></div>
       ${slotsHtml(mine, teams, false)}
       ${capBar(cfg.cap, mine)}
       ${mine.length && !noR() ? fitHtml(C.lineupFit(mine)) : ''}
@@ -757,36 +785,63 @@
   function beginSim(app) {
     if (!CUR) return;
     try {
-      RUN = { ch: buildChallenge(CUR.cfg, CUR.dr), fast: false, paused: false, ticker: [] };
+      RUN = { ch: buildChallenge(CUR.cfg, CUR.dr), fast: false, paused: false, ticker: [], stop: 'regular', halt: null, done: 0 };
     } catch (e) { UI.toast('Could not start the season: ' + (e && e.message ? e.message : e), 'error'); return; }
     location.hash = '#/challenge/sim';
   }
   const onSim = () => /^#\/challenge\/sim/.test(location.hash);
+  // The season in stages (made to screen-record): the regular season runs, then a recap (record, seed, your five, the award
+  // race); then the play-in if you are in it, then one playoff round at a time, each with a series card; then the title.
+  // RUN.stop: what ends the stage running now ('regular', 'playIn', 'round', 'end'); RUN.halt: the card on screen.
+  const RNAMES = ['FIRST ROUND', 'CONFERENCE SEMIFINALS', 'CONFERENCE FINALS', 'NBA FINALS'];
+  function mySeries(ch) {
+    const b = ch.season.playoffs, out = [];
+    ((b && b.rounds) || []).forEach((list, ri) => (list || []).forEach(x => { if (x && (x.hi === ch.user || x.lo === ch.user)) out.push({ ri, x }); }));
+    return out;
+  }
+  const roundName = (ch, ri) => { const R = (ch.season.playoffs && ch.season.playoffs.rounds || []).length || 4, n = (ch.season.playoffs && ch.season.playoffs.R) || Math.max(R, 4); return RNAMES[ri + 4 - n] || 'ROUND ' + (ri + 1); };
+  const inPlayIn = ch => { const b = ch.season.playoffs; if (!b || b.stage !== 'playIn' || !b.playIn) return false; return JSON.stringify(b.playIn).indexOf('"' + ch.user + '"') >= 0; };
+  const outNow = ch => mySeries(ch).some(o => o.x.winner && o.x.winner !== ch.user);
+  function stageOver() {
+    const ch = RUN.ch, s = ch.season;
+    if (s.phase === 'done') return true;
+    if (RUN.stop === 'regular') return s.phase !== 'regular';
+    if (RUN.stop === 'playIn') return !s.playoffs || s.playoffs.stage !== 'playIn';
+    if (RUN.stop === 'round') return outNow(ch) || mySeries(ch).filter(o => o.x.winner).length > RUN.done;
+    return false;
+  }
   function drawSim(app) {
     if (!RUN) { location.hash = results().length ? '#/challenge/result' : '#/challenge'; return; }
     const ch = RUN.ch, me = teamOf(ch.teams, ch.user);
     app.innerHTML = `<section class="ch-sim" style="--c1:${esc(me.colors[0])}">
-        ${logo(me, 84)}<div class="ch-sim-t">${esc(tName(me))}</div>
-        <div class="ch-sim-k" id="chPhase">REGULAR SEASON</div>
-        <div class="ch-sim-rec" id="chRec">0-0</div>
+        <div class="ss-head">${logo(me, 60)}<div><div class="ch-sim-t">${esc(tName(me))}</div><div class="ch-sim-k" id="chPhase">REGULAR SEASON</div></div><div class="ch-sim-rec" id="chRec">0-0</div></div>
         <div class="ch-bar"><i id="chBar"></i></div>
-        <ol class="ch-tick" id="chTick"></ol>
-        <div class="row-btns center"><button type="button" class="btn btn-gold" id="chWatch"${RUN.fast ? ' disabled' : ''}>WATCH THE NEXT GAME</button><button type="button" class="btn" id="chFast"${RUN.fast ? ' disabled' : ''}>SKIP TO THE END</button></div>
+        <div id="chStage"><ol class="ch-tick" id="chTick">${RUN.ticker.join('')}</ol>
+        <div class="row-btns center"><button type="button" class="btn btn-gold" id="chWatch"${RUN.fast ? ' disabled' : ''}>WATCH THE NEXT GAME</button><button type="button" class="btn" id="chFast"${RUN.fast ? ' disabled' : ''}>FAST FORWARD</button></div></div>
       </section>`;
     UI.$('#chFast').addEventListener('click', () => { RUN.fast = true; RUN.watch = false; UI.$('#chFast').disabled = true; UI.$('#chWatch').disabled = true; });
     UI.$('#chWatch').addEventListener('click', () => { RUN.watch = true; UI.$('#chWatch').textContent = 'FINDING YOUR NEXT GAME...'; UI.$('#chWatch').disabled = true; });
     if (RUN.seen == null) RUN.seen = ch.season.order.length;
     RUN.paused = false;
     RUN.watching = null;
+    paintTop();
+    if (RUN.halt) { paintHalt(app); return; }
     tick();
+  }
+  function paintTop() {
+    const ch = RUN.ch, s = ch.season, pr = C.progress(ch);
+    const rec = UI.$('#chRec'), bar = UI.$('#chBar'), ph = UI.$('#chPhase');
+    if (rec) rec.textContent = pr.w + '-' + pr.l;
+    if (bar) bar.style.width = (pr.frac * 100).toFixed(1) + '%';
+    if (ph) ph.textContent = s.phase === 'regular' ? 'REGULAR SEASON' : s.phase === 'done' ? 'FINAL' : s.playoffs && s.playoffs.stage === 'playIn' ? 'PLAY-IN' : 'PLAYOFFS | ' + roundName(ch, (s.playoffs && s.playoffs.round || 1) - 1);
   }
   function tick() {
     if (!RUN) return;
     if (!onSim()) { RUN.paused = true; return; }
     const ch = RUN.ch, s = ch.season;
-    if (RUN.watching) return;
+    if (RUN.watching || RUN.halt) return;
     const beforeGames = Object.keys(s.boxScores).length;
-    const done = C.step(ch, RUN.fast ? 30 : RUN.watch ? 1 : 3);
+    const done = C.step(ch, RUN.fast ? (RUN.stop === 'end' ? 30 : 6) : RUN.watch ? 1 : RUN.stop === 'regular' ? 3 : 1);
     // the user's game that was just played, kept whole for the court view
     let mine = null;
     while (RUN.seen < s.order.length) {
@@ -794,14 +849,10 @@
       if (b && b.home && typeof b.home === 'object' && (b.home.abbr === ch.user || b.away.abbr === ch.user) && b.pbx) mine = b;
     }
     if (RUN.watch && mine && !done) { RUN.watch = false; RUN.watching = JSON.parse(JSON.stringify(mine)); drawWatch(document.getElementById('app'), RUN.watching); return; }
-    const pr = C.progress(ch);
-    const rec = UI.$('#chRec'), bar = UI.$('#chBar'), ph = UI.$('#chPhase'), tk = UI.$('#chTick');
-    if (rec) rec.textContent = pr.w + '-' + pr.l;
-    if (bar) bar.style.width = (pr.frac * 100).toFixed(1) + '%';
-    if (ph) ph.textContent = s.phase === 'regular' ? 'REGULAR SEASON' : s.phase === 'done' ? 'FINAL' : 'PLAYOFFS | ' + (['FIRST ROUND', 'CONFERENCE SEMIFINALS', 'CONFERENCE FINALS', 'NBA FINALS'][(s.playoffs && s.playoffs.round || 1) - 1] || '');
-    if (tk && !RUN.fast && Object.keys(s.boxScores).length > beforeGames) {
-      const ids = Object.keys(s.boxScores).slice(beforeGames);
-      ids.forEach(id => {
+    paintTop();
+    const tk = UI.$('#chTick');
+    if (tk && Object.keys(s.boxScores).length > beforeGames) {
+      Object.keys(s.boxScores).slice(beforeGames).forEach(id => {
         const b = s.boxScores[id];
         if (!b || !b.home || typeof b.home !== 'object') return;
         const side = b.home.abbr === ch.user ? 'home' : b.away.abbr === ch.user ? 'away' : null;
@@ -812,11 +863,74 @@
         RUN.ticker.unshift(`<li class="${us.pts > them.pts ? 'w' : 'l'}"><b>${us.pts > them.pts ? 'W' : 'L'}</b> ${us.pts}-${them.pts} ${side === 'home' ? 'vs' : 'at'} ${esc(them.abbr)}<small>${top && ch.players[top.id] ? esc(ch.players[top.id].name) + ' ' + top.pts : ''}</small></li>`);
       });
       RUN.ticker.length = Math.min(RUN.ticker.length, 5);
-      tk.innerHTML = RUN.ticker.join('');
+      if (!RUN.fast) tk.innerHTML = RUN.ticker.join('');
     }
+    if (RUN.stop !== 'end' && stageOver()) { RUN.halt = RUN.stop === 'regular' ? 'regular' : s.phase === 'done' || outNow(ch) || RUN.stop === 'playIn' && !mySeries(ch).length ? 'final' : RUN.stop; RUN.fast = false; paintHalt(document.getElementById('app')); return; }
     if (done) { finish(); return; }
-    setTimeout(tick, RUN.fast ? 0 : 16);
+    setTimeout(tick, RUN.fast ? 0 : RUN.stop === 'regular' ? 16 : 260);   // a playoff game at a time, slow enough to feel
   }
+  // the card between stages
+  function paintHalt(app) {
+    const ch = RUN.ch, s = ch.season, me = teamOf(ch.teams, ch.user), st = s.standings[ch.user] || { w: 0, l: 0 };
+    const el = UI.$('#chStage', app); if (!el) return;
+    const go = (label, fn) => `<button type="button" class="btn btn-gold btn-big ss-go" id="ssGo">${label}</button>` + (fn ? '' : '');
+    const next = (stop, label) => ({ stop, label });
+    let html = '', act = null;
+    if (RUN.halt === 'regular') {
+      const S = C.summary(ch), conf = (S.team && S.team.conf) || 'West', list = (S.standings && S.standings[conf]) || [], seed = list.findIndex(x => x.abbr === ch.user) + 1;
+      const aw = S.awards || {}, awRow = (k, n) => aw[k] ? `<li class="${aw[k].mine ? 'mine' : ''}"><small>${n}</small><b>${esc(aw[k].name)}</b><span>${aw[k].line ? f1(aw[k].line.pts) + ' PTS' : ''}</span></li>` : '';
+      const pi = inPlayIn(ch), ser = mySeries(ch);
+      act = pi ? next('playIn', 'PLAY THE PLAY-IN') : ser.length ? next('round', 'START THE PLAYOFFS') : next('end', 'SEE THE FULL SEASON');
+      const opp = ser.length ? (ser[0].x.hi === ch.user ? ser[0].x.lo : ser[0].x.hi) : null;
+      html = `<div class="ss-card"><small class="ss-k">REGULAR SEASON FINAL</small><div class="ss-big">${st.w}-${st.l}</div>
+        <p class="ss-sub">#${seed} in the ${esc(conf)}${pi ? ' | INTO THE PLAY-IN' : ser.length ? ' | PLAYOFFS: ' + esc(roundName(ch, 0)) + ' vs ' + esc(teamOf(ch.teams, opp).name) : ' | MISSED THE PLAYOFFS'}</p>
+        <div class="ss-grid">
+          <section><h4>YOUR FIVE</h4><table class="ss-t"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${S.five.map(p => `<tr><td>${esc(lastName(p.name))}${p.tags && p.tags.length ? ' <em>' + esc(p.tags[0]) + '</em>' : ''}</td><td>${p.line ? f1(p.line.pts) : '-'}</td><td>${p.line ? f1(p.line.reb) : '-'}</td><td>${p.line ? f1(p.line.ast) : '-'}</td></tr>`).join('')}</tbody></table></section>
+          <section><h4>AWARDS</h4><ul class="ss-aw">${awRow('mvp', 'MVP')}${awRow('dpoy', 'DEFENSIVE PLAYER')}${awRow('roy', 'ROOKIE')}${awRow('smoy', 'SIXTH MAN')}</ul></section>
+          <section><h4>${esc(conf.toUpperCase())}</h4><ol class="ss-conf">${list.slice(0, 10).map((x, i) => `<li class="${x.abbr === ch.user ? 'mine' : ''}${i === 5 || i === 9 ? ' cut' : ''}"><span>${i + 1}</span>${logo(teamOf(ch.teams, x.abbr), 20)}<b>${esc(teamOf(ch.teams, x.abbr).name)}</b><small>${x.w}-${x.l}</small></li>`).join('')}</ol></section>
+        </div>${go(act.label)}</div>`;
+      if (window.SFX) { try { window.SFX.play(ser.length || pi ? 'chime' : 'buzzer'); } catch (e) { /* */ } }
+    } else {
+      const ser = mySeries(ch), last = ser.filter(o => o.x.winner).slice(-1)[0], champ = s.phase === 'done' && (s.champion || (s.playoffs && s.playoffs.champion)) === ch.user;
+      const lostPI = RUN.stop === 'playIn' && !ser.length;
+      if (last || lostPI) {
+        const x = last && last.x, won = x && x.winner === ch.user, oppA = x ? (x.hi === ch.user ? x.lo : x.hi) : null, w = x ? (x.hi === ch.user ? x.hw : x.lw) : 0, l = x ? (x.hi === ch.user ? x.lw : x.hw) : 0;
+        const opp = oppA ? teamOf(ch.teams, oppA) : null;
+        const games = x ? (s.order || []).map(id => s.boxScores[id]).filter(b => b && b.playoff && b.home && typeof b.home === 'object' && ((b.home.abbr === ch.user && b.away.abbr === oppA) || (b.away.abbr === ch.user && b.home.abbr === oppA))) : [];
+        const dots = games.map(b => { const us = b.home.abbr === ch.user ? b.home : b.away, th = b.home.abbr === ch.user ? b.away : b.home; return `<i class="${us.pts > th.pts ? 'w' : 'l'}" title="${us.pts}-${th.pts}">${us.pts > th.pts ? 'W' : 'L'}</i>`; }).join('');
+        const alive = won && !champ;
+        act = alive ? next('round', 'SIM THE ' + roundName(ch, last.ri + 1)) : next('end', champ ? 'SEE THE FULL SEASON' : 'FINISH THE PLAYOFFS');
+        if (champ) {
+          html = `<div class="ss-card ss-champ"><div class="ss-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div><small class="ss-k">${esc(roundName(ch, last.ri))} | ${w}-${l} vs ${esc(opp.name)}</small>${logo(me, 96)}<div class="ss-big">CHAMPIONS</div><p class="ss-sub">${esc(tName(me))} | ${st.w}-${st.l}</p>${go(act.label)}</div>`;
+          if (window.SFX) { try { window.SFX.play('crowd'); } catch (e) { /* */ } }
+        } else if (lostPI) {
+          html = `<div class="ss-card ss-out"><small class="ss-k">PLAY-IN</small><div class="ss-big">OUT IN THE PLAY-IN</div><p class="ss-sub">So close. ${st.w}-${st.l} and one game short.</p>${go(act.label)}</div>`;
+          if (window.SFX) { try { window.SFX.play('buzzer'); } catch (e) { /* */ } }
+        } else {
+          html = `<div class="ss-card${won ? ' ss-won' : ' ss-out'}"><small class="ss-k">${esc(roundName(ch, last.ri))}</small>
+            <div class="ss-vs">${logo(me, 64)}<div class="ss-score"><b>${w}</b><span>-</span><b>${l}</b></div>${logo(opp, 64)}</div>
+            <div class="ss-big">${won ? 'SERIES WON' : 'ELIMINATED'}</div><p class="ss-sub">${won ? 'Past the ' : 'Out to the '}${esc(tName(opp))}</p><div class="ss-dots">${dots}</div>${go(act.label)}</div>`;
+          if (window.SFX) { try { window.SFX.play(won ? 'land' : 'buzzer'); } catch (e) { /* */ } }
+        }
+      } else {
+        // straight from the play-in into the bracket
+        act = next('round', 'START THE PLAYOFFS');
+        const ser0 = mySeries(ch)[0], opp = ser0 ? teamOf(ch.teams, ser0.x.hi === ch.user ? ser0.x.lo : ser0.x.hi) : null;
+        html = `<div class="ss-card ss-won"><small class="ss-k">PLAY-IN</small><div class="ss-big">YOU'RE IN</div><p class="ss-sub">${opp ? esc(roundName(ch, 0)) + ' vs the ' + esc(tName(opp)) : 'On to the playoffs'}</p>${go(act.label)}</div>`;
+        if (window.SFX) { try { window.SFX.play('land'); } catch (e) { /* */ } }
+      }
+    }
+    el.innerHTML = html;
+    el.scrollIntoView && window.scrollTo({ top: 0, behavior: 'smooth' });
+    const b = UI.$('#ssGo', el);
+    if (b) b.addEventListener('click', () => {
+      if (act.stop === 'round') RUN.done = mySeries(ch).filter(o => o.x.winner).length;
+      RUN.stop = act.stop; RUN.halt = null; RUN.fast = act.stop === 'end';
+      if (ch.season.phase === 'done') { finish(); return; }
+      drawSim(document.getElementById('app'));
+    });
+  }
+  const f1 = v => (v == null || isNaN(v) ? '-' : (Math.round(v * 10) / 10).toFixed(1));
   function finish() {
     const ch = RUN.ch;
     const r = C.summary(ch);
