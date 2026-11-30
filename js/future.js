@@ -74,6 +74,9 @@
   CHANGES.push(
     { id: 'firstFive', cat: 'format', w: 0.6, once: true, from: 2028, headline: 'First Round Goes Back To Best-Of-Five', body: 'From {season}, first-round series are best-of-five: less rest for the favorites, more upsets.' },
     { id: 'reseed', cat: 'format', w: 0.6, once: true, from: 2028, headline: 'Playoffs Reseeded Every Round', body: 'From {season}, the best seed left in each conference always plays the lowest seed left.' });
+  // a bigger play-in: seeds 7 to 12 (9 v 12 and 10 v 11 first, the winners become the 9 and 10)
+  CHANGES.push(
+    { id: 'bigPlayIn', cat: 'format', w: 0.6, once: true, from: 2028, headline: 'Play-In Grows To Seeds 7 Through 12', body: 'From {season}, twelve teams a conference stay alive: 9 v 12 and 10 v 11 open the play-in, the winners play on for the last spots.' });
   // alternatives the GM can pick instead of a proposal (alt: never proposed on their own)
   CHANGES.push(
     { id: 'shotClock22', cat: 'game', alt: true, once: true, mods: { pace: 1.03, tov: 1.015 }, headline: 'Shot Clock Cut To 22 Seconds', body: 'A smaller step: 22 seconds from {season}. A little more pace, a few more rushed shots.' },
@@ -226,6 +229,7 @@
     supermaxGone: [['supermaxGone', 'ELIMINATE IT'], ['none', 'KEEP THE SUPERMAX']],
     firstFive: [['firstFive', 'BEST-OF-FIVE FIRST ROUND'], ['none', 'KEEP BEST-OF-SEVEN']],
     reseed: [['reseed', 'RESEED EVERY ROUND'], ['none', 'KEEP THE BRACKET']],
+    bigPlayIn: [['bigPlayIn', 'SEEDS 7 TO 12'], ['none', 'KEEP 7 TO 10']],
     robotRefs: [['robotRefs', 'ROBOT REFS'], ['replayAll', 'AI REPLAY ONLY'], ['none', 'KEEP HUMAN REFS']]
   };
   function propose(state, c, next, done, rng) {
@@ -486,6 +490,7 @@
       if (act.indexOf('firstFive') >= 0 && s.playoffSpec.wins && s.playoffSpec.wins.length >= 4) s.playoffSpec.wins[0] = 3;
       if (act.indexOf('reseed') >= 0) s.playoffSpec.reseed = true;
     }
+    if (active(state, state.year).some(function (c) { return c.id === 'bigPlayIn'; })) s.playInBig = true; else delete s.playInBig;
     // new awards arrive (js/awards.js gives them from these seasons)
     var NEWAW = { 2029: ['hustle', 'Hustle Award', 'For the player who does the dirty work best: steals, blocks, offensive boards and loose balls.'],
       2030: ['teammate', 'Teammate Of The Year', 'For the veteran who makes his team better off the stat sheet: leadership, a winning culture and time for the young players.'],
