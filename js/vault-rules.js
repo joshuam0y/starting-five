@@ -1,0 +1,183 @@
+// The Vault: every game rule and number in one place. The browser mock (js/vault-mock.js) and the page (js/ui-vault.js)
+// read it here; supabase/vault.sql mirrors the same numbers and formulas (look for "mirrors js/vault-rules.js").
+// Change a number here, change it there too. All math is whole numbers so both sides give the same result.
+(function (root) {
+  'use strict';
+  const R = {};
+
+  // ---------- tiers ----------
+  R.TIERS = ['BRONZE', 'SILVER', 'GOLD', 'EMERALD', 'SAPPHIRE', 'RUBY', 'AMETHYST', 'DIAMOND', 'PINK DIAMOND', 'GALAXY'];
+  R.TIER_OVR = [0, 76, 80, 83, 86, 89, 92, 95, 97, 99];        // base tier: the highest whose overall floor the season reaches
+  R.TIER_MULT = [100, 108, 116, 125, 135, 146, 158, 171, 185, 200];   // percent on every power number
+  R.tierOfOvr = ovr => { let t = 0; R.TIER_OVR.forEach((f, i) => { if (ovr >= f) t = i; }); return t; };
+  R.stepName = step => R.TIERS[Math.floor(step / 3)] + ' ' + (step % 3 + 1);   // board level: 0 = BRONZE 1 ... 29 = GALAXY 3
+  R.MAX_STEP = 29;
+
+  // ---------- card stats ----------
+  R.STATS = ['off', 'def', 'reb', 'pm'];
+  R.STAT_LABEL = { off: 'OFF', def: 'DEF', reb: 'REB', pm: 'PM' };
+  R.MAX_LEVEL = 10; R.MAX_STARS = 3;
+  R.LEVEL_PCT = 3;     // +3% per level above 1
+  R.STAR_PCT = 6;      // +6% per star
+  // a Pro's bonus: 10% plus the average level of the two copies (two level 10s make +20%, two level 1s +11%)
+  R.proPct = (la, lb) => 10 + Math.floor((la + lb) / 2);
+  // the big number: raw 0 to 99 (from the ratings, tools/build-vault-cards.js) times tier, level, Pro and stars
+  R.power = (raw, tier, level, pro, stars) =>
+    Math.floor((400 + 12 * raw) * R.TIER_MULT[tier] * (100 + R.LEVEL_PCT * (level - 1) + pro + R.STAR_PCT * stars) / 10000);
+  R.powers = c => { const o = {}; R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, c.level || 1, c.pro_pct || 0, c.stars || 0); }); return o; };
+  R.strength = p => Math.floor((p.off + p.def + p.reb + p.pm) / 4);
+
+  // ---------- levels ----------
+  R.xpNeed = (level, tier) => level * (80 + 20 * tier);            // XP from this level to the next
+  R.FEED_XP = [40, 60, 90, 130, 180, 250, 340, 460, 620, 850];      // XP a fed card gives, by its tier
+  R.feedXp = (food, target) => (R.FEED_XP[food.tier] + 10 * ((food.level || 1) - 1)) * (food.base === target.base ? 2 : 1);
+  R.feeFor = (targetTier, n) => n * (10 + 10 * targetTier);           // coins per fed card
+  R.addXp = (level, xp, tier, add) => {
+    xp += add;
+    while (level < R.MAX_LEVEL && xp >= R.xpNeed(level, tier)) { xp -= R.xpNeed(level, tier); level++; }
+    if (level >= R.MAX_LEVEL) xp = 0;
+    return { level, xp };
+  };
+
+  // ---------- store ----------
+  // odds are percent per card, [tier, percent]; every pack has 3 cards
+  R.PACK_CARDS = 3;
+  R.PACKS = [
+    { name: 'BRONZE', price: 250, odds: [[0, 88], [1, 11], [2, 1]] },
+    { name: 'SILVER', price: 500, odds: [[0, 30], [1, 58], [2, 11], [3, 1]] },
+    { name: 'GOLD', price: 1000, odds: [[1, 30], [2, 58], [3, 11], [4, 1]] },
+    { name: 'EMERALD', price: 2000, odds: [[2, 30], [3, 58], [4, 11], [5, 1]] },
+    { name: 'SAPPHIRE', price: 3500, odds: [[3, 30], [4, 58], [5, 11], [6, 1]] },
+    { name: 'RUBY', price: 6000, odds: [[4, 30], [5, 58], [6, 11], [7, 1]] },
+    { name: 'AMETHYST', price: 10000, odds: [[5, 30], [6, 58], [7, 11], [8, 1]] },
+    { name: 'DIAMOND', price: 16000, odds: [[6, 35], [7, 55], [8, 9], [9, 1]] }
+  ];
+  R.rollOdds = (odds, roll100) => { let acc = 0; for (const [t, p] of odds) { acc += p; if (roll100 < acc) return t; } return odds[odds.length - 1][0]; };
+  R.SELL = [15, 25, 40, 65, 100, 160, 250, 400, 650, 1000];        // quick-sell coins by tier
+  R.sellValue = c => R.SELL[c.tier] * (c.pro ? 2 : 1) * (1 + (c.stars || 0)) + 5 * ((c.level || 1) - 1);
+
+  // ---------- energy ----------
+  R.ENERGY_MAX = 10; R.ENERGY_SEC = 1800; R.GAME_COST = 1;
+  R.REFILL_COINS = 150; R.AD_PER_DAY = 3;
+
+  // ---------- start ----------
+  R.START_COINS = 2000;
+  R.START_CARDS = [0, 0, 0, 0, 0, 0, 1, 1];                         // tiers of the 8 starter cards
+  R.START_BOOSTS = { hot: 1, clamp: 1, pass: 1, clutch: 1 };
+
+  // ---------- daily ----------
+  R.loginCoins = streak => 100 + 50 * Math.min(Math.max(streak, 1) - 1, 6);   // day 1: 100, day 7 and on: 400
+  // three a day, in turn: day number d gets MISSIONS[(3d + k) % 7] for k = 0, 1, 2
+  R.MISSIONS = [
+    { id: 'play3', label: 'Play 3 games', key: 'games', goal: 3, coins: 150 },
+    { id: 'win2', label: 'Win 2 games', key: 'wins', goal: 2, coins: 200 },
+    { id: 'pick3', label: 'Flip 3 board tiles', key: 'picks', goal: 3, coins: 120 },
+    { id: 'feed5', label: 'Feed 5 cards', key: 'fed', goal: 5, coins: 150 },
+    { id: 'pack1', label: 'Open a pack', key: 'packs', goal: 1, coins: 100 },
+    { id: 'ranked1', label: 'Play a ranked game', key: 'ranked', goal: 1, coins: 150 },
+    { id: 'sweep', label: 'Win a game 4-0', key: 'sweeps', goal: 1, coins: 250, boost: 'hot' }
+  ];
+  R.missionsFor = day => [0, 1, 2].map(k => R.MISSIONS[(3 * day + k) % R.MISSIONS.length]);
+  // the day number (days since 1970-01-01) in Pacific time, like the Daily
+  R.dayNum = (now) => {
+    const s = new Date(now || Date.now()).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    return Math.round(Date.parse(s + 'T00:00:00Z') / 86400000);
+  };
+
+  // ---------- boosts (one use each) ----------
+  R.BOOSTS = {
+    hot: { name: 'HOT HAND', text: '+20% to your side', pct: 20, ot: true, q: true },
+    clamp: { name: 'CLAMP', text: '-15% to their side', pct: 15, ot: true, q: true },
+    pass: { name: 'FREE PASS', text: 'Skip the position rule', pct: 0, ot: false, q: true },
+    clutch: { name: 'CLUTCH', text: '+30% in overtime', pct: 30, ot: true, q: false }
+  };
+  R.BOOST_KEYS = ['hot', 'clamp', 'pass', 'clutch'];
+
+  // ---------- games ----------
+  R.POS_BONUS = 15;    // a quarter that favors a position: +15% for those cards
+  R.POS_LOCK = 40;     // a quarter locked to a position: other cards lose 40%
+  R.posGroup = pos => { const p = String(pos || '').split('-')[0]; return p === 'C' ? 'C' : (p === 'PG' || p === 'SG') ? 'G' : 'F'; };
+  R.POS_NAME = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
+  // team chemistry: +4% for each other card from his team, +3% for each from his season, at most +12%
+  R.chemPct = (c, five) => {
+    let t = 0, s = 0;
+    five.forEach(o => { if (o === c) return; if (o.team === c.team) t++; if (o.season === c.season) s++; });
+    return Math.min(12, 4 * t + 3 * s);
+  };
+  // four quarters, made by the server: one or two stats each, a position rule sometimes, one quarter takes two cards
+  R.genQuarters = rnd => {
+    const dbl = Math.floor(rnd() * 4), qs = [];
+    for (let i = 0; i < 4; i++) {
+      const a = Math.floor(rnd() * 4), stats = [R.STATS[a]];
+      if (rnd() < 0.3) stats.push(R.STATS[(a + 1 + Math.floor(rnd() * 3)) % 4]);
+      const x = rnd(), pos = ['G', 'F', 'C'][Math.floor(rnd() * 3)];
+      const rule = x < 0.35 ? { t: 'bonus', pos } : x < 0.5 ? { t: 'lock', pos } : null;
+      qs.push({ stats, rule, n: i === dbl ? 2 : 1 });
+    }
+    return qs;
+  };
+  R.genOt = rnd => ({ stats: [R.STATS[Math.floor(rnd() * 4)]], rule: null, n: 1 });
+  // one card's points in a quarter
+  R.cardQ = (c, q, pass) => {
+    let v = 0; q.stats.forEach(s => { v += c[s]; });
+    let m = 100 + (c.chem || 0);
+    if (q.rule && !pass) {
+      const hit = R.posGroup(c.pos) === q.rule.pos;
+      if (q.rule.t === 'bonus' && hit) m += R.POS_BONUS;
+      if (q.rule.t === 'lock' && !hit) m -= R.POS_LOCK;
+    }
+    return Math.floor(v * m / 100);
+  };
+  // a side's points: its cards, then its own boost (hot, clutch) and the other side's clamp
+  R.sideQ = (cards, q, boost, clampedBy) => {
+    let t = 0; cards.forEach(c => { t += R.cardQ(c, q, boost === 'pass'); });
+    if (boost === 'hot' || boost === 'clutch') t = Math.floor(t * (100 + R.BOOSTS[boost].pct) / 100);
+    if (clampedBy) t = Math.floor(t * (100 - R.BOOSTS.clamp.pct) / 100);
+    return t;
+  };
+  // the server's pick for a bot or a saved five: the cards best suited to this quarter compared with what they are good at
+  // (points here minus their average power times the stats in play), ties to more points, then to the lower slot
+  R.botPick = (cards, used, q) => {
+    const left = cards.map((c, i) => i).filter(i => used.indexOf(i) < 0);
+    const key = i => { const c = cards[i]; return R.cardQ(c, q, false) - Math.floor((c.off + c.def + c.reb + c.pm) * q.stats.length / 4); };
+    left.sort((a, b) => key(b) - key(a) || R.cardQ(cards[b], q, false) - R.cardQ(cards[a], q, false) || a - b);
+    return left.slice(0, q.n);
+  };
+  // overtime: each side picks any one of its five again; the bot takes the most points
+  R.botOtPick = (cards, q) => {
+    let best = 0; cards.forEach((c, i) => { if (R.cardQ(c, q, false) > R.cardQ(cards[best], q, false)) best = i; });
+    return [best];
+  };
+  // ladder tier from your lineup's average strength: the highest tier whose floor (a 60 raw card at level 1) you reach
+  R.tierFloor = t => R.power(60, t, 1, 0, 0);
+  R.ladderTier = avg => { let t = 0; for (let i = 0; i < R.TIERS.length; i++) if (avg >= R.tierFloor(i)) t = i; return t; };
+  R.BOT_FACTOR = 96;   // a bot's average strength aims at 96% of yours (its level is set to get closest)
+  R.BOT_NAMES = ['Night Shift', 'Glass Cleaners', 'Bench Mob', 'Iron Five', 'Fast Break Club', 'Paint Patrol', 'Corner Three', 'Full Court', 'Pick and Roll', 'Backdoor Bunch', 'Shot Clock', 'The Rim Rattlers'];
+
+  // ---------- rewards ----------
+  R.reward = (kind, won, tier) => ({
+    coins: kind === 'ranked' ? (won ? 80 : 20) : (won ? 40 + 10 * tier : 10),
+    picks: won ? 2 : 1
+  });
+  R.ELO_K = 32; R.RATING_START = 1000;
+  R.elo = (me, opp, won) => Math.round(R.ELO_K * ((won ? 1 : 0) - 1 / (1 + Math.pow(10, (opp - me) / 400))));
+  R.weekPoints = won => (won ? 3 : 1);
+  R.WEEKLY = [[1, 5000], [3, 3000], [10, 1500], [50, 700], [100, 300]];   // [up to rank, coins]
+  R.weeklyPrize = rank => { for (const [r, c] of R.WEEKLY) if (rank <= r) return c; return 0; };
+
+  // ---------- the board ----------
+  // 25 tiles: the top card, 17 cards, 5 coin piles, an energy refill and a boost
+  R.BOARD_CARDS = 17; R.BOARD_COINS = 5;
+  R.topLevel = step => [1, 4, 7][step % 3];
+  R.boardCoins = (bt, roll3) => (30 + 20 * bt) * (1 + roll3);
+  // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 17 one above
+  R.boardTier = (k, ladder, bt, rnd) => {
+    const base = Math.min(ladder, bt);
+    if (k < 2) return Math.min(base + 1, bt);
+    const x = rnd();
+    return Math.max(0, x < 0.5 ? base : x < 0.85 ? base - 1 : base - 2);
+  };
+
+  root.VAULT_RULES = R;
+  if (typeof module !== 'undefined' && module.exports) module.exports = R;
+})(typeof window !== 'undefined' ? window : globalThis);
