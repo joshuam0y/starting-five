@@ -1,0 +1,353 @@
+// #/vault: The Vault, the private card-collecting mode. Every action goes to the server (supabase/vault.sql) through
+// UI.profile.rpc; with ?vaultmock=1 it goes to js/vault-mock.js instead (this browser only, no allowlist).
+// Screens: team pick, home (lineup, missions), store, cards, sets, game, board, ladder. Not linked from any menu.
+(function () {
+  'use strict';
+  const UI = window.UI, R = window.VAULT_RULES;
+  if (!UI || !R) return;
+  const P = UI.pages = UI.pages || {}, esc = UI.esc;
+  const MOCK = /[?&]vaultmock=1\b/.test(location.search);
+  const rpc = (n, a) => (MOCK ? window.VAULT_MOCK.rpc(n, a) : UI.profile.rpc(n, a));
+  const S = { st: null, view: 'home', sel: [], selMode: false, feedFor: null, sort: 'power', setKind: 'team', openSet: null, reveal: null, busy: false, ladder: null, pickTeam: null, slot: null };
+  const TIER_CLS = t => 'vt' + t;
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  const short = y => (y - 1) + '-' + String(y).slice(2);
+  const err = e => UI.toast((e && e.message) || String(e), 'error');
+
+  // ---------- data ----------
+  let dataP = null;
+  const loadData = () => dataP || (dataP = window.VAULT_CARDS ? Promise.resolve() : new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'data/vault-cards.js'; s.onload = res; s.onerror = () => { dataP = null; rej(new Error('The cards did not load.')); };
+    document.head.appendChild(s);
+  }));
+  let CATI = null;
+  const catById = id => {
+    if (!CATI) { CATI = {}; const f = window.VAULT_CARDS.fields; window.VAULT_CARDS.rows.forEach(r => { const o = {}; f.forEach((k, i) => { o[k] = r[i]; }); CATI[o.id] = o; }); }
+    return CATI[id];
+  };
+  const catSnap = id => { const c = catById(id); return c && Object.assign({}, c, { base: c.id.split('@')[0], level: 1, stars: 0, pro: false, pro_pct: 0, off: R.power(c.off, c.tier, 1, 0, 0), def: R.power(c.def, c.tier, 1, 0, 0), reb: R.power(c.reb, c.tier, 1, 0, 0), pm: R.power(c.pm, c.tier, 1, 0, 0) }); };
+  async function refresh() { S.st = await rpc('vault_state'); return S.st; }
+  async function act(name, args, after) {
+    if (S.busy) return null;
+    S.busy = true;
+    try { const r = await rpc(name, args); await refresh(); if (after) after(r); return r; } catch (e) { err(e); return null; } finally { S.busy = false; draw(); }
+  }
+
+  // ---------- a card ----------
+  function face(c) { return UI.faceGen((c.base || String(c.card_id || c.id).split('@')[0]) + '|' + c.name, c.c1, '#e9e9e9'); }
+  function cardHtml(c, o) {
+    o = o || {};
+    const lvl = c.level || 1, need = R.xpNeed(lvl, c.tier), xp = lvl >= R.MAX_LEVEL ? 100 : Math.min(100, Math.round(100 * (c.xp || 0) / need));
+    const stars = c.pro ? '<span class="vc-crown" title="Pro">&#9819;</span>' + '<span class="vc-star">&#9733;</span>'.repeat(c.stars || 0) : '';
+    const season = /s$/.test(String(c.card_id || '')) ? '2026-27' : short(c.season);
+    return `<div class="vc ${TIER_CLS(c.tier)}${o.small ? ' sm' : ''}${o.sel ? ' sel' : ''}${o.used ? ' used' : ''}${o.lineup ? ' inl' : ''}" style="--c1:${esc(c.c1 || '#333')};--c2:${esc(c.c2 || '#999')}"${o.attr || ''}>
+      <div class="vc-in"><span class="vc-num">${esc(c.num || '')}</span><span class="vc-shine"></span>
+      <span class="vc-tier">${esc(R.TIERS[c.tier])}</span><span class="vc-kind k-${esc(String(c.kind).toLowerCase())}">${esc(c.kind)}</span>
+      <img class="vc-face" src="${face(c)}" alt="">
+      <span class="vc-pro">${stars}</span>
+      <b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(season)} ${esc(c.team)} | ${esc(String(c.pos).split('-')[0])}</small>
+      <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
+      <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}</div></div>`;
+  }
+  const silhouette = c => `<div class="vc sm ghost ${TIER_CLS(c.tier)}"><div class="vc-in"><span class="vc-tier">${esc(R.TIERS[c.tier])}</span><span class="vc-ghost"></span><b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(short(c.season))} ${esc(c.team)}</small></div></div>`;
+
+  // ---------- shell ----------
+  let APP = null;
+  const TABS = [['home', 'HOME'], ['board', 'BOARD'], ['store', 'STORE'], ['cards', 'CARDS'], ['sets', 'SETS'], ['ladder', 'LADDER']];
+  function topBar() {
+    const w = S.st.wallet, m = Math.floor(w.next_in / 60), s = w.next_in % 60;
+    return `<div class="vx-top"><b class="vx-brand">THE VAULT${MOCK ? ' <small>MOCK</small>' : ''}</b>
+      <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span><span class="vx-pill pk">${w.picks} PICK${w.picks === 1 ? '' : 'S'}</span></div>
+      <nav class="vx-tabs">${TABS.map(([k, l]) => `<a href="#/vault/${k}" class="${S.view === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
+  }
+  function draw() {
+    if (!APP || !APP.isConnected || !S.st) return;
+    if (S.st.needs_team) { APP.innerHTML = `<div class="vx">${teamPicker()}</div>`; return; }
+    const live = S.st.match;
+    const v = S.view === 'game' || (live && S.view === 'home' && S.resume) ? 'game' : S.view;
+    const body = { home, board, store, cards, sets, ladder, game }[v] || home;
+    APP.innerHTML = `<div class="vx">${topBar()}<div class="vx-body">${body()}</div>${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
+  }
+
+  // ---------- team pick ----------
+  function teamPicker() {
+    const V = window.VAULT_CARDS, teams = (V.teams || []).filter(t => V.starters[t.abbr]).sort((a, b) => (a.city + a.name < b.city + b.name ? -1 : 1));
+    const t = S.pickTeam && teams.find(x => x.abbr === S.pickTeam);
+    const five = t ? V.starters[t.abbr].map(catSnap) : [];
+    return `<div class="vx-hero"><h2>PICK YOUR TEAM</h2><p>Your starter five comes from their roster.</p></div>
+      <div class="vx-teams">${teams.map(x => `<button type="button" class="vx-team${S.pickTeam === x.abbr ? ' on' : ''}" data-team="${esc(x.abbr)}" style="--c1:${esc(x.colors[0])};--c2:${esc(x.colors[1] || '#fff')}">
+        ${x.logo && !UI.noArt() ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : `<b class="vx-tl">${esc(x.abbr)}</b>`}<small>${esc(x.name.toUpperCase())}</small></button>`).join('')}</div>
+      ${t ? `<div class="vx-five"><h3>${esc((t.city + ' ' + t.name).toUpperCase())}</h3><div class="vx-row">${five.map(c => cardHtml(c, { small: true })).join('')}</div>
+        <button type="button" class="vx-btn gold big" data-act="start">START WITH THE ${esc(t.name.toUpperCase())}</button></div>` : ''}`;
+  }
+
+  // ---------- home ----------
+  function home() {
+    const st = S.st, w = st.wallet, cards = st.cards, by = {}; cards.forEach(c => { by[c.uid] = c; });
+    const five = (st.lineup || []).map(id => by[id]).filter(Boolean), chem = five.map(c => R.chemPct(c, five));
+    const avg = five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0, tier = R.ladderTier(avg);
+    const live = st.match;
+    return `${st.prize ? `<div class="vx-note gold">LAST WEEK: #${st.prize.rank} | ${fmt(st.prize.coins)} COINS <button type="button" class="vx-btn gold" data-act="weekly">CLAIM</button></div>` : ''}
+      ${w.login_ready ? `<div class="vx-note">DAILY REWARD | DAY ${w.streak + 1 > 7 ? 7 : w.streak + 1} <button type="button" class="vx-btn gold" data-act="login">CLAIM</button></div>` : ''}
+      <section class="vx-card"><div class="vx-h"><h3>YOUR FIVE</h3><small>STRENGTH ${fmt(avg)} | ${R.TIERS[tier]} LADDER</small></div>
+        <div class="vx-row lineup">${five.map((c, i) => `<div class="vx-slot">${cardHtml(c, { small: true, attr: ` data-slot="${i}"` })}${chem[i] ? `<em class="vx-chem">+${chem[i]}% CHEM</em>` : ''}</div>`).join('')}</div>
+        <p class="vx-tip">Tap a card to swap it.</p></section>
+      <section class="vx-play">${live ? `<button type="button" class="vx-btn gold big" data-act="resume">BACK TO THE GAME</button>` : `
+        <button type="button" class="vx-btn gold big" data-act="play" data-kind="bot"${w.energy < 1 ? ' disabled' : ''}>PLAY ${R.TIERS[tier]} BOTS</button>
+        <button type="button" class="vx-btn big" data-act="play" data-kind="ranked"${w.energy < 1 ? ' disabled' : ''}>PLAY RANKED</button>`}
+        ${w.energy < R.ENERGY_MAX ? `<div class="vx-refill"><button type="button" class="vx-btn" data-act="refill" data-how="coins">REFILL ${R.REFILL_COINS} COINS</button><button type="button" class="vx-btn" data-act="refill" data-how="ad"${w.ads_left ? '' : ' disabled'}>WATCH AD (${w.ads_left})</button></div>` : ''}
+        ${w.picks ? `<a class="vx-btn" href="#/vault/board">${w.picks} BOARD PICK${w.picks === 1 ? '' : 'S'} WAITING</a>` : ''}</section>
+      <section class="vx-card"><div class="vx-h"><h3>TODAY</h3></div>
+        ${(st.missions || []).map(m => `<div class="vx-mis"><span><b>${esc(m.label || R.MISSIONS.find(x => x.id === m.id).label)}</b><small>${fmt(m.coins)} COINS${m.boost ? ' + ' + R.BOOSTS[m.boost].name : ''}</small></span>
+          <span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * m.prog / m.goal))}%"></i><em>${Math.min(m.prog, m.goal)}/${m.goal}</em></span>
+          ${m.claimed ? '<span class="vx-done">DONE</span>' : `<button type="button" class="vx-btn${m.prog >= m.goal ? ' gold' : ''}" data-act="mission" data-id="${esc(m.id)}"${m.prog >= m.goal ? '' : ' disabled'}>CLAIM</button>`}</div>`).join('')}</section>
+      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost"><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span>`).join('')}</div></section>
+      ${badges()}`;
+  }
+  function badges() {
+    const sets = window.VAULT_CARDS.sets || [], got = (S.st.sets_claimed || []).map(id => sets.find(s => s.id === id)).filter(Boolean);
+    return got.length ? `<section class="vx-card"><div class="vx-h"><h3>BADGES</h3><small>${got.length}</small></div><div class="vx-badges">${got.map(s => `<span class="vx-badge k-${s.kind}">${esc(s.name)}</span>`).join('')}</div></section>` : '';
+  }
+  function slotPicker() {
+    const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
+    const others = st.lineup.filter((id, i) => i !== S.slot).map(id => by[id]).filter(Boolean), bases = others.map(c => c.base);
+    const list = st.cards.filter(c => st.lineup.indexOf(c.uid) < 0 && bases.indexOf(c.base) < 0).sort((a, b) => R.strength(b) - R.strength(a));
+    return `<div class="vx-ov" data-act="close"><div class="vx-sheet" data-stop="1"><div class="vx-h"><h3>SWAP IN</h3><button type="button" class="vx-btn" data-act="close">CLOSE</button></div>
+      <div class="vx-grid">${list.length ? list.map(c => cardHtml(c, { small: true, attr: ` data-swap="${c.uid}"` })).join('') : '<p class="vx-tip">No other players. Open a pack.</p>'}</div></div></div>`;
+  }
+
+  // ---------- store ----------
+  function store() {
+    const w = S.st.wallet, full = S.st.cards.length + R.PACK_CARDS > R.CARD_LIMIT;
+    return `${full ? `<div class="vx-note warn">Collection full (${S.st.cards.length}/${R.CARD_LIMIT}). <a href="#/vault/cards">Make room</a></div>` : ''}
+      <div class="vx-packs">${R.PACKS.map((p, i) => `<div class="vx-pack ${TIER_CLS(i)}"><div class="vx-pack-art"><span class="vc-shine"></span><b>${p.name}</b><small>${R.PACK_CARDS} CARDS</small></div>
+        <ul class="vx-odds">${p.odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
+        <button type="button" class="vx-btn gold" data-act="pack" data-pack="${i}"${w.coins < p.price || full ? ' disabled' : ''}>${fmt(p.price)}</button></div>`).join('')}</div>
+      <p class="vx-tip">Odds are per card.</p>`;
+  }
+  function revealHtml() {
+    const r = S.reveal;
+    return `<div class="vx-ov reveal"><div class="vx-rev"><h3>${esc(r.title)}</h3>${r.sub ? `<p>${esc(r.sub)}</p>` : ''}
+      <div class="vx-row">${r.cards.map((c, i) => `<div class="vx-flip${r.open[i] ? ' open' : ''}" data-flip="${i}"><div class="vx-flip-in"><div class="vx-back ${TIER_CLS(c.tier)}"><span class="vc-shine"></span><b>?</b></div><div class="vx-front">${cardHtml(c, { small: true })}</div></div></div>`).join('')}</div>
+      <button type="button" class="vx-btn gold big" data-act="${r.open.every(Boolean) ? 'revdone' : 'revall'}">${r.open.every(Boolean) ? 'DONE' : 'FLIP ALL'}</button></div></div>`;
+  }
+
+  // ---------- cards ----------
+  const SORTS = { power: (a, b) => R.strength(b) - R.strength(a), low: (a, b) => a.tier - b.tier || R.strength(a) - R.strength(b), newest: (a, b) => b.uid - a.uid, name: (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) };
+  function dupes() {
+    const st = S.st, keep = {}, out = [];
+    const score = c => (c.pro ? 1000 : 0) + (c.stars || 0) * 100 + (c.level || 1) * 10 + (st.lineup.indexOf(c.uid) >= 0 ? 5000 : 0);
+    st.cards.forEach(c => { const k = c.card_id; if (!keep[k] || score(c) > score(keep[k])) keep[k] = c; });
+    st.cards.forEach(c => { if (keep[c.card_id] !== c && st.lineup.indexOf(c.uid) < 0 && !c.pro) out.push(c); });
+    return out;
+  }
+  function cards() {
+    const st = S.st, n = st.cards.length, list = st.cards.slice().sort(SORTS[S.sort]), sel = S.sel;
+    const selCards = st.cards.filter(c => sel.indexOf(c.uid) >= 0), dup = dupes();
+    const sellSum = selCards.reduce((t, c) => t + R.sellValue(c), 0);
+    const tgt = S.feedFor && st.cards.find(c => c.uid === S.feedFor);
+    const gain = tgt ? selCards.reduce((t, c) => t + R.feedXp(c, tgt), 0) : 0;
+    return `<div class="vx-h"><h3>CARDS <span class="vx-count${n >= R.LIMIT_WARN ? ' warn' : ''}">${n}/${R.CARD_LIMIT}</span></h3>
+        <select data-sort="1">${[['power', 'STRONGEST'], ['low', 'LOWEST TIER'], ['newest', 'NEWEST'], ['name', 'NAME']].map(([k, l]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${n >= R.LIMIT_WARN ? `<div class="vx-note warn">${n >= R.CARD_LIMIT ? 'Full.' : 'Almost full.'} Packs need room for ${R.PACK_CARDS}. Board cards over ${R.CARD_LIMIT} turn into coins.</div>` : ''}
+      <div class="vx-tools">${tgt ? `<span class="vx-note gold">FEED INTO ${esc(tgt.name.toUpperCase())}: +${fmt(gain)} XP | ${fmt(R.feeFor(tgt.tier, sel.length))} COINS</span>
+          <button type="button" class="vx-btn gold" data-act="feed"${sel.length ? '' : ' disabled'}>FEED ${sel.length}</button><button type="button" class="vx-btn" data-act="selcancel">CANCEL</button>`
+        : S.selMode ? `<button type="button" class="vx-btn gold" data-act="sell"${sel.length ? '' : ' disabled'}>SELL ${sel.length} | ${fmt(sellSum)}</button><button type="button" class="vx-btn" data-act="selcancel">CANCEL</button>`
+        : `<button type="button" class="vx-btn" data-act="selmode">SELECT</button><button type="button" class="vx-btn" data-act="selldupes"${dup.length ? '' : ' disabled'}>SELL DUPLICATES (${dup.length})</button>`}</div>
+      <div class="vx-grid">${list.map(c => cardHtml(c, { small: true, sel: sel.indexOf(c.uid) >= 0, lineup: st.lineup.indexOf(c.uid) >= 0, attr: ` data-card="${c.uid}"` })).join('')}</div>`;
+  }
+  function detailHtml() {
+    const st = S.st, c = st.cards.find(x => x.uid === S.detail);
+    if (!c) { S.detail = null; return ''; }
+    const mates = st.cards.filter(x => x.uid !== c.uid && x.card_id === c.card_id && x.pro === c.pro && (x.stars || 0) === (c.stars || 0));
+    const canCombine = mates.length && !(c.pro && c.stars >= R.MAX_STARS), inl = st.lineup.indexOf(c.uid) >= 0;
+    const what = !c.pro ? 'MAKE PRO' : 'ADD A STAR';
+    return `<div class="vx-ov" data-act="close"><div class="vx-sheet detail" data-stop="1">${cardHtml(c)}
+      <div class="vx-dt"><p>${c.level >= R.MAX_LEVEL ? 'MAX LEVEL' : 'LV ' + c.level + ' | ' + fmt(c.xp) + '/' + fmt(R.xpNeed(c.level, c.tier)) + ' XP'}${c.pro ? ' | PRO +' + c.pro_pct + '%' : ''}</p>
+      <button type="button" class="vx-btn gold" data-act="feedfor"${c.level >= R.MAX_LEVEL ? ' disabled' : ''}>FEED</button>
+      ${canCombine ? mates.map(m => `<button type="button" class="vx-btn gold" data-act="combine" data-b="${m.uid}">${what} WITH LV ${m.level}</button>`).join('') : `<button type="button" class="vx-btn" disabled>${what}: NEED A COPY</button>`}
+      <button type="button" class="vx-btn" data-act="sellone"${inl ? ' disabled' : ''}>SELL ${fmt(R.sellValue(c))}</button>
+      <button type="button" class="vx-btn" data-act="close">CLOSE</button>
+      ${!c.pro && mates.length ? '<p class="vx-tip">Two level 10 copies make the strongest Pro.</p>' : ''}</div></div></div>`;
+  }
+
+  // ---------- sets ----------
+  function sets() {
+    const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || [];
+    S.st.cards.forEach(c => { have[c.card_id] = true; });
+    const kinds = [['team', 'TEAM SEASONS'], ['franchise', 'FRANCHISES'], ['theme', 'THEMES'], ['tier', 'TIERS']];
+    const list = all.filter(s => s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => have[id]).length }))
+      .sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1));
+    return `<div class="vx-chips">${kinds.map(([k, l]) => `<button type="button" class="vx-chip${S.setKind === k ? ' on' : ''}" data-kind-set="${k}">${l}</button>`).join('')}</div>
+      ${list.map(({ s, got }) => {
+        const done = got === s.cards.length, cl = claimed.indexOf(s.id) >= 0, open = S.openSet === s.id;
+        return `<section class="vx-set${cl ? ' claimed' : ''}"><div class="vx-set-h" data-set="${esc(s.id)}"><b>${esc(s.name)}</b>
+          <span class="vx-bar"><i style="width:${Math.round(100 * got / s.cards.length)}%"></i><em>${got}/${s.cards.length}</em></span>
+          <small>${fmt(s.coins)} COINS | ${R.PACKS[s.pack].name} PACK | COLLECTOR CARD | BADGE</small>
+          ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : ''}</div>
+          ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); return have[id] ? cardHtml(c, { small: true }) : silhouette(c); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
+            <div class="vx-reward"><small>REWARD</small>${cardHtml(catSnap(s.reward), { small: true })}</div></div>` : ''}</section>`;
+      }).join('')}`;
+  }
+
+  // ---------- game ----------
+  function quarterLabel(q) { return q.stats.map(s => R.STAT_LABEL[s]).join(' + '); }
+  function ruleLabel(r) { return !r ? '' : r.t === 'bonus' ? R.POS_NAME[r.pos] + ' +' + R.POS_BONUS + '%' : R.POS_NAME[r.pos] + ' ONLY (others -' + R.POS_LOCK + '%)'; }
+  function game() {
+    const m = S.st.match || S.lastMatch;
+    if (!m) { S.view = 'home'; return home(); }
+    const ot = m.status === 'live' && m.q === 4, q = m.status === 'live' ? (ot ? m.ot : m.quarters[m.q]) : null;
+    const used = m.my_used || [], oppUsed = m.opp_used || [], sel = S.sel;
+    const board = [0, 1, 2, 3].map(i => { const l = m.log[i]; return `<span class="vx-q${l ? ' ' + l.w : ''}${m.status === 'live' && m.q === i ? ' now' : ''}">Q${i + 1}${l ? '<small>' + fmt(l.ms) + '-' + fmt(l.os) + '</small>' : ''}</span>`; }).join('') +
+      (m.log.length === 5 || ot ? `<span class="vx-q${m.log[4] ? ' ' + m.log[4].w : ''}${ot ? ' now' : ''}">OT${m.log[4] ? '<small>' + fmt(m.log[4].ms) + '-' + fmt(m.log[4].os) + '</small>' : ''}</span>` : '');
+    const boosts = S.st.wallet.boosts || {};
+    const usable = q ? R.BOOST_KEYS.filter(k => (boosts[k] || 0) > 0 && (ot ? R.BOOSTS[k].ot : R.BOOSTS[k].q)) : [];
+    const last = S.lastLog;
+    return `<div class="vx-score"><span><b>YOU</b><big>${m.my_wins}</big></span><span class="vx-qs">${board}</span><span><b>${esc(m.opp_name.toUpperCase())}</b><big>${m.opp_wins}</big></span></div>
+      <div class="vx-row opp">${m.opp.map((c, i) => cardHtml(c, { small: true, used: oppUsed.indexOf(i) >= 0 && !ot, hi: q ? q.stats : null })).join('')}</div>
+      ${last ? lastHtml(m, last) : ''}
+      ${q ? `<div class="vx-qcard${q.n === 2 ? ' dbl' : ''}"><small>${ot ? 'OVERTIME' : 'QUARTER ' + (m.q + 1)}</small><b>${quarterLabel(q)}</b>
+          <span>${q.n === 2 ? 'TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span></div>
+        <div class="vx-row mine">${m.mine.map(c => cardHtml(c, { small: true, used: !ot && used.indexOf(c.uid) >= 0, sel: sel.indexOf(c.uid) >= 0, hi: q.stats, attr: !ot && used.indexOf(c.uid) >= 0 ? '' : ` data-qpick="${c.uid}"` })).join('')}</div>
+        <div class="vx-boosts pick">${usable.map(k => `<button type="button" class="vx-chip${S.boost === k ? ' on' : ''}" data-boost="${k}">${R.BOOSTS[k].name}</button>`).join('')}</div>
+        <div class="vx-play"><button type="button" class="vx-btn gold big" data-act="lock"${sel.length === q.n ? '' : ' disabled'}>LOCK ${sel.length}/${q.n}</button>
+          <button type="button" class="vx-btn" data-act="forfeit">FORFEIT</button></div>`
+      : `<div class="vx-end ${m.status}"><h2>${m.status === 'won' ? 'WIN' : 'LOSS'}</h2><p>${m.my_wins}-${m.opp_wins}${m.log.length === 5 ? ' | OT' : ''}</p>
+          ${m.reward ? `<p>+${fmt(m.reward.coins)} COINS | ${m.reward.picks} BOARD PICK${m.reward.picks === 1 ? '' : 'S'}${m.reward.rating != null ? ' | ' + (m.reward.rating >= 0 ? '+' : '') + m.reward.rating + ' RATING' : ''}</p>` : ''}
+          <a class="vx-btn gold big" href="#/vault/board">TO THE BOARD</a><a class="vx-btn" href="#/vault/home">HOME</a></div>`}`;
+  }
+  function lastHtml(m, l) {
+    const q = l.q === 4 ? m.ot : m.quarters[l.q];
+    const mine = l.my.map(id => m.mine.find(c => c.uid === id)), opp = l.opp.map(i => m.opp[i]);
+    return `<div class="vx-last ${l.w}"><small>${l.q === 4 ? 'OT' : 'Q' + (l.q + 1)} | ${quarterLabel(q)}${l.boost ? ' | ' + R.BOOSTS[l.boost].name : ''}</small>
+      <div class="vx-vs"><div class="vx-row">${mine.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts">${fmt(l.ms)}</b><i>VS</i><b class="vx-pts">${fmt(l.os)}</b><div class="vx-row">${opp.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div></div>
+      <strong>${l.w === 'me' ? 'YOUR QUARTER' : l.w === 'opp' ? 'THEIR QUARTER' : 'TIED'}</strong></div>`;
+  }
+
+  // ---------- board ----------
+  function board() {
+    const b = S.st.board, picks = S.st.wallet.picks, bt = Math.floor(b.step / 3);
+    return `<div class="vx-h"><h3>BOARD | ${R.stepName(b.step)}</h3><small>${picks} PICK${picks === 1 ? '' : 'S'}</small></div>
+      <p class="vx-tip">Find the ${R.TIERS[bt]} top card to reach ${R.stepName(Math.min(R.MAX_STEP, b.step + 1))}. Win: 2 picks. Loss: 1.</p>
+      <div class="vx-bd">${b.tiles.map(t => `<div class="vx-tile${t.open ? ' open' : ''}${S.flipped === t.i ? ' just' : ''}" data-tile="${t.i}"><div class="vx-tile-in"><div class="vx-tb ${TIER_CLS(bt)}"><span class="vc-shine"></span></div><div class="vx-tf">${t.open ? tileFace(t) : ''}</div></div></div>`).join('')}</div>`;
+  }
+  function tileFace(t) {
+    if (t.k === 'card' || t.k === 'top') return `<span class="vx-tc ${TIER_CLS(t.card.tier)}${t.k === 'top' ? ' top' : ''}"><img src="${face(t.card)}" alt=""><b>${esc(t.card.name.split(' ').pop())}</b><small>${esc(R.TIERS[t.card.tier])}</small></span>`;
+    if (t.k === 'coins') return `<span class="vx-tx coin"><b>${fmt(t.coins)}</b><small>COINS</small></span>`;
+    if (t.k === 'energy') return '<span class="vx-tx nrg"><b>FULL</b><small>ENERGY</small></span>';
+    return `<span class="vx-tx bst"><b>${esc(R.BOOSTS[t.boost].name)}</b><small>BOOST</small></span>`;
+  }
+
+  // ---------- ladder ----------
+  function ladder() {
+    const l = S.st.ladder, rows = S.ladder;
+    if (!rows) rpc('vault_ladder_top').then(r => { S.ladder = r || []; draw(); }, e => { S.ladder = []; err(e); });
+    return `<section class="vx-card"><div class="vx-h"><h3>RANKED</h3><small>RATING ${l.rating} | ${l.wins}-${l.losses} | ${l.week_points} PTS THIS WEEK</small></div>
+      <p class="vx-tip">You play other players' saved fives. Win 3 points, loss 1. Top 100 each week win coins: #1 ${fmt(R.WEEKLY[0][1])}, top 3 ${fmt(R.WEEKLY[1][1])}, top 10 ${fmt(R.WEEKLY[2][1])}, top 50 ${fmt(R.WEEKLY[3][1])}, top 100 ${fmt(R.WEEKLY[4][1])}.</p>
+      <div class="vx-play"><button type="button" class="vx-btn gold big" data-act="play" data-kind="ranked"${S.st.wallet.energy < 1 || S.st.match ? ' disabled' : ''}>PLAY RANKED</button></div></section>
+      <table class="vx-tab"><thead><tr><th>#</th><th>PLAYER</th><th>PTS</th><th>W</th><th>RATING</th></tr></thead><tbody>
+      ${(rows || []).map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.points}</td><td>${r.wins}</td><td>${r.rating}</td></tr>`).join('') || `<tr><td colspan="5">${rows ? 'No games this week yet.' : 'Loading'}</td></tr>`}</tbody></table>`;
+  }
+
+  // ---------- clicks ----------
+  async function onClick(e) {
+    const el = e.target.closest('[data-act],[data-team],[data-slot],[data-swap],[data-card],[data-set],[data-kind-set],[data-qpick],[data-boost],[data-tile],[data-flip],[data-stop]');
+    if (!el || !APP.contains(el)) return;
+    if (el.hasAttribute('data-stop')) return;   // a tap inside a sheet that is not a button
+    const a = el.getAttribute('data-act');
+    if (el.dataset.team) { S.pickTeam = el.dataset.team; draw(); return; }
+    if (el.dataset.slot != null && S.view === 'home') { S.slot = +el.dataset.slot; draw(); return; }
+    if (el.dataset.swap) { const ids = S.st.lineup.slice(); ids[S.slot] = +el.dataset.swap; S.slot = null; act('vault_set_lineup', { p_cards: ids }); return; }
+    if (el.dataset.card) {
+      const id = +el.dataset.card;
+      if (S.selMode || S.feedFor) {
+        if (S.st.lineup.indexOf(id) >= 0 || id === S.feedFor) { UI.toast('Lineup cards stay. Swap them out first.'); return; }
+        const i = S.sel.indexOf(id); if (i >= 0) S.sel.splice(i, 1); else S.sel.push(id);
+      } else S.detail = id;
+      draw(); return;
+    }
+    if (el.dataset.kindSet) { S.setKind = el.dataset.kindSet; S.openSet = null; draw(); return; }
+    if (el.dataset.set && !a) { S.openSet = S.openSet === el.dataset.set ? null : el.dataset.set; draw(); return; }
+    if (el.dataset.qpick) {
+      const m = S.st.match, q = m.q === 4 ? m.ot : m.quarters[m.q], id = +el.dataset.qpick, i = S.sel.indexOf(id);
+      if (i >= 0) S.sel.splice(i, 1); else { if (S.sel.length >= q.n) S.sel.shift(); S.sel.push(id); }
+      draw(); return;
+    }
+    if (el.dataset.boost) { S.boost = S.boost === el.dataset.boost ? null : el.dataset.boost; draw(); return; }
+    if (el.dataset.flip != null) { S.reveal.open[+el.dataset.flip] = true; draw(); return; }
+    if (el.dataset.tile != null) {
+      const t = S.st.board.tiles[+el.dataset.tile];
+      if (t.open) return;
+      if (S.st.wallet.picks < 1) { UI.toast('No picks. Play a game.'); return; }
+      const r = await act('vault_pick_board', { p_idx: t.i });
+      if (!r) return;
+      if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: 'Board up to ' + R.stepName(S.st.board.step), cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
+      else {
+        S.flipped = t.i;
+        const tl = S.st.board.tiles[t.i]; if (tl) Object.assign(tl, r.tile);
+      }
+      if (r.sold != null) UI.toast('Collection full: sold for ' + fmt(r.sold) + ' coins.');
+      draw(); return;
+    }
+    switch (a) {
+      case 'start': act('vault_start', { p_team: S.pickTeam }); break;
+      case 'close': S.slot = null; S.detail = null; draw(); break;
+      case 'login': act('vault_claim_login', {}, r => UI.toast('+' + fmt(r.coins) + ' coins | day ' + r.streak)); break;
+      case 'weekly': act('vault_claim_weekly', {}, r => UI.toast('#' + r.rank + ': +' + fmt(r.coins) + ' coins')); break;
+      case 'mission': act('vault_claim_mission', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break;
+      case 'refill': act('vault_refill_energy', { p_how: el.dataset.how }, () => UI.toast(el.dataset.how === 'ad' ? 'Ad watched. Energy full.' : 'Energy full.')); break;
+      case 'resume': S.view = 'game'; S.sel = []; S.lastLog = null; location.hash = '#/vault/game'; break;
+      case 'play': {
+        const r = await act('vault_start_match', { p_kind: el.dataset.kind });
+        if (r) { S.sel = []; S.boost = null; S.lastLog = null; S.view = 'game'; location.hash = '#/vault/game'; draw(); }
+        break;
+      }
+      case 'lock': {
+        const m = S.st.match;
+        const r = await act('vault_play_quarter', { p_match: m.id, p_cards: S.sel.slice(), p_boost: S.boost || null });
+        if (r) { S.lastLog = r.log[r.log.length - 1]; S.lastMatch = r; S.sel = []; S.boost = null; draw(); }
+        break;
+      }
+      case 'forfeit': if (confirm('Forfeit? It counts as a loss with no rewards.')) { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; draw(); } } break;
+      case 'pack': {
+        const p = +el.dataset.pack, r = await act('vault_open_pack', { p_pack: p });
+        if (r) { S.reveal = { title: R.PACKS[p].name + ' PACK', cards: r.cards, open: r.cards.map(() => false) }; draw(); }
+        break;
+      }
+      case 'revall': S.reveal.open = S.reveal.open.map(() => true); draw(); break;
+      case 'revdone': S.reveal = null; draw(); break;
+      case 'selmode': S.selMode = true; S.sel = []; draw(); break;
+      case 'selcancel': S.selMode = false; S.feedFor = null; S.sel = []; draw(); break;
+      case 'selldupes': { const d = dupes(); if (d.length && confirm('Sell ' + d.length + ' duplicates for ' + fmt(d.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins? Your best copy of each stays.')) act('vault_quick_sell', { p_cards: d.map(c => c.uid) }, r => UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins))); break; }
+      case 'sell': if (confirm('Sell ' + S.sel.length + ' cards?')) act('vault_quick_sell', { p_cards: S.sel.slice() }, r => { S.sel = []; S.selMode = false; UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins)); }); break;
+      case 'sellone': { const id = S.detail; S.detail = null; act('vault_quick_sell', { p_cards: [id] }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break; }
+      case 'feedfor': S.feedFor = S.detail; S.detail = null; S.sel = []; S.selMode = false; S.view = 'cards'; S.sort = 'low'; if (!/\/cards/.test(location.hash)) location.hash = '#/vault/cards'; else draw(); break;
+      case 'feed': act('vault_feed', { p_target: S.feedFor, p_food: S.sel.slice() }, r => { UI.toast('+' + fmt(r.xp) + ' XP | LV ' + r.card.level); S.detail = S.feedFor; S.feedFor = null; S.sel = []; }); break;
+      case 'combine': act('vault_combine', { p_a: S.detail, p_b: +el.dataset.b }, r => { S.detail = r.card.uid; UI.toast(r.card.stars ? r.card.stars + ' STAR PRO' : 'PRO +' + r.card.pro_pct + '%'); }); break;
+      case 'claimset': act('vault_claim_set', { p_set: el.dataset.id }, r => { S.reveal = { title: 'SET COMPLETE', sub: '+' + fmt(r.coins) + ' coins | badge | ' + r.pack_name + ' pack', cards: [r.card].concat(r.pack), open: [false, false, false, false] }; }); break;
+    }
+  }
+
+  P.vault = function (app, arg) {
+    APP = app;
+    document.body.classList.add('no-assoc-nav');
+    const v = String(arg || 'home').split('/')[0];
+    S.view = TABS.some(t => t[0] === v) || v === 'game' ? v : 'home';
+    if (S.view !== 'cards') { S.selMode = false; S.feedFor = null; S.sel = S.view === 'game' ? S.sel : []; }
+    if (S.view === 'ladder') S.ladder = null;
+    if (S.view === 'board') S.flipped = null;
+    if (!P.vault.wired) { P.vault.wired = true; document.addEventListener('click', e => { if (APP && APP.isConnected && APP.querySelector('.vx')) onClick(e); }); document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.vx [data-sort]')) { S.sort = e.target.value; draw(); } }); }
+    const no = () => { app.innerHTML = UI.empty('NOT AVAILABLE', '', '<a class="btn" href="#/home">HOME</a>'); };
+    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { no(); return; }
+    if (!S.st) app.innerHTML = '<div class="loading">Opening the vault...</div>';
+    else draw();
+    loadData().then(refresh).then(st => {
+      if (!st || !st.allowed) { S.st = null; no(); return; }
+      if (st.match && S.view === 'home' && !S.lastMatch) S.resume = false;
+      draw();
+    }, () => no());
+  };
+  P.vault.hidden = true;   // never in the menu
+  // the energy clock ticks on the top bar
+  setInterval(() => { if (S.st && S.st.wallet && S.st.wallet.next_in > 0 && APP && APP.isConnected && APP.querySelector('.vx-top') && !S.busy) { S.st.wallet.next_in--; if (S.st.wallet.next_in <= 0) refresh().then(draw, () => {}); else { const t = APP.querySelector('.vx-top'); if (t) t.outerHTML = topBar().split('<nav')[0]; } } }, 1000);
+})();
