@@ -26,10 +26,11 @@ Done:
 - Rules module, card catalog (2,846 cards incl. 150 starter and 198 collector), 198 sets.
 - Server SQL: tables, RLS, every RPC (state, start by team, lineup, packs, games with quarters and overtime, board, feed, combine, quick-sell, login, missions, energy, ladder, weekly prize, sets, 250 card limit).
 - Mock backend with the same RPCs.
+- Screens in `js/ui-vault.js` and `css/ui-vault.css`: team picker, home and lineup swap, missions, store with odds and pack flip reveal, cards (count, near-full warning, sort, multi-select sell, sell duplicates, feed, combine), sets with progress bars, silhouettes and claim, game with quarter reveal and overtime, board with tile flips, ladder.
+- Tags in `index.html`. One quick mock look: team pick, home, a game and the board drew with no errors.
 
-Left:
-- `js/ui-vault.js` screens (team picker, home and lineup, store with pack reveal, collection with feed, combine, multi-select sell, sell duplicates, sort, 212/250 count, collections with silhouettes and claim, game screen with quarter reveal, board with flips, ladder).
-- `css/ui-vault.css`.
-- Script and stylesheet tags in `index.html` near `js/ui-cup.js`.
-- Add starter fives, collections and the card limit to SPEC.md.
-- One quick browser look with `?vaultmock=1`.
+Left (nice to have):
+- The SQL has never been run. Paste it into a throwaway Supabase project first if possible, and fix any typo it reports.
+- Ranked in the mock always plays a "Ghost Five" bot (there are no other players in one browser).
+- Badges show on the Vault home only, not on the site profile page (#/me).
+- Real rewarded ad behind the WATCH AD button.
