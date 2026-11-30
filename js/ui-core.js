@@ -275,7 +275,19 @@
   // a logo for any team in any season: its own file, a historic one (data/team-logos.js, by city and name), or the franchise's earliest
   // file for the three marks that have hardly changed (Celtics, Bulls, Knicks); a continuing franchise with no logo of that era wears its most recent real one
   const STABLE_MARK = { BOS: 1, CHI: 1, NYK: 1 };
+  // No-art switch (hidden, off): team-color badges for every logo and drawn faces for every photo, in case Google or a rights
+  // holder ever objects. NO_ART true (and a push) turns it on for everyone; ?noart=1 tries it on this device only, ?noart=0 undoes that.
+  const NO_ART = false;
+  let noArtLocal = false;
+  try {
+    const q = (location.search.match(/[?&]noart=([01])/) || [])[1];
+    if (q === '1') localStorage.setItem('sf-noart', '1'); else if (q === '0') localStorage.removeItem('sf-noart');
+    noArtLocal = localStorage.getItem('sf-noart') === '1';
+  } catch (e) { /* private mode */ }
+  UI.noArt = () => NO_ART || noArtLocal;
+  if (UI.noArt()) document.documentElement.classList.add('no-art');
   UI.logoSrc = t => {
+    if (UI.noArt()) return '';
     if (t.logo) return t.logo;
     const full = ((t.city || '') + ' ' + (t.name || '')).trim();
     if (window.TEAM_LOGOS && window.TEAM_LOGOS[full]) return window.TEAM_LOGOS[full];
@@ -289,7 +301,7 @@
     const c1 = (t.colors && t.colors[0]) || '#333';
     const c2 = (t.colors && t.colors[1]) || '#999';
     const style = `--c1:${c1};--c2:${c2};--sz:${size || 40}px`;
-    const src0 = UI.logoSrc(t), t0 = src0 === t.logo ? t : Object.assign({}, t, { logo: src0 });
+    const src0 = UI.logoSrc(t), t0 = src0 === t.logo ? t : Object.assign({}, t, { logo: src0 || null });
     t = t0;
     const img = t.logo ? `<img src="${UI.esc(t.logo)}" alt="" loading="lazy"${t.logoNoRef || /wikia|nocookie/.test(t.logo) ? ' referrerpolicy="no-referrer"' : ''} onerror="this.parentNode.classList.add('nologo');this.remove()">` : '';
     return `<span class="logo${t.logo ? '' : ' nologo'}${UI.darkLogo(t) ? ' dark' : ''}" style="${style}" title="${UI.esc(((t.city || '') + ' ' + (t.name || '')).trim())}">${img}<b>${UI.esc(t.abbr)}</b></span>`;
@@ -300,6 +312,7 @@
   UI.logo = function (abbr, size) {
     let t = UI.team(abbr);
     if (!t.logo && t.name) { const m = CUSTOM_LOGOS.find(x => x[0].test(String(t.name).trim())); if (m) t = Object.assign({}, t, { logo: m[1] }); }
+    if (UI.noArt() && t.logo && !/assets\/logos\/custom\//.test(t.logo)) t = Object.assign({}, t, { logo: null });   // our own drawn logos stay
     const c1 = (t.colors && t.colors[0]) || '#333';
     const c2 = (t.colors && t.colors[1]) || '#999';
     const style = `--c1:${c1};--c2:${c2};--sz:${size || 40}px`;
@@ -385,7 +398,7 @@
   UI.faceImg = function (p, color, cls) {
     const k = 'hs ' + (cls || ''), c = color || '#444', br = UI.brHeadshot(p), seed = faceSeed(p) + (p && p.name ? '|' + p.name : '');
     const nba = p && p.nbaId ? `https://cdn.nba.com/headshots/nba/latest/260x190/${p.nbaId}.png` : (p && p.face) || '';
-    const first = nba || br;
+    const first = UI.noArt() ? '' : nba || br;
     if (!first) return `<img class="${k} hs-gen" src="${UI.faceGen(seed, c, '#e9e9e9')}" alt="">`;
     return `<img class="${k}${!nba ? ' hs-br' : ''}" src="${UI.esc(first)}" data-br="${nba ? UI.esc(br) : ''}" data-seed="${UI.esc(seed)}" data-c="${UI.esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="UI.faceFallback(this)">`;
   };
