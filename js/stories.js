@@ -263,7 +263,23 @@
     }
   }
 
-  var STORIES = { rivalsOf: rivalsOf, tick: tick, answer: answer, handles: handles, summer: summer, rivalOf: rivalOf };
+  // every answer says what it did: whose mood moved, and what that means on the floor (about 13 mood = 1 overall, js/league.js)
+  function answerShown(state, e, ans) {
+    var ids = Object.keys(state.players || {}).filter(function (k) { var q = state.players[k]; return q && q.team === state.userTeam; });
+    var before = {}; ids.forEach(function (k) { before[k] = typeof state.players[k].mood === 'number' ? state.players[k].mood : 60; });
+    var tr = {}; ids.forEach(function (k) { tr[k] = !!state.players[k].tradeRequest; });
+    var r = answer(state, e, ans);
+    if (!r || !r.text) return r;
+    var moves = ids.map(function (k) { var q = state.players[k]; return { q: q, d: Math.round((typeof q.mood === 'number' ? q.mood : 60) - before[k]) }; })
+      .filter(function (x) { return Math.abs(x.d) >= 3; }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
+    var parts = moves.slice(0, 3).map(function (x) { var ov = x.d / 13; return x.q.name + ' ' + (x.d > 0 ? '+' : '') + x.d + ' mood' + (Math.abs(ov) >= 0.5 ? ' (about ' + (ov > 0 ? '+' : '') + Math.round(ov) + ' overall)' : ''); });
+    if (moves.length > 3) parts.push(moves.length - 3 + ' more');
+    var reqs = ids.filter(function (k) { return !!state.players[k].tradeRequest !== tr[k]; }).map(function (k) { return state.players[k].name + (state.players[k].tradeRequest ? ' wants out' : ' no longer wants a trade'); });
+    var fx = parts.concat(reqs);
+    if (fx.length) r.text += ' Effect: ' + fx.join(', ') + '. Mood also moves team chemistry.';
+    return r;
+  }
+  var STORIES = { rivalsOf: rivalsOf, tick: tick, answer: answerShown, handles: handles, summer: summer, rivalOf: rivalOf };
   root.STORIES = STORIES;
   if (typeof module !== 'undefined' && module.exports) module.exports = STORIES;
 })(typeof window !== 'undefined' ? window : this);

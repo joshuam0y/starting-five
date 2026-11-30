@@ -318,10 +318,12 @@
     if (!go && !offseason && seasonPhaseBefore === 'regular' && g.season && g.season.phase === 'playoffs') go = '#/playoffs';
     // the regular season just ended: the awards show (js/ui-awards.js), once a season, before the playoffs
     if (!offseason && UI.awardShowDue && UI.awardShowDue()) go = '#/awardshow';
-    if (!go && so.cupNav) {
+    if (!go && so.cupNav && so.cupNav !== 'champ') {
       go = '#/cup/knockouts';
-      if (so.cupNav !== 'champ') UI.toast(so.cupNav === 'in' ? 'You made the NBA Cup knockouts.' : 'The NBA Cup knockouts are set.');   // the champion gets a pop-up (js/league.js)
+      UI.toast(so.cupNav === 'in' ? 'You made the NBA Cup knockouts.' : 'The NBA Cup knockouts are set.');
     }
+    // the Cup is over (the champion gets a pop-up, js/league.js): the season goes on, so back to the schedule
+    if (!go && /^#\/cup/.test(location.hash) && g.season && (!g.season.cup || g.season.cup.stage === 'done') && !UI.inOffseason()) go = '#/season';
     if (go && location.hash !== go) location.hash = go;
     else if (seasonJustEnded && how === 'endPlayoffs' && location.hash !== '#/playoffs') location.hash = '#/playoffs';
     else UI.route();
@@ -416,22 +418,34 @@
   // ---------- rule votes and real rule changes (js/future.js) ----------
   function ruleBody(e) {
     const F = window.FUTURE, g = UI.state.game;
-    if (e.type === 'ruleNews' || e.type === 'worldNews') return `<div class="rv${e.type === 'worldNews' ? ' rv-world' : ''}"><div class="rv-hero"><small>${e.type === 'worldNews' ? 'BREAKING NEWS' : esc(UI.seasonLabel(e.year)) + ' | NEW THIS SEASON'}</small><h2>${esc(String(e.headline || '').toUpperCase())}</h2></div><p class="rv-text">${esc(e.text || '')}</p></div>`;
+    if (e.type === 'ruleNews' || e.type === 'worldNews') return `<div class="rv${e.type === 'worldNews' ? ' rv-world' : ''}"><div class="rv-hero"><small>${e.type === 'worldNews' ? 'BREAKING NEWS' : esc(UI.seasonLabel(e.year)) + ' | NEW THIS SEASON'}</small><h2>${esc(String(e.headline || '').toUpperCase())}</h2></div><p class="rv-text">${esc(e.text || '')}</p>${e.effect ? `<p class="rv-means"><b>WHAT IT MEANS</b>${esc(e.effect)}</p>` : ''}</div>`;
     const c = F && F.BY_ID && F.BY_ID[e.ruleId], t = F && F.tally ? F.tally(g) : null;
     if (!c) return '<p class="ev-text">The owners are voting on a rule change.</p>';
-    const m = c.mods || {}, fx = [];
-    if (m.pace) fx.push(m.pace > 1 ? 'More possessions' : 'Slower games');
-    if (m.three) fx.push(m.three > 1 ? 'More threes' : 'Fewer threes');
-    if (m.make3) fx.push(m.make3 > 0 ? 'Easier threes' : 'Harder threes');
-    if (m.make2) fx.push(m.make2 > 0 ? 'Easier scoring inside' : 'Tougher scoring inside');
-    if (m.four) fx.push('Four-point shots from 30 feet');
-    if (m.tov) fx.push(m.tov > 1 ? 'More turnovers' : 'Fewer turnovers');
-    if (c.games) fx.push(c.games + '-game season');
-    if (c.cba) fx.push('Changes contracts and the cap');
-    if (c.young) fx.push('Younger draft classes');
+    // what each choice does to the game, in plain words with the size of it
+    const pct = (v, more, less) => (v > 1 ? more : less) + ' (' + (v > 1 ? '+' : '') + Math.round((v - 1) * 100) + '%)';
+    const fxOf = d => {
+      const m = d.mods || {}, out = [];
+      if (m.pace) out.push(pct(m.pace, 'More possessions', 'Fewer possessions'));
+      if (m.three) out.push(pct(m.three, 'More threes', 'Fewer threes'));
+      if (m.make3) out.push(m.make3 > 0 ? 'Easier threes' : 'Harder threes');
+      if (m.make2) out.push(m.make2 > 0 ? 'Easier scoring inside' : 'Tougher scoring inside');
+      if (m.four) out.push('About ' + Math.round(m.four * 100) + '% of threes become 4-point shots');
+      if (m.tov) out.push(pct(m.tov, 'More turnovers', 'Fewer turnovers'));
+      if (m.foul) out.push(pct(m.foul, 'More fouls called', 'Fewer fouls called'));
+      if (m.home) out.push('Home-court edge ' + Math.round((m.home - 1) * 100) + '%');
+      if (d.games) out.push(d.games + '-game season');
+      if (d.cba) out.push('Changes contracts and the cap');
+      if (d.young) out.push(d.young >= 1 ? 'Much younger draft classes' : 'Younger draft classes');
+      if (d.id === 'firstFive') out.push('First round: first to 3 wins');
+      if (d.id === 'reseed') out.push('Top seed left always gets the lowest seed left');
+      return out;
+    };
+    const choices = (e.options || []).filter(o => o.value !== 'none' && F.BY_ID[o.value]).map(o => ({ label: o.label, fx: fxOf(F.BY_ID[o.value]) })).filter(x => x.fx.length);
+    const fx = choices.length === 1 ? choices[0].fx : [];
+    const multi = choices.length > 1 ? `<div class="rv-alts">${choices.map(x => `<div><b>${esc(x.label)}</b><span>${esc(x.fx.join(' | '))}</span></div>`).join('')}<div><b>NO CHANGE</b><span>Everything stays as it is.</span></div></div>` : '';
     return `<div class="rv"><div class="rv-hero"><small>FROM THE LEAGUE OFFICE | ${esc(UI.seasonLabel(e.year))}</small><h2>${esc(c.headline.replace(/^NBA /, '').toUpperCase())}?</h2></div>
       <p class="rv-text">${esc(c.body.replace('{season}', 'the ' + UI.seasonLabel(e.year) + ' season'))}</p>
-      ${fx.length ? `<ul class="rv-fx">${fx.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${fx.length ? `<ul class="rv-fx">${fx.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${multi}
       <p class="rv-swing">The league wants to do this. It is your call.</p></div>`;
   }
   function rosterBody(e) {

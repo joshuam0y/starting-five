@@ -19,14 +19,16 @@ const perSummer = {};
 for (let y = 2026; y <= 2045; y++) {
   s.year = y; const before = s.future ? s.future.changes.length : 0;
   F.summer(s); F.summer(s);
-  perSummer[y] = s.future.changes.length - before;
+  // the GM says yes to every proposal (rule changes are the user's call since v625)
+  (s.events || []).filter(e => e.type === "ruleVote" && !e.resolved).forEach(e => { e.resolved = true; F.castVote(s, e.ruleId); });
+  perSummer[y] = s.future.changes.slice(before).filter(c => (F.BY_ID[c.id] || {}).cat !== "world").length;   // a world event (lockout, pandemic) can come the same summer
 }
 const ch = s.future.changes;
 ok(Object.values(perSummer).every(n => n <= 1), "at most one rule change a summer (" + ch.length + " in 20 summers: " + ch.map(c => c.id + " " + c.year).join(", ") + ")");
 ok(ch.length >= 4 && ch.length <= 14, "a handful of changes over twenty years");
 const ids = ch.map(c => c.id), onceIds = F.CHANGES.filter(c => c.once).map(c => c.id);
 ok(onceIds.every(id => ids.filter(x => x === id).length <= 1), "one-time changes happen once");
-ok(s.news.some(n => ch.length && n.headline === F.CHANGES.find(c => c.id === ch[0].id).headline), "announcements go to the news");
+ok(s.news.some(n => ch.length && n.headline.indexOf(F.CHANGES.find(c => c.id === ch[0].id).headline.replace(/^NBA /, "")) >= 0), "announcements go to the news");
 const e30 = F.eraFor(s, 2030), e45 = F.eraFor(s, 2045);
 ok(e30 && e30.three > 1.3 && e30.three < 2.4 && e30.pace > 0.9 && e30.pace < 1.25, "2030 style in range: pace " + e30.pace.toFixed(3) + ", threes " + e30.three.toFixed(3));
 ok(JSON.stringify(F.eraFor(s, 2045)) === JSON.stringify(e45), "the style of a season is fixed once drawn");

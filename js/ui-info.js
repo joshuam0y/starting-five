@@ -92,4 +92,5 @@
     P[key] = fn;
   });
   UI.INFO_ROUTES = Object.keys(PAGES);
+  UI.INFO_PAGES = PAGES;   // tools/build-info-pages.js writes them as real pages (about/, privacy/ ...) for search engines and ad review
 })();

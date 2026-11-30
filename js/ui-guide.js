@@ -15,7 +15,7 @@
   const esc = UI.esc;
 
   const STEPS = [
-    { sel: ['.hub-grid .mt-play'], title: 'PLAY', text: 'Sim one game, a week, or to a key date. SIM TO... jumps to the trade deadline, the All-Star break or the end of the season.' },
+    { sel: ['.hub-grid .mt-play'], title: 'PLAY', text: 'Sim one game or a week. ADVANCE TO... stops right before a key date: your next game, the Cup, the deadline, the playoffs.' },
     { sel: ['.hub-grid a.mtile[href^="#/team/"]', '.hub-grid a.mtile[href="#/manage"]'], title: 'ROSTER AND ROTATION', text: 'See your players and their ratings, then set starters, bench order and minutes. Auto rotation picks the best lineup for you.' },
     { sel: ['.hub-grid a.mtile[href="#/trade"]', '.hub-grid a.mtile[href="#/fa"]'], title: 'TRADES AND FREE AGENCY', text: 'Build trades with any team and sign unsigned players. Salaries have to fit the cap rules of the era.' },
     { sel: ['.cal', '.hub-news'], first: true, title: 'CALENDAR AND NEWS', text: 'The calendar counts down to the next key dates. League news and your team\'s headlines are at the bottom of this page.' }
@@ -396,7 +396,7 @@ ${body}
     if (k === 'n' || k === 'w' || k === 'm') {
       if (!onHub()) return;
       e.preventDefault();
-      if (k === 'n') { if (!press(document.querySelector('#app .mt-play .sim-next')) && !press(document.getElementById('nextPhase'))) UI.toast('No game left for your team. Use SIM DAY or SIM TO...'); }
+      if (k === 'n') { if (!press(document.querySelector('#app .mt-play .sim-next')) && !press(document.getElementById('nextPhase'))) UI.toast('No game left for your team. Use SIM DAY or ADVANCE TO...'); }
       else if (!press(hubButton({ days: k === 'w' ? 7 : 30 }))) UI.toast(UI.inOffseason && UI.inOffseason() ? 'It is the offseason. Press NEXT on the PLAY tile.' : 'That sim is not available right now.');
       return;
     }

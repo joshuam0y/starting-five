@@ -5,7 +5,10 @@ name: Daily season snapshot
 on:
   schedule:
     - cron: '0 11 * * *'    # 6 or 7 AM Eastern, after the last West Coast game
-    - cron: '30 16 * * *'   # backup: GitHub sometimes skips a scheduled run; with nothing new it changes nothing
+    - cron: '30 16 * * *'   # backups: GitHub often skips or delays scheduled runs (it skipped both on 2026-11-30); with nothing new a run changes nothing
+    - cron: '15 13 * * *'
+    - cron: '45 19 * * *'
+    - cron: '20 23 * * *'
   workflow_dispatch:
 permissions:
   contents: write

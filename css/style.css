@@ -1132,3 +1132,29 @@ html.tg[data-theme="light"] .mm-holiday, html.tg[data-theme="light"] .mm-brand .
 .mm-leaves i { position: absolute; top: -40px; left: var(--x); font-style: normal; font-size: 22px; opacity: .55; animation: mmLeaf var(--d) linear var(--w) infinite; }
 @keyframes mmLeaf { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(28px, 55vh) rotate(160deg); } 100% { transform: translate(-12px, 112vh) rotate(320deg); } }
 @media (prefers-reduced-motion: reduce) { .mm-leaves { display: none; } }
+
+/* The menu (js/ui.js): five tabs, a few big tiles each, the rest as small links */
+.navmore-list.nm2 { display: block; }
+.nm-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 auto 14px; max-width: 980px; overflow-x: auto; scrollbar-width: none; }
+.nm-tabs::-webkit-scrollbar { display: none; }
+.nm-tab { flex: 1 1 0; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 11px 6px 9px; font-family: var(--display); font-size: 15px; letter-spacing: .14em; color: var(--text2); cursor: pointer; white-space: nowrap; }
+.nm-tab:hover { color: var(--text); }
+.nm-tab.on { color: var(--gold2); border-bottom-color: var(--gold); }
+.nm2 .nm-group { display: none; max-width: 980px; margin: 0 auto; }
+.nm2 .nm-group.on { display: block; }
+.nm-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.navmore-list a.nm-tile { display: flex; align-items: flex-end; min-height: 64px; padding: 14px 14px 12px; background: linear-gradient(160deg, var(--bg3), var(--bg2)); border: 1px solid var(--line); border-left: 3px solid var(--gold); font-size: 17px; letter-spacing: .08em; color: var(--text); }
+.navmore-list a.nm-tile:hover { border-color: var(--gold); color: var(--gold2); background: var(--bg3); }
+.navmore-list a.nm-tile.on { color: var(--gold2); border-color: var(--gold); }
+.nm-sub { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.navmore-list a.nm-s { padding: 8px 0; font-size: 13px; letter-spacing: .1em; color: var(--text2); background: none; }
+.navmore-list a.nm-s:hover { color: var(--gold2); background: none; }
+.nm-foot { display: flex; flex-wrap: wrap; gap: 0 14px; max-width: 980px; margin: 16px auto 0; }
+.navmore-list a.nm-i { padding: 4px 0; font-size: 11px; letter-spacing: .1em; color: var(--muted); background: none; }
+.navmore-list a.nm-i:hover { color: var(--text2); background: none; }
+@media (max-width: 600px) {
+  .nm-tab { font-size: 12px; letter-spacing: .06em; padding: 11px 4px 9px; }
+  .nm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .navmore-list a.nm-tile { min-height: 56px; font-size: 15px; padding: 12px 12px 10px; }
+}
+body.no-assoc-nav .nm-tab[data-grp="MY TEAM"], body.no-assoc-nav .nm-tab[data-grp="SEASON"], body.no-assoc-nav .nm-tab[data-grp="LEAGUE"] { display: none; }

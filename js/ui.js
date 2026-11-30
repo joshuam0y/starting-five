@@ -40,32 +40,52 @@
   };
   // Every page, grouped. The menu opens as a panel under the top bar that fits the screen (it scrolls when the
   // window is short) and sits above the music bar; pages not grouped here land under MORE.
+  // Every page, in five tabs (2K style): the main pages as big tiles, the rest as small links under them.
+  // [title, primary, secondary]; pages not listed land under GAME.
   const MENU = [
-    ['MY TEAM', [['team', 'My Team'], ['manage', 'Rotation'], ['trade', 'Trades'], ['fa', 'Free Agency'], ['finances', 'Finances'], ['draft', 'Draft'], ['rights', 'Draft Rights'],
-      ['rookies', 'Rookies'], ['progress', 'Progression'], ['gleague', 'G League']]],
-    ['SEASON', [['season', 'Schedule'], ['standings', 'Standings'], ['stats', 'Stats'], ['leaders', 'Leaders'], ['playoffs', 'Playoffs'], ['cup', 'NBA Cup'], ['allstar', 'All-Star'], ['live', 'Watch Live'], ['share', 'Share Season']]],
-    ['LEAGUE', [['league', 'League Home'], ['news', 'News'], ['news/transactions', 'Transactions'], ['awards', 'Awards'], ['awardshow', 'Awards Show'],
-      ['history', 'History'], ['records', 'Records'], ['history/franchise', 'Franchise History'], ['retirements', 'Retirements'], ['classes', 'Draft Classes'], ['top20', 'Top 20 Players'], ['teams', 'All Teams']]],
-    ['MODES', [['daily', 'Daily'], ['squad', 'Squads'], ['ranked', 'Ranked'], ['challenge/vs', 'Head to Head'], ['challenge', 'Season Mode'], ['new', 'New League'], ['challenge/tournament', 'Tournament'], ['challenge/tournament/online', 'Online Tournament'], ['fantasy', 'Fantasy Draft']]],
-    ['GAME', [['home', 'Main Menu'], ['me', 'My Profile'], ['saves', 'Saves'], ['settings', 'Settings'], ['commish', 'Commissioner']]],
-    ['INFO', [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']]]
+    ['MY TEAM', [['team', 'Roster'], ['manage', 'Rotation'], ['trade', 'Trades'], ['fa', 'Free Agency'], ['draft', 'Draft'], ['finances', 'Finances']],
+      [['progress', 'Progression'], ['rights', 'Draft Rights'], ['rookies', 'Rookies'], ['gleague', 'G League']]],
+    ['SEASON', [['season', 'Season Home'], ['calendar', 'Calendar'], ['standings', 'Standings'], ['stats', 'Stats'], ['playoffs', 'Playoffs'], ['cup', 'NBA Cup']],
+      [['leaders', 'Leaders'], ['allstar', 'All-Star'], ['live', 'Watch Live'], ['share', 'Share Season']]],
+    ['LEAGUE', [['league', 'League Home'], ['news', 'News'], ['awards', 'Awards'], ['history', 'History'], ['records', 'Records'], ['history/franchise', 'Franchise History']],
+      [['news/transactions', 'Transactions'], ['awardshow', 'Awards Show'], ['retirements', 'Retirements'], ['classes', 'Draft Classes'], ['top20', 'Top 20'], ['teams', 'All Teams']]],
+    ['MODES', [['daily', 'Daily'], ['ranked', 'Ranked'], ['challenge/vs', 'Head to Head'], ['challenge/tournament', 'Tournament'], ['squad', 'Squads'], ['challenge', 'Season Mode']],
+      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['fantasy', 'Fantasy Draft']]],
+    ['GAME', [['home', 'Main Menu'], ['saves', 'Saves'], ['settings', 'Settings'], ['me', 'My Profile']], [['commish', 'Commissioner']]]
   ];
+  const INFO = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
+  let NM_TAB = null;
   function buildExtraNav() {
     const nav = document.getElementById('mainnav');
     nav.querySelectorAll('.nav-extra, .navmore').forEach(x => x.remove());
     const pages = UI.pages || {}, has = r => typeof pages[r.split('/')[0]] === 'function';
     const listed = {};
-    const groups = MENU.map(([title, items]) => [title, items.filter(([r]) => has(r))]).filter(g => g[1].length);
-    groups.forEach(g => g[1].forEach(([r]) => { listed[r.split('/')[0]] = true; }));
+    const groups = MENU.map(([title, a, b]) => [title, a.filter(([r]) => has(r)), b.filter(([r]) => has(r))]).filter(g => g[1].length || g[2].length);
+    groups.forEach(g => g[1].concat(g[2]).forEach(([r]) => { listed[r.split('/')[0]] = true; }));
+    INFO.forEach(([r]) => { listed[r] = true; });
     const rest = UI.extraPages().filter(x => !listed[x.route] && x.route !== 'watch' && x.route !== 'u').map(x => [x.route, x.label]);
-    if (rest.length) groups.push(['MORE', rest]);
+    if (rest.length) groups[groups.length - 1][2] = groups[groups.length - 1][2].concat(rest);
+    const link = cls => ([r, l]) => `<a class="${cls}" href="#/${esc(r)}" data-nav="${esc(r.split('/')[0])}" role="menuitem">${esc(l)}</a>`;
     const more = document.createElement('details');
     more.className = 'navmore';
-    more.innerHTML = `<summary>Menu</summary><div class="navmore-list" role="menu">${groups.map(([title, items]) =>
-      `<div class="nm-group" data-grp="${esc(title)}"><div class="nm-k">${esc(title)}</div>${items.map(([r, l]) =>
-        `<a href="#/${esc(r)}" data-nav="${esc(r.split('/')[0])}">${esc(l)}</a>`).join('')}</div>`).join('')}${window.SFX ? `<div class="nm-group"><div class="nm-k">SOUND</div><a href="#" id="nmSfx" role="menuitem">Sound effects: ${window.SFX.on ? 'on' : 'off'}</a></div>` : ''}</div>`;
+    more.innerHTML = `<summary>Menu</summary><div class="navmore-list nm2" role="menu">
+      <div class="nm-tabs">${groups.map(([t]) => `<button type="button" class="nm-tab" data-grp="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      ${groups.map(([t, a, b]) => `<div class="nm-group" data-grp="${esc(t)}"><div class="nm-tiles">${a.map(link('nm-tile')).join('')}</div>${b.length ? `<div class="nm-sub">${b.map(link('nm-s')).join('')}</div>` : ''}</div>`).join('')}
+      <div class="nm-foot">${INFO.filter(([r]) => has(r)).map(link('nm-i')).join('')}${window.SFX ? `<a href="#" class="nm-i" id="nmSfx" role="menuitem">Sound: ${window.SFX.on ? 'on' : 'off'}</a>` : ''}</div></div>`;
+    const tabs = [...more.querySelectorAll('.nm-tab')], grps = [...more.querySelectorAll('.nm-group')];
+    const show = t => { NM_TAB = t; tabs.forEach(b => b.classList.toggle('on', b.dataset.grp === t)); grps.forEach(gr => gr.classList.toggle('on', gr.dataset.grp === t)); };
+    tabs.forEach(b => b.addEventListener('click', e => { e.preventDefault(); show(b.dataset.grp); }));
+    // opening: the tab of the page you are on, else the last one used, else the first one shown
+    const pick = () => {
+      const vis = tabs.filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.grp);
+      const r = (location.hash.replace(/^#\/?/, '').split('/')[0]) || 'home', a = more.querySelector('.nm-group a[data-nav="' + r.replace(/"/g, '') + '"]');
+      const here = a && a.closest('.nm-group').dataset.grp;
+      more.querySelectorAll('.nm-group a').forEach(x => x.classList.toggle('on', x.dataset.nav === r));
+      show(vis.includes(here) ? here : vis.includes(NM_TAB) ? NM_TAB : vis[0]);
+    };
+    more.addEventListener('toggle', () => { if (more.open) pick(); });
     const nmSfx = more.querySelector('#nmSfx');
-    if (nmSfx) nmSfx.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.SFX.set(!window.SFX.on); nmSfx.textContent = 'Sound effects: ' + (window.SFX.on ? 'on' : 'off'); });
+    if (nmSfx) nmSfx.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.SFX.set(!window.SFX.on); nmSfx.textContent = 'Sound: ' + (window.SFX.on ? 'on' : 'off'); });
     nav.appendChild(more);
     const place = () => {
       const bar = document.querySelector('.topbar'), list = more.querySelector('.navmore-list');

@@ -272,7 +272,7 @@
     });
     return `<section class="cal" aria-label="Season calendar">
       <div class="cal-head"><span class="cal-k">${esc(UI.seasonLabel(cal.year))} CALENDAR</span>${count ? `<span class="cal-cds">${count}</span>` : nx && cal.off ? `<span class="cal-cds"><span class="cal-cd">NEXT: <b>${esc(nx.label)}</b></span></span>` : ''}</div>
-      <ol class="cal-strip">${items.join('')}</ol></section>`;
+      <ol class="cal-strip">${items.join('')}</ol>${UI.pages.calendar && !cal.off ? '<a class="cal-full" href="#/calendar">FULL CALENDAR</a>' : ''}</section>`;
   }
   function momentHtml(m) {
     if (!m) return '';
@@ -684,6 +684,7 @@
   }
   // Wires every sim button on a page: data-how buttons go through UI.sim, "nextGame" sims to the next game.
   function wireSim(root) {
+    if (UI.wireSimTo) UI.wireSimTo(root);
     root.querySelectorAll('.sim-btn[data-how]').forEach(b => b.addEventListener('click', () => {
       const how = JSON.parse(b.getAttribute('data-how'));
       if (how === 'nextGame') { simNextGame(); return; }
@@ -716,8 +717,8 @@
       <div class="sim-btns">
         ${nextOk || (next && UI.pages.live) ? `<div class="sim-top">${nextOk ? btn('nextGame', 'SIM NEXT GAME', 'btn-gold sim-next') : ''}${next && UI.pages.live ? `<a class="btn btn-gold sim-btn sim-watch" href="#/live/watch">WATCH NEXT GAME</a>` : ''}</div>` : ''}${btn({ days: 1 }, 'SIM DAY', nextOk ? '' : 'btn-gold')}${btn({ days: 7 }, 'SIM WEEK')}${btn({ days: 30 }, 'SIM MONTH')}
       </div>
-      <details class="sim-more"><summary>SIM TO...</summary><div class="sim-more-list">
-        ${btn('tradeDeadline', 'TRADE DEADLINE', '', !reg)}${btn('allStar', 'ALL-STAR BREAK', '', !reg)}${btn('endRegular', 'END OF REGULAR SEASON', '', !reg)}${btn('endPlayoffs', 'END OF PLAYOFFS')}
+      <details class="sim-more"><summary>ADVANCE TO...</summary><div class="sim-more-list">
+        ${UI.simToHtml ? UI.simToHtml() : btn('endPlayoffs', 'END OF PLAYOFFS')}<a class="btn sim-to sim-cal" href="#/calendar">PICK A DAY<small>Calendar</small></a>
       </div></details>`;
   }
 

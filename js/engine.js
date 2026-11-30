@@ -745,9 +745,10 @@
     var q = 1, clock = 720, elapsed = 0;
     var qStart = [0, 0];
     var injuriesOut = [];
-    var homeEdge = opts.neutral || opts.noHome ? 0 : T.homeMake * (opts.rivalry ? 1.6 : 1);   // noHome: a team displaced from its arena (js/future.js); a rivalry crowd is louder
     // opts.era: this save's style after 2026 (js/future.js via season.era); else the real season's
     var era = opts.era || eraFor(opts.year);
+    // noHome: a team displaced from its arena (js/future.js); a rivalry crowd is louder; era.home: robot refs take the crowd out of the whistle
+    var homeEdge = opts.neutral || opts.noHome ? 0 : T.homeMake * (opts.rivalry ? 1.6 : 1) * (era.home != null ? era.home : 1);
     H.plan = shotPlan(H.strat, A.strat, era);
     A.plan = shotPlan(A.strat, H.strat, era);
     var paceF = 1 - clamp(T.stratPace * (H.strat.pace + A.strat.pace), -0.1, 0.1);
@@ -1035,7 +1036,7 @@
           return { next: def, dead: true };
         }
         // ---- non-shooting foul ----
-        if (rng() < T.nonShootFoul) {
+        if (rng() < T.nonShootFoul * (era.foul != null ? era.foul : 1)) {
           var fd = pickBy(def.lineup, function (s) { return Math.exp(-0.25 * s.z.diq) * (s.group === 'B' ? 1.2 : 1) * careful(s); });
           fd.box.pf++; fd.fouls++;
           var bonus = inBonus(def);
@@ -1084,7 +1085,7 @@
       var is3 = type === 'three';
       var pFoul = T.foulShot[type] * ((1 - T.tendBlend) * Math.exp(0.15 * shooter.z.strength + 0.6 * (shooter.usage - 1)) +
         T.tendBlend * shooter.foulTend) * Math.exp(-0.1 * dfd.z.diq) * (shooter.gen ? T.genFoul : 1) *
-        (EXTRAS ? 0.96 : 1);   // league games: fewer foul-outs keep the foul-drawing stars on the floor, so a touch fewer shooting fouls
+        (EXTRAS ? 0.96 : 1) * (era.foul != null ? era.foul : 1);   // league games: fewer foul-outs keep the foul-drawing stars on the floor, so a touch fewer shooting fouls; era.foul: how tight the refs call it (js/future.js)
       var desc = shotDesc(type, shooter, rng);
       // the 4-point line (a league change after 2026): some threes come from 30 feet, worth four
       var deep = is3 && era.four > 0 && rng() < era.four;

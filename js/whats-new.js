@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 630, t: 'New 2K-style Calendar and Menu. ADVANCE TO stops right before the game. Robot refs and big news now change games.' },
   { v: 629, t: 'Tournament auctions: the last player sold gets his SOLD card too.' },
   { v: 628, t: 'Head to Head and tournament auctions: every sale gets its SOLD card, one after another.' },
   { v: 627, t: 'Daily: every one of the ten players gets his SOLD card, none skipped.' },

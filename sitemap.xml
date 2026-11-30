@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://playstartingfive.com/</loc></url>
+  <url><loc>https://playstartingfive.com/about/</loc></url>
+  <url><loc>https://playstartingfive.com/faq/</loc></url>
+  <url><loc>https://playstartingfive.com/contact/</loc></url>
+  <url><loc>https://playstartingfive.com/privacy/</loc></url>
+  <url><loc>https://playstartingfive.com/terms/</loc></url>
+  <url><loc>https://playstartingfive.com/disclaimer/</loc></url>
 </urlset>

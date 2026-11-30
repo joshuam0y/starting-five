@@ -26,8 +26,12 @@
     const user = st.userTeam, mine = id => { const p = st.players && st.players[id]; return p && p.team === user; };
     const teamName = (UI.teamName && UI.teamName(user)) || user;
     const out = [];
+    // stories that already get the big pop-up (breaking news, your call on a rule, a new rule, the locker room): no second, small one
+    const popped = {};
+    (st.events || []).forEach(e => { if (e && e.headline) popped[String(e.headline).toLowerCase()] = 1; });
     (st.news || []).slice(0, 80).forEach(n => {
       if (!n || !n.headline) return;
+      if (popped[String(n.headline).toLowerCase()]) return;
       const h = n.headline, ids = n.ids || [];
       if (n.type === 'injury' && ids.some(mine) && /Out For Season|Sidelined/i.test(h)) out.push(['INJURY', n]);
       else if (/requests a trade/i.test(h) && ids.some(mine)) out.push(['TRADE REQUEST', n]);
@@ -35,7 +39,8 @@
       else if (n.type === 'award' && ids.some(mine) && !/All-Star Starters|All-NBA Teams/i.test(h)) out.push(['AWARD', n]);
       else if (n.type === 'playoffs' && /^CHAMPIONS!/.test(h) && h.indexOf(teamName) >= 0) out.push(['CHAMPIONS', n]);
       else if (n.tag === 'rosterFix') out.push(['YOUR ROSTER', n]);
-      else if (n.tag === 'league') out.push(['RULE CHANGE', n]);
+      // a rule the league made that had no pop-up of its own (proposals and your answers, world news and locker-room stories do)
+      else if (n.tag === 'league' && !n.world && !/^(League Proposes|Approved|No Change)\b/i.test(h) && /rule|shot clock|line|lottery|draft age|games|playoff|referee|replay|supermax|media deal|high school|4-point|three|reseed|best-of/i.test(h)) out.push(['RULE CHANGE', n]);
     });
     const R = RULES[st.year];
     if (R && (st.startYear || 0) < st.year) out.push(['RULE CHANGE', { year: st.year, day: -1, headline: R[0], body: R[1] }]);
