@@ -399,7 +399,9 @@
     let done = false;
     const close = () => { if (done) return; done = true; clearTimeout(t); window.removeEventListener('hashchange', close); el.classList.add('out'); setTimeout(() => { el.remove(); o.onDone && o.onDone(); }, 140); };
     const t = setTimeout(close, o.ms || 1500);
-    el.addEventListener('click', close); window.addEventListener('hashchange', close);
+    const t0 = Date.now();
+    el.addEventListener('click', () => { if (Date.now() - t0 > 450) close(); });   // a quick double tap cannot skip the next card
+    window.addEventListener('hashchange', close);
     document.body.appendChild(el);
     if (window.SFX && o.sound !== false) requestAnimationFrame(() => setTimeout(() => { try { window.SFX.play(me ? 'land' : 'chime'); } catch (e) { /* no sound */ } }, 0));   // after the card has painted, so starting the sound never holds it up
   };
@@ -961,10 +963,24 @@
     else { st = startFor(day, cfg, pool); }   // the same ten in the same order for everyone: a shuffled order made the top of the board a matter of luck
     const rng = mulberry(hash(sd(day) + era + 'house'));
     const house = () => { let n = 0; while (!st.done && st.turn === 1 && n++ < 50) C.auctionAct(st, 1, houseMove(st, byId, rng)); };
+    const b0 = st.log.length;
     house();
     const save = fin => ls.set(key, { st, fin: !!fin, score: saved && saved.score, g: !acctSfx() });
     save(st.done);
-    draw(app, era, day, st, byId, key, house, save);
+    if (st.log.length > b0) soldChain(st, st.log.slice(b0), byId, () => draw(app, era, day, st, byId, key, house, save));   // the house moved first: show that sale too
+    else draw(app, era, day, st, byId, key, house, save);
+  }
+  // a SOLD card for each sale, in order, then go on: every one of the ten is shown, none skipped
+  let SOLDRUN = null;
+  function soldChain(st, list, byId, done) {
+    const run = SOLDRUN = {};   // a newer chain (the page opened again) replaces this one
+    const next = () => {
+      if (run !== SOLDRUN || !/^#\/daily/.test(location.hash)) return;
+      const e = list.shift();
+      if (!e) { SOLDRUN = null; st.until = Date.now() + DAILY_CLOCK * 1000; return done(); }
+      UI.aucSold({ e, p: byId[e.id], who: i => (i === 0 ? 'YOU' : 'THE HOUSE'), ovr: ovrOf, ms: e.auto ? 1200 : 1500, onDone: next });
+    };
+    next();
   }
   // the owner's play counter (theme_plays in Supabase): one tick per finished game, daily or archive, never shown on the site
   function countPlay(key, kind, theme, title) {
@@ -1065,17 +1081,9 @@
       const after = () => {
         house(); st.until = Date.now() + DAILY_CLOCK * 1000; save(st.done); stopClock();
         if (!/^#\/daily/.test(location.hash)) return;   // you left while the house was thinking
-        const sold = st.log.slice(before).filter(x => !x.auto);
-        if (sold.length && !st.soldShown) {   // a big SOLD card first: who got him, for how much
-          st.soldShown = true; stopClock();
-          return UI.aucSold({ e: sold[sold.length - 1], p: byId[sold[sold.length - 1].id], who: i => (i === 0 ? 'YOU' : 'THE HOUSE'), ovr: ovrOf, onDone: () => { st.soldShown = false; if (!/^#\/daily/.test(location.hash)) return; st.until = Date.now() + DAILY_CLOCK * 1000; rest(); } });
-        }
-        rest();
-      };
-      const rest = () => {
-        const autos = st.log.slice(before).filter(x => x.auto);
-        if (autos.length) { stopClock(); UI.aucReveal(app, { entries: autos, byId, ovr: ovrOf, name: i => (i === 0 ? 'YOU' : 'THE HOUSE'), onDone: () => { st.until = Date.now() + DAILY_CLOCK * 1000; draw(app, era, day, st, byId, key, house, save); } }); return; }
-        draw(app, era, day, st, byId, key, house, save);
+        // every sale since your move, in order: your pass can sell one, the house's answer another, then the free ones (a card each, none skipped)
+        stopClock();
+        soldChain(st, st.log.slice(before), byId, () => draw(app, era, day, st, byId, key, house, save));
       };
       if (!st.done && st.turn === 1) {   // the house takes a moment to answer, a little different every time
         stopClock(); save(false);
