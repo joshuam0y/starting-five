@@ -70,7 +70,7 @@
   };
 
   const LINKS = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
-  UI.infoLinks = () => LINKS.map(([r, l]) => `<a href="#/${r}">${l}</a>`).join('');
+  UI.infoLinks = () => '<a href="/how-to-play/">How to Play</a><a href="/daily-guide/">Daily Guide</a><a href="/patch-notes/">Patch Notes</a>' + LINKS.map(([r, l]) => `<a href="#/${r}">${l}</a>`).join('');
 
   function form() {
     if (!CONTACT_FORM) return '';
