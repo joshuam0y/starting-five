@@ -509,7 +509,7 @@
       return;
     }
     const step = () => {
-      if (st.done) { if (!aucReveal(app, { st, B, t: TN }, () => finishAuc(app, cfg, B))) finishAuc(app, cfg, B); return; }
+      if (st.done) { aucSound(st, -1, { st, B, t: TN }); if (!aucReveal(app, { st, B, t: TN }, () => finishAuc(app, cfg, B))) finishAuc(app, cfg, B); return; }   // the sale that ends it gets its SOLD card too
       st.until = cfg.timer && st.turn < humDone() ? Date.now() + cfg.timer * 1000 : null; save(); draft(app);
     };
     // a bot's turn: "(AI) is deciding..." for a beat, then one move, then the next turn (not all at once, so you see who did what)
