@@ -11,7 +11,7 @@
 .vt9 { --t1: #8fe9ff; --t2: #2a0f5c; }
 
 /* top bar and tabs */
-.vx-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 0 8px; background: linear-gradient(180deg, var(--vx-bg) 70%, rgba(15, 13, 10, 0)); }
+.vx-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 0 8px; background: linear-gradient(180deg, var(--vx-bg) 70%, rgba(15, 13, 10, 0)); }
 .vx-brand { font-family: Oswald, sans-serif; font-size: 20px; color: var(--vx-gold); margin-right: auto; letter-spacing: .12em; }
 .vx-brand small { font-size: 11px; background: #a33; color: #fff; padding: 1px 6px; border-radius: 4px; vertical-align: middle; }
 .vx-pill { font-size: 14px; padding: 4px 10px; border-radius: 999px; background: var(--vx-bg2); border: 1px solid var(--vx-line); white-space: nowrap; }
@@ -150,7 +150,7 @@
 /* cards screen */
 .vx-count { font-size: 14px; color: var(--vx-muted); margin-left: 6px; }
 .vx-count.warn { color: #ffb35a; }
-.vx-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; position: sticky; top: 52px; z-index: 10; background: var(--vx-bg); padding: 6px 0; }
+.vx-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; padding: 6px 0; }
 
 /* sets */
 .vx-set-h { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; cursor: pointer; }
@@ -183,10 +183,11 @@
 .vx-last small { font: 600 12px Oswald, sans-serif; color: var(--vx-muted); }
 .vx-last strong { display: block; font: 700 18px Oswald, sans-serif; margin-top: 4px; }
 .vx-last.me strong { color: #7fe0a0; } .vx-last.opp strong { color: #ff8a7a; }
-.vx-vs { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
-.vx-vs .vx-row { overflow: visible; padding: 4px 0; }
+.vx-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.vx-side { display: flex; flex-direction: column; align-items: center; }
+.vx-vs .vx-row { overflow: visible; padding: 4px 0; justify-content: center; gap: 4px; }
 .vx-vs .vc { --w: 88px; animation: vx-flipin .6s ease-out both; }
-.vx-vs .vx-row:last-child .vc { animation-delay: .35s; }
+.vx-vs .vx-side:last-child .vc { animation-delay: .35s; }
 .vx-pts { font: 700 26px Oswald, sans-serif; animation: vx-in .4s .7s both; }
 .vx-vs i { color: var(--vx-muted); font: 600 13px Oswald, sans-serif; }
 @keyframes vx-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

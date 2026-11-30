@@ -220,7 +220,7 @@
     const q = l.q === 4 ? m.ot : m.quarters[l.q];
     const mine = l.my.map(id => m.mine.find(c => c.uid === id)), opp = l.opp.map(i => m.opp[i]);
     return `<div class="vx-last ${l.w}"><small>${l.q === 4 ? 'OT' : 'Q' + (l.q + 1)} | ${quarterLabel(q)}${l.boost ? ' | ' + R.BOOSTS[l.boost].name : ''}</small>
-      <div class="vx-vs"><div class="vx-row">${mine.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts">${fmt(l.ms)}</b><i>VS</i><b class="vx-pts">${fmt(l.os)}</b><div class="vx-row">${opp.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div></div>
+      <div class="vx-vs"><div class="vx-side"><div class="vx-row">${mine.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts">${fmt(l.ms)}</b></div><i>VS</i><div class="vx-side"><div class="vx-row">${opp.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts">${fmt(l.os)}</b></div></div>
       <strong>${l.w === 'me' ? 'YOUR QUARTER' : l.w === 'opp' ? 'THEIR QUARTER' : 'TIED'}</strong></div>`;
   }
 
