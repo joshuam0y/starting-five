@@ -199,6 +199,7 @@
   // one quest row: label, bar, claim
   function questRow(label, coins, prog, goal, claimed, act, id, extra) {
     const done = prog >= goal;
+    if (act !== 'life') coins = Math.floor(coins * R.incomeMult(Math.floor(((S.st.board || {}).step || 0) / 3)) / 100);   // quest coins grow with your board tier
     return `<div class="vx-mis"><span><b>${esc(label)}</b><small>${fmt(coins)} COINS${extra || ''}</small></span>
       <span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * prog / goal))}%"></i><em>${Math.min(prog, goal)}/${goal}</em></span>
       ${claimed ? '<span class="vx-done">DONE</span>' : `<button type="button" class="vx-btn${done ? ' gold' : ''}" data-act="${act}" data-id="${esc(id)}"${done ? '' : ' disabled'}>${done ? 'CLAIM' : LOCK}</button>`}</div>`;
@@ -211,7 +212,7 @@
     const timed = tm.picked ? (() => { const q = R.TIMED.find(x => x.id === tm.picked), h = Math.floor((tm.left || 0) / 3600), m = Math.floor(((tm.left || 0) % 3600) / 60);
         return `<div class="vx-h"><h3>24 HOUR QUEST</h3><small>${h}H ${m}M LEFT</small></div>${questRow(q.label, q.coins, tm.prog, q.goal, false, 'timedclaim', q.id)}`; })()
       : `<div class="vx-h"><h3>PICK A 24 HOUR QUEST</h3><small>ONE OF THREE</small></div><div class="vx-offers">${tm.offers.map(id => { const q = R.TIMED.find(x => x.id === id);
-        return `<button type="button" class="vx-offer" data-act="timedpick" data-id="${id}"><b>${esc(q.label)}</b><small>${fmt(q.coins)} COINS</small></button>`; }).join('')}</div><p class="vx-tip">Start the clock when you pick. Miss it and it expires.</p>`;
+        return `<button type="button" class="vx-offer" data-act="timedpick" data-id="${id}"><b>${esc(q.label)}</b><small>${fmt(Math.floor(q.coins * R.incomeMult(Math.floor(((S.st.board || {}).step || 0) / 3)) / 100))} COINS</small></button>`; }).join('')}</div><p class="vx-tip">Start the clock when you pick. Miss it and it expires.</p>`;
     const tiers = []; for (let t = 0; t <= Math.min(9, bt); t++) tiers.push(t);
     return `<section class="vx-card"><div class="vx-h"><h3>WEEKLY</h3><small>RESETS MONDAY</small></div>
         ${wk.quests.map(q => questRow(q.label || R.WEEKLY.find(x => x.id === q.id).label, q.coins, q.prog, q.goal, q.claimed, 'wq', q.id)).join('')}
