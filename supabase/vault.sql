@@ -290,21 +290,22 @@ begin
   select step into cur from vault_boards where user_id = me;
   if cur is null or r > cur then perform vault_new_board(me, r); end if;
 end $$;
+create table if not exists public.vault_start (team text not null, card_id text not null, primary key (team, card_id));   -- the five each team starts with (real catalog cards)
 drop function if exists public.vault_init(uuid);
 -- the first visit (vault_start): coins, energy, one of each boost, the picked team's real top five as the lineup (1 Gold, 2 Silver, 2 Bronze) plus 3 random Bronze players on the bench, a Bronze 1 board
 create or replace function public.vault_init(me uuid, p_team text) returns void language plpgsql security definer set search_path = public as $$
 declare ids bigint[];
 begin
-  if (select count(*) from vault_catalog where starter = p_team) <> 5 then raise exception 'Pick a team.'; end if;
+  if (select count(*) from vault_start where team = p_team) <> 5 then raise exception 'Pick a team.'; end if;
   insert into vault_wallet (user_id, coins, energy, energy_at, boosts, fav_team) values (me, 2000, 10, now(), '{"hot":1,"clamp":1,"pass":1,"clutch":1}'::jsonb, p_team) on conflict do nothing;
   if not found then raise exception 'You already have your starter five.'; end if;
-  with x as (insert into vault_cards (user_id, card_id) select me, id from vault_catalog where starter = p_team order by tier desc, ovr desc, id returning id)
+  with x as (insert into vault_cards (user_id, card_id) select me, c.id from vault_start s join vault_catalog c on c.id = s.card_id where s.team = p_team order by c.tier desc, c.ovr desc, c.id returning id)
   select array_agg(id order by id) into ids from x;
   -- three random Bronze players from today's rosters sit on the bench
   insert into vault_cards (user_id, card_id)
     select me, id from (select distinct on (split_part(id, '@', 1)) id from vault_catalog
       where tier = 0 and season = 2027 and starter is null and reward_of is null
-        and split_part(id, '@', 1) not in (select split_part(id, '@', 1) from vault_catalog where starter = p_team)
+        and split_part(id, '@', 1) not in (select split_part(card_id, '@', 1) from vault_start where team = p_team)
       order by split_part(id, '@', 1), random()) z order by random() limit 3;
   insert into vault_lineups (user_id, cards) values (me, ids) on conflict (user_id) do update set cards = excluded.cards;
   insert into vault_ladder (user_id) values (me) on conflict do nothing;

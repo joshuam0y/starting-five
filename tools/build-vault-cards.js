@@ -93,9 +93,12 @@ NOW.teams.forEach(t => {
   const gold = [ros[0]], silver = pick(2, 76, 79), bronze = pick(2, 66, 75);
   const col = t.colors || ['#333333', '#bbbbbb'];
   starters[t.abbr] = [];
+  // each starter is a real catalog card: the player's own 2026-27 card when it has the same tier, else a version of him at the starter's tier (it drops from packs too)
   gold.map(p => [p, 2]).concat(silver.map(p => [p, 1]), bronze.map(p => [p, 0])).forEach(([p, tier]) => {
-    const [off, def, reb, pm] = raws(p), id = p.id + '@2027s';
-    rows.push([id, p.name, 2027, t.abbr, String(p.pos || 'SF'), tier, 'STARTER', number(p.id, 2027, t.abbr), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr, t.abbr]);
+    const regId = p.id + '@2027', reg = rows.find(r => r[0] === regId);
+    if (reg && reg[5] === tier) { starters[t.abbr].push(regId); return; }
+    const [off, def, reb, pm] = raws(p), id = p.id + '@2027t' + tier;
+    if (!rows.find(r => r[0] === id)) rows.push([id, p.name, 2027, t.abbr, String(p.pos || 'SF'), tier, 'CURRENT', number(p.id, 2027, t.abbr), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr]);
     starters[t.abbr].push(id);
   });
 });
@@ -134,7 +137,7 @@ Object.keys(ts).sort().forEach(k => {
 // franchises: the eight best players to wear each current team's name (his best card there)
 NOW.teams.forEach(t => addSet('fr-' + t.abbr, (t.city + ' ' + t.name).toUpperCase() + ' GREATS', 'franchise', bestPer(regular.filter(r => r[3] === t.abbr)).slice(0, 8)));
 // current rosters: each team's best eight cards from the 2026-27 season (the cards that drop most)
-NOW.teams.forEach(t => addSet('cur-' + t.abbr, 'CURRENT ' + (t.city + ' ' + t.name).toUpperCase(), 'current', regular.filter(r => r[3] === t.abbr && r[2] === 2027)));
+NOW.teams.forEach(t => addSet('cur-' + t.abbr, 'CURRENT ' + (t.city + ' ' + t.name).toUpperCase(), 'current', bestPer(regular.filter(r => r[3] === t.abbr && r[2] === 2027))));
 // tiers: every card of a tier
 R.TIERS.forEach((n, i) => addSet('tier-' + i, 'BEST OF ' + n, 'tier', bestPer(regular.filter(r => r[5] === i)).slice(0, 12)));   // the 12 best of each tier, not all of them
 // themes: the best eight at each position by decade, MVP seasons by era, draft classes, the icons
@@ -180,7 +183,8 @@ for (let i = 0; i < sets.length; i += 50) {
     sets.slice(i, i + 50).map(x => '(' + [q(x.id), q(x.name), q(x.kind), 'array[' + x.cards.map(q).join(',') + ']', x.coins, q(x.reward), x.pack].join(',') + ')').join(',\n') +
     '\non conflict (id) do update set name = excluded.name, kind = excluded.kind, cards = excluded.cards, coins = excluded.coins, reward = excluded.reward, pack = excluded.pack;\n';
 }
-sql += "update public.vault_catalog set starter = 'OLD' where starter is not null and starter <> 'OLD' and id not in (" + rows.filter(r => r[15]).map(r => q(r[0])).join(',') + ');   -- starters from an older build stay for whoever owns them, but are no longer given out\n';
+sql += 'update public.vault_catalog set starter = \'OLD\' where starter is not null and starter <> \'OLD\';   -- starters from an older build stay for whoever owns them, but are no longer given out\n';
+sql += 'delete from public.vault_start;\ninsert into public.vault_start (team, card_id) values\n' + Object.keys(starters).reduce((a, t) => a.concat(starters[t].map(id => '(' + q(t) + ',' + q(id) + ')')), []).join(',\n') + ';\n';
 sql += 'delete from public.vault_sets where id not in (' + sets.map(x => q(x.id)).join(',') + ');\n';
 fs.writeFileSync('supabase/vault-cards.sql', sql);
 const byTier = R.TIERS.map((n, i) => n + ' ' + rows.filter(r => r[5] === i).length).join(', ');
