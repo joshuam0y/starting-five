@@ -489,6 +489,7 @@
         return `<section class="vx-set${cl ? ' claimed' : ''}"><div class="vx-set-h" data-set="${esc(s.id)}"><b>${esc(s.name)}</b>
           <span class="vx-bar"><i style="width:${Math.round(100 * got / s.cards.length)}%"></i><em>${got}/${s.cards.length}</em></span>
           <small>${fmt(s.coins)} COINS | ${R.PACKS[s.pack].name} PACK | COLLECTOR CARD | BADGE</small>
+          <button type="button" class="vx-btn vx-setview" data-set="${esc(s.id)}">${open ? 'HIDE SET' : 'VIEW SET'}</button>
           ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : `<span class="vx-lockb" title="Own every card to claim">${LOCK}</span>`}</div>
           ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); return have[id] ? cardHtml(c, { small: true }) : silhouette(c); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
             <div class="vx-reward"><small>REWARD</small>${cardHtml(catSnap(s.reward), { small: true })}</div></div>` : ''}</section>`;

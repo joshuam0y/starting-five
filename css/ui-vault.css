@@ -799,3 +799,6 @@
 .vx-tx.bst { gap: 2px; }
 .vx-tx.bst .vx-bi { width: clamp(22px, 7cqw, 44px); height: clamp(22px, 7cqw, 44px); box-shadow: 0 0 10px var(--bi); }
 .vx-tx.bst .vx-bi svg { width: 60%; height: 60%; }
+
+/* sets: an obvious button to open the set */
+.vx-setview { padding: 8px 14px; font-size: 13px; }
