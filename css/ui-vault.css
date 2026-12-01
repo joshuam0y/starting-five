@@ -825,3 +825,12 @@
 .vx-info { text-align: left; margin-bottom: 12px; } .vx-info p { margin: 0 0 8px; }
 .vx-info .vx-odds { margin: 8px 0; }
 .vx-info-i { display: flex; justify-content: center; margin-bottom: 8px; } .vx-info-i .vx-bi { width: 56px; height: 56px; } .vx-info-i .vx-bi svg { width: 32px; height: 32px; }
+
+/* special packs */
+.vx-sp-h { margin: 16px 0 6px; font: 600 14px Oswald, sans-serif; letter-spacing: .14em; color: var(--vx-gold); }
+.vx-special { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.vx-sp { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, #2b2210, #14100a); border: 1px solid var(--vx-gold); color: var(--vx-text); text-align: left; cursor: pointer; }
+.vx-sp:disabled { opacity: .5; cursor: default; }
+.vx-sp b { font: 700 18px Oswald, sans-serif; color: var(--vx-gold); } .vx-sp small { color: var(--vx-muted); font-size: 12px; }
+.vx-sp.pos { cursor: default; } .vx-sp-pos { display: flex; gap: 6px; flex-wrap: wrap; }
+.vx-sp-pos .vx-btn { padding: 8px 10px; font-size: 13px; }

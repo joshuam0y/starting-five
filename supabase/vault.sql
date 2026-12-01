@@ -675,6 +675,7 @@ begin
     'chal', (select coalesce(jsonb_agg(jsonb_build_object('tier', tier, 'idx', idx, 'wins', wins, 'claimed', claimed)), '[]'::jsonb) from vault_chal where user_id = me),
     'limit', 250,
     'prize', prize,
+    'special', jsonb_build_object('team_used', coalesce((select n from vault_special where user_id = me and kind = 'team' and period = dn::text), 0), 'pos_used', coalesce((select sum(n) from vault_special where user_id = me and kind = 'pos' and period = vault_week()::text), 0)),
     'match', case when mid is null then null else vault_match_view(mid) end);
 end $$;
 
@@ -1040,3 +1041,53 @@ grant execute on function public.vault_refill_energy(text) to authenticated;
 grant execute on function public.vault_claim_set(text) to authenticated;
 grant execute on function public.vault_ladder_top() to authenticated;
 grant execute on function public.vault_claim_weekly() to authenticated;
+
+-- ---------- special packs: a daily team pack and weekly position packs (5 cards, 25% over the normal per card price) ----------
+create table if not exists public.vault_special (user_id uuid not null, kind text not null, period text not null, n int not null default 0, primary key (user_id, kind, period));
+-- a random card of a tier from one team's 2026-27 roster and/or one position group; the nearest tier below, then above, if none
+create or replace function public.vault_rand_card_f(t int, tm text, pg text, skip text[]) returns text language plpgsql volatile security definer set search_path = public as $$
+declare pick text; k int; tt int;
+begin
+  for k in 0..9 loop
+    foreach tt in array array[t - k, t + k] loop
+      continue when tt < 0 or tt > 9;
+      select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null and (tm is null or (team = tm and season = 2027)) and (pg is null or vault_pos_group(pos) = pg)
+        and not (split_part(id, '@', 1) = any (skip)) order by random() limit 1;
+      if pick is not null then return pick; end if;
+    end loop;
+  end loop;
+  return null;
+end $$;
+create or replace function public.vault_buy_special(p_kind text, p_pos text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); w vault_wallet; bt int; lad int; base int; price int; res jsonb := '[]'::jsonb; i int; r int; t int; nid bigint; cid text; per text; used int; skip text[] := '{}';
+begin
+  if p_kind not in ('team', 'pos') then raise exception 'No such pack.'; end if;
+  if p_kind = 'pos' and coalesce(p_pos, '') not in ('G', 'F', 'C') then raise exception 'Pick a position.'; end if;
+  w := vault_wallet_lock(me);
+  per := case when p_kind = 'team' then vault_day()::text else vault_week()::text end;
+  select coalesce(sum(n), 0) into used from vault_special where user_id = me and kind = p_kind and period = per;
+  if used >= (case when p_kind = 'team' then 1 else 2 end) then raise exception 'You bought all of these for now.'; end if;
+  if p_kind = 'team' and w.fav_team is null then raise exception 'Pick a team first.'; end if;
+  select step / 3 into bt from vault_boards where user_id = me;
+  bt := coalesce(bt, 0);
+  lad := vault_ladder_tier(vault_avg(vault_lineup_cards(me)));
+  base := least(lad, bt);
+  price := (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[base + 1] * 625 / 100;
+  if vault_room(me) < 5 then raise exception 'Make room for 5 cards first (250 max).'; end if;
+  if w.coins < price then raise exception 'Not enough coins.'; end if;
+  update vault_wallet set coins = coins - price where user_id = me;
+  insert into vault_special (user_id, kind, period, n) values (me, p_kind, per, 1) on conflict (user_id, kind, period) do update set n = vault_special.n + 1;
+  for i in 1..5 loop
+    r := floor(random() * 100);
+    t := case when i = 1 or r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
+    t := greatest(0, least(t, case when i = 1 then base + 1 else bt end, 9));
+    cid := vault_rand_card_f(t, case when p_kind = 'team' then w.fav_team end, case when p_kind = 'pos' then p_pos end, skip);
+    if cid is null then cid := vault_rand_card_f(t, case when p_kind = 'team' then w.fav_team end, case when p_kind = 'pos' then p_pos end, '{}'); end if;
+    skip := skip || split_part(cid, '@', 1);
+    insert into vault_cards (user_id, card_id) values (me, cid) returning id into nid;
+    res := res || jsonb_build_array(vault_snap(nid));
+  end loop;
+  return jsonb_build_object('cards', res, 'price', price);
+end $$;
+alter table public.vault_special enable row level security;
+grant execute on function public.vault_buy_special(text, text) to authenticated;
