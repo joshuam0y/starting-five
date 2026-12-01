@@ -99,11 +99,13 @@
   }
   function draw() {
     if (!APP || !APP.isConnected || !S.st) return;
+    if (!S.fx && S.fxq && S.fxq.length && !S.anim && !S.reveal) S.fx = S.fxq.shift();
     if (S.st.needs_team) { APP.innerHTML = `<div class="vx">${teamPicker()}</div>`; return; }
     const live = S.st.match;
     const v = S.view === 'game' || (live && S.view === 'home' && S.resume) ? 'game' : S.view;
     const body = { home, board, store, cards, sets, quests, ladder, game, upgrade }[v] || home;
-    APP.innerHTML = `<div class="vx${v === 'game' ? ' vx-g' : ''}">${v === 'game' ? topBar().split('<nav')[0] : topBar()}<div class="vx-body">${body()}</div>${S.anim ? animHtml() : ''}${S.ask ? askHtml() : ''}${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
+    APP.innerHTML = `<div class="vx${v === 'game' ? ' vx-g' : ''}">${v === 'game' ? topBar().split('<nav')[0] : topBar()}<div class="vx-body">${body()}</div>${S.anim ? animHtml() : ''}${S.ask ? askHtml() : ''}${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}${S.fx ? fxHtml() : ''}</div>`;
+    if (S.fx && !S.fx.started) startFx();
   }
 
   // ---------- team pick ----------
@@ -141,7 +143,7 @@
         <p class="vx-tip">Tap a card to swap it. ${chem.some(x => x) ? '' : 'Cards from the same team give each other +3%.'}</p></section>
       <section class="vx-play">${firstGame && !live ? '<div class="vx-note gold">YOUR FIRST GAME. TAP PLAY.</div>' : ''}${live ? `<button type="button" class="vx-btn gold big" data-act="resume">BACK TO THE GAME</button>` : `
         <button type="button" class="vx-btn gold big vx-playbig${firstGame ? ' pulse' : ''}" data-act="play" data-kind="ranked"${w.energy < 1 ? ' disabled' : ''}>PLAY</button>`}
-        ${w.energy < R.ENERGY_MAX ? `<div class="vx-refill"><button type="button" class="vx-btn" data-act="refill" data-how="coins">REFILL ${R.REFILL_COINS} COINS</button><button type="button" class="vx-btn" data-act="refill" data-how="ad"${w.ads_left ? '' : ' disabled'}>WATCH AD (${w.ads_left})</button></div>` : ''}
+        ${w.energy < R.ENERGY_MAX ? `<div class="vx-refill"><button type="button" class="vx-btn" data-act="refill" data-how="coins">REFILL ${R.REFILL_COINS} COINS</button><button type="button" class="vx-btn" data-act="refill" data-how="ad"${w.ads_left ? '' : ' disabled'}>FREE REFILL (${w.ads_left} LEFT)</button></div>` : ''}
         <div class="vx-play-links">${w.picks ? `<a class="vx-btn" href="#/vault/board">${w.picks} BOARD PICK${w.picks === 1 ? '' : 'S'}</a>` : ''}<a href="#/vault/ladder">SEE STANDINGS</a></div></section>
       <div class="vx-cols"><section class="vx-card"><div class="vx-h"><h3>TODAY</h3><a href="#/vault/quests" class="vx-more">ALL QUESTS</a></div>
         ${(st.missions || []).map(m => questRow(m.label || R.MISSIONS.find(x => x.id === m.id).label, m.coins + (m.boost ? '' : ''), m.prog, m.goal, m.claimed, 'mission', m.id, m.boost ? ' + ' + R.BOOSTS[m.boost].name : '')).join('')}</section>
@@ -241,6 +243,41 @@
       <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="buyboost" data-boost-k="${k}"${w.coins < R.BOOST_PRICE ? ' disabled' : ''}>${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
       <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
+  // ---------- big moments: level up, Pro, stars, prestige ----------
+  // o: { kind: 'level'|'pro'|'star'|'prestige', before, after, title, sub }. Queued, shown one after another, tap to go on.
+  function queueFx(o) { (S.fxq = S.fxq || []).push(o); }
+  function fxHtml() {
+    const o = S.fx, c = o.after, bits = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * 360 + (i % 3) * 7, d = 120 + (i * 37) % 130; return `<i style="--a:${a.toFixed(0)}deg;--d:${d}px;--t:${(0.5 + (i % 5) * 0.12).toFixed(2)}s"></i>`; }).join('');
+    const rows = R.STATS.map(k => { const d = (o.after[k] || 0) - (o.before[k] || 0); return `<span><u>${R.STAT_LABEL[k]}</u><b class="vx-fx-n" data-from="${o.before[k] || 0}" data-to="${o.after[k] || 0}">${o.before[k] || 0}</b>${d > 0 ? `<em>+${d}</em>` : ''}</span>`; }).join('');
+    const stars = o.kind === 'star' || (o.kind === 'pro' && c.stars) ? `<div class="vx-fx-stars">${Array.from({ length: c.stars || 0 }, (_, i) => `<i style="--i:${i}">&#9733;</i>`).join('')}</div>` : '';
+    return `<div class="vx-ov reveal vx-fx k-${o.kind} ${TIER_CLS(c.tier)}" data-act="fxnext">
+      <span class="vx-fx-flash"></span><span class="vx-fx-rays"></span><div class="vx-fx-bits">${bits}</div>
+      <div class="vx-fx-in"><small>${esc(o.kicker || '')}</small><h2 class="vx-fx-t">${esc(o.title)}</h2>${o.sub ? `<p class="vx-fx-sub">${esc(o.sub)}</p>` : ''}
+        <div class="vx-fx-card">${cardHtml(c)}</div>${stars}<div class="vx-fx-stats">${rows}</div><span class="vx-fx-tap">TAP TO CONTINUE</span></div></div>`;
+  }
+  function startFx() {
+    const o = S.fx; o.started = true;
+    snd(o.kind === 'level' ? 'land' : 'dunk');
+    setTimeout(() => snd('sparkle'), 280);
+    setTimeout(() => snd(o.kind === 'level' ? 'chime' : 'win'), 620);
+    const t0 = Date.now() + 500;
+    const step = () => {
+      const els = document.querySelectorAll('.vx-fx-n'); if (!els.length || !S.fx) return;
+      const p = Math.max(0, Math.min(1, (Date.now() - t0) / 900)), e = 1 - Math.pow(1 - p, 3);
+      els.forEach(el => { const a = +el.dataset.from, b = +el.dataset.to; el.textContent = fmt(Math.round(a + (b - a) * e)); });
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const fxNext = () => { S.fx = null; draw(); };
+  // what changed on a card between two copies of it
+  const fxFor = (before, after) => {
+    if (!before || !after) return null;
+    if (!before.pro && after.pro) return { kind: 'pro', kicker: 'TWO BECOME ONE', title: 'PRO', sub: '+' + after.pro_pct + '% on every stat', before, after };
+    if ((after.stars || 0) > (before.stars || 0)) return { kind: 'star', kicker: 'PRO', title: after.stars + (after.stars === 1 ? ' STAR' : ' STARS'), sub: '+' + R.STAR_PCT + '% more on every stat', before, after };
+    if ((after.level || 1) > (before.level || 1)) return { kind: 'level', kicker: after.level >= R.MAX_LEVEL ? 'MAXED OUT' : 'LEVEL UP', title: 'LV ' + before.level + ' > ' + after.level, sub: after.level >= R.MAX_LEVEL ? 'Combine two copies to make a Pro' : '', before, after };
+    return null;
+  };
   // reveals: one card at a time, worst to best, each face down and glowing in its tier's color until you tap it
   function revealHtml() {
     const r = S.reveal, n = r.cards.length;
@@ -512,6 +549,7 @@
     act('vault_play_quarter', { p_match: m.id, p_cards: ids, p_boost: boost || null }, r => {
       S.lastMatch = r; S.sel = []; S.boost = null;
       S.anim = { m: r, l: r.log[r.log.length - 1], t0: Date.now() };
+      if (r.status !== 'live') (r.mine || []).forEach(b => { const a = S.st.cards.find(x => x.uid === b.uid); if (a && (a.prestige || 0) > (b.prestige || 0)) queueFx({ kind: 'prestige', kicker: 'PRESTIGE', title: 'RANK ' + a.prestige + ' OF ' + R.prestigeMax(a.tier), sub: a.name + ' | +' + R.PRESTIGE_PCT + '% on every stat', before: b, after: a }); });
     }).then(r => { if (r) requestAnimationFrame(runAnim); });
   }
   // the pick clock: at 0 your picks lock, or the best fit is picked for you
@@ -645,7 +683,7 @@
       case 'login': act('vault_claim_login', {}, r => UI.toast('+' + fmt(r.coins) + ' coins | day ' + r.streak)); break;
       case 'weekly': act('vault_claim_weekly', {}, r => UI.toast('#' + r.rank + ': +' + fmt(r.coins) + ' coins')); break;
       case 'mission': act('vault_claim_mission', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break;
-      case 'refill': act('vault_refill_energy', { p_how: el.dataset.how }, () => UI.toast(el.dataset.how === 'ad' ? 'Ad watched. Energy full.' : 'Energy full.')); break;
+      case 'refill': act('vault_refill_energy', { p_how: el.dataset.how }, () => UI.toast('Energy full.')); break;
       case 'resume': S.view = 'game'; S.sel = []; S.lastLog = null; location.hash = '#/vault/game'; break;
       case 'play': {
         const r = await act('vault_start_match', { p_kind: el.dataset.kind });
@@ -678,15 +716,16 @@
       case 'upmax': upAuto(true); draw(); break;
       case 'upclear': S.upSel = []; draw(); break;
       case 'upfeed': { const c = S.st.cards.find(x => x.uid === S.up), ids = (S.upSel || []).slice(), rare = S.st.cards.filter(x => ids.indexOf(x.uid) >= 0 && x.tier > c.tier);
-        const go = () => act('vault_feed', { p_target: S.up, p_food: ids }, r => { S.upSel = []; UI.toast('+' + fmt(r.xp) + ' XP | LV ' + r.card.level); });
+        const go = () => act('vault_feed', { p_target: S.up, p_food: ids }, r => { S.upSel = []; const fx = fxFor(c, r.card); if (fx) queueFx(fx); else UI.toast('+' + fmt(r.xp) + ' XP'); });
         if (rare.length) ask('FEED ' + rare.length + ' BETTER CARD' + (rare.length === 1 ? '' : 'S') + '?', 'They are a higher tier than ' + c.name + '. They are gone for good.', 'FEED', go, true, rare); else go(); break; }
       case 'upcombine': { const c = S.st.cards.find(x => x.uid === S.up), m = S.st.cards.find(x => x.uid === S.upMate); if (!m) break;
-        ask(c.pro ? 'ADD A STAR?' : 'MAKE PRO?', 'The two ' + c.name + ' cards become one. The other copy is gone.', c.pro ? 'ADD A STAR' : 'MAKE PRO', () => act('vault_combine', { p_a: c.uid, p_b: m.uid }, r => { S.up = r.card.uid; S.upMate = null; S.reveal = { title: r.card.stars ? r.card.stars + ' STAR PRO' : 'PRO +' + r.card.pro_pct + '%', cards: [r.card], open: [false] }; }), false, [m]); break; }
+        ask(c.pro ? 'ADD A STAR?' : 'MAKE PRO?', 'The two ' + c.name + ' cards become one. The other copy is gone.', c.pro ? 'ADD A STAR' : 'MAKE PRO', () => act('vault_combine', { p_a: c.uid, p_b: m.uid }, r => { S.up = r.card.uid; S.upMate = null; const fx = fxFor(c, r.card); if (fx) queueFx(fx); }), false, [m]); break; }
       case 'askyes': { const f = S.ask && S.ask.fn; S.ask = null; draw(); if (f) f(); break; }
       case 'sellone': { const id = S.detail; S.detail = null; act('vault_quick_sell', { p_cards: [id] }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break; }
       case 'feedfor': S.feedFor = S.detail; S.detail = null; S.sel = []; S.selMode = false; S.view = 'cards'; S.sort = 'low'; if (!/\/cards/.test(location.hash)) location.hash = '#/vault/cards'; else draw(); break;
-      case 'feed': act('vault_feed', { p_target: S.feedFor, p_food: S.sel.slice() }, r => { UI.toast('+' + fmt(r.xp) + ' XP | LV ' + r.card.level); S.detail = S.feedFor; S.feedFor = null; S.sel = []; }); break;
-      case 'combine': act('vault_combine', { p_a: S.detail, p_b: +el.dataset.b }, r => { S.detail = r.card.uid; UI.toast(r.card.stars ? r.card.stars + ' STAR PRO' : 'PRO +' + r.card.pro_pct + '%'); }); break;
+      case 'feed': { const b0 = S.st.cards.find(x => x.uid === S.feedFor); act('vault_feed', { p_target: S.feedFor, p_food: S.sel.slice() }, r => { const fx = fxFor(b0, r.card); if (fx) queueFx(fx); else UI.toast('+' + fmt(r.xp) + ' XP'); S.detail = S.feedFor; S.feedFor = null; S.sel = []; }); break; }
+      case 'combine': { const b0 = S.st.cards.find(x => x.uid === S.detail); act('vault_combine', { p_a: S.detail, p_b: +el.dataset.b }, r => { S.detail = r.card.uid; const fx = fxFor(b0, r.card); if (fx) queueFx(fx); }); break; }
+      case 'fxnext': fxNext(); break;
       case 'claimset': act('vault_claim_set', { p_set: el.dataset.id }, r => { S.reveal = { title: 'SET COMPLETE', sub: '+' + fmt(r.coins) + ' coins | badge | ' + r.pack_name + ' pack', cards: [r.card].concat(r.pack), open: [false, false, false, false] }; }); break;
     }
   }

@@ -571,3 +571,41 @@
 .vx-chal-t.locked small { color: var(--vx-muted); }
 .vx-cols { display: grid; gap: 10px; }
 @media (min-width: 900px) { .vx-cols { grid-template-columns: 1fr 1fr; align-items: start; } .vx-lineup, .vx-row.lineup { gap: 8px; } }
+
+/* big moments: level up, Pro, stars, prestige */
+.vx-fx { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--t1) 22%, #000) 0%, rgba(0, 0, 0, .94) 70%); overflow: hidden; cursor: pointer; animation: vxFxIn .25s ease-out; }
+@keyframes vxFxIn { from { opacity: 0; } to { opacity: 1; } }
+.vx-fx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: vxFlash .7s ease-out; }
+@keyframes vxFlash { 0% { opacity: .95; } 100% { opacity: 0; } }
+.vx-fx-rays { position: absolute; left: 50%; top: 42%; width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; pointer-events: none; opacity: .5;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--t1) 55%, transparent) 0 6deg, transparent 6deg 20deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 55%); mask: radial-gradient(circle, #000 0, transparent 55%);
+  animation: vxSpin 14s linear infinite; }
+.vx-fx.k-pro .vx-fx-rays, .vx-fx.k-star .vx-fx-rays { opacity: .8; animation-duration: 8s; }
+@keyframes vxSpin { to { transform: rotate(360deg); } }
+.vx-fx-bits { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.vx-fx-bits i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--t1); box-shadow: 0 0 10px var(--t1); opacity: 0;
+  animation: vxBit var(--t) cubic-bezier(.1, .7, .3, 1) .15s forwards; }
+.vx-fx-bits i:nth-child(3n) { width: 5px; height: 5px; background: #fff; }
+@keyframes vxBit { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); } }
+.vx-fx-in { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; max-width: 480px; animation: vxShake .6s ease-out; }
+@keyframes vxShake { 0% { transform: translate(0, 0); } 10% { transform: translate(-9px, 5px); } 20% { transform: translate(8px, -6px); } 30% { transform: translate(-7px, -4px); } 40% { transform: translate(6px, 5px); } 55% { transform: translate(-3px, 2px); } 70% { transform: translate(2px, -1px); } 100% { transform: translate(0, 0); } }
+.vx-fx-in small { font: 700 13px Oswald, sans-serif; letter-spacing: .3em; color: var(--t1); animation: vxPop .4s ease-out .1s both; }
+.vx-fx-t { margin: 0; font: 700 clamp(44px, 12vw, 76px) / 1 Oswald, sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 0 0 24px var(--t1), 0 4px 0 var(--t2), 0 0 60px var(--t1); animation: vxSlam .55s cubic-bezier(.2, 1.6, .4, 1) .05s both; }
+@keyframes vxSlam { 0% { opacity: 0; transform: scale(3.2); } 60% { opacity: 1; transform: scale(.92); } 100% { transform: scale(1); } }
+@keyframes vxPop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.vx-fx-sub { margin: 0; color: #ddd; font-size: 14px; animation: vxPop .4s ease-out .5s both; }
+.vx-fx-card { animation: vxCardIn .7s cubic-bezier(.2, 1.4, .4, 1) .25s both; filter: drop-shadow(0 0 22px var(--t1)); }
+.vx-fx-card .vc { width: min(54vw, 210px); }
+@keyframes vxCardIn { 0% { opacity: 0; transform: scale(.3) rotate(-14deg); } 70% { opacity: 1; transform: scale(1.08) rotate(2deg); } 100% { transform: scale(1) rotate(0); } }
+.vx-fx-stars { display: flex; gap: 6px; }
+.vx-fx-stars i { font-style: normal; font-size: 38px; color: #ffd84a; text-shadow: 0 0 14px #ffb300; opacity: 0; animation: vxStar .5s cubic-bezier(.2, 1.8, .4, 1) calc(.7s + var(--i) * .22s) forwards; }
+@keyframes vxStar { 0% { opacity: 0; transform: scale(4) rotate(-40deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+.vx-fx-stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; animation: vxPop .4s ease-out .8s both; }
+.vx-fx-stats span { display: flex; flex-direction: column; align-items: center; min-width: 62px; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, .55); border: 1px solid color-mix(in srgb, var(--t1) 50%, transparent); }
+.vx-fx-stats u { text-decoration: none; font: 600 11px Oswald, sans-serif; letter-spacing: .12em; color: var(--vx-muted); }
+.vx-fx-stats b { font: 700 22px Oswald, sans-serif; color: #fff; }
+.vx-fx-stats em { font-style: normal; font: 700 13px Oswald, sans-serif; color: #5be08a; }
+.vx-fx-tap { margin-top: 6px; font: 600 11px Oswald, sans-serif; letter-spacing: .2em; color: var(--vx-muted); animation: vxBlink 1.4s ease-in-out 1.4s infinite both; }
+@keyframes vxBlink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+.vx-fx.k-prestige { --t1: #ffd84a; --t2: #8a5a00; }
+@media (prefers-reduced-motion: reduce) { .vx-fx-in, .vx-fx-rays, .vx-fx-flash { animation: none; } }

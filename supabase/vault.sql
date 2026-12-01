@@ -174,9 +174,9 @@ begin
 end $$;
 
 -- ---------- helpers (not callable from the app) ----------
--- who may play: testers now. TO LAUNCH to every signed-in account, change the body to:  select me is not null
+-- who may play: every signed-in account (launched 2026-12-01). To go back to testers only: select me is not null and exists (select 1 from vault_testers where user_id = me)
 create or replace function public.vault_can(me uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select me is not null and exists (select 1 from vault_testers where user_id = me)
+  select me is not null
 $$;
 create or replace function public.vault_uid() returns uuid language plpgsql stable security definer set search_path = public as $$
 declare me uuid := auth.uid();
