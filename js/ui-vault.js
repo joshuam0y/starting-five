@@ -66,19 +66,31 @@
     const live = S.st.match;
     const v = S.view === 'game' || (live && S.view === 'home' && S.resume) ? 'game' : S.view;
     const body = { home, board, store, cards, sets, ladder, game }[v] || home;
-    APP.innerHTML = `<div class="vx">${topBar()}<div class="vx-body">${body()}</div>${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
+    APP.innerHTML = `<div class="vx">${topBar()}<div class="vx-body">${body()}</div>${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
   }
 
   // ---------- team pick ----------
   function teamPicker() {
     const V = window.VAULT_CARDS, teams = (V.teams || []).filter(t => V.starters[t.abbr]).sort((a, b) => (a.city + a.name < b.city + b.name ? -1 : 1));
     const t = S.pickTeam && teams.find(x => x.abbr === S.pickTeam);
-    const five = t ? V.starters[t.abbr].map(catSnap) : [];
-    return `<div class="vx-hero"><h2>PICK YOUR TEAM</h2><p>Your starter five comes from their roster.</p></div>
+    return `<div class="vx-hero"><h2>PICK YOUR TEAM</h2><p>Your starter five comes from their roster. You see them after the tour.</p></div>
       <div class="vx-teams">${teams.map(x => `<button type="button" class="vx-team${S.pickTeam === x.abbr ? ' on' : ''}" data-team="${esc(x.abbr)}" style="--c1:${esc(x.colors[0])};--c2:${esc(x.colors[1] || '#fff')}">
         ${x.logo && !UI.noArt() ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : `<b class="vx-tl">${esc(x.abbr)}</b>`}<small>${esc(x.name.toUpperCase())}</small></button>`).join('')}</div>
-      ${t ? `<div class="vx-five"><h3>${esc((t.city + ' ' + t.name).toUpperCase())}</h3><div class="vx-row">${five.map(c => cardHtml(c, { small: true })).join('')}</div>
+      ${t ? `<div class="vx-five"><h3>${esc((t.city + ' ' + t.name).toUpperCase())}</h3>
         <button type="button" class="vx-btn gold big" data-act="start">START WITH THE ${esc(t.name.toUpperCase())}</button></div>` : ''}`;
+  }
+
+  // ---------- first-time tour ----------
+  const TOUR = [
+    ['YOUR FIVE', 'Five cards play every game. Each has OFF, DEF, REB and PM.'],
+    ['FOUR QUARTERS', 'Each quarter picks a stat. You pick a card, the higher number wins. One quarter needs 2 cards. Win 3 quarters to win.'],
+    ['THE BOARD', 'After every game, flip cards on the board. Win: 2 picks. Loss: 1. Find the top card to move up a level.'],
+    ['GET BETTER', 'Feed cards to level up. Two copies make a Pro. Finish collections for coins and packs.']
+  ];
+  function tourHtml() {
+    const i = S.tour, last = i >= TOUR.length - 1, t = TOUR[i];
+    return `<div class="vx-ov reveal"><div class="vx-rev vx-tour"><small>${i + 1} / ${TOUR.length}</small><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
+      <button type="button" class="vx-btn gold big" data-act="${last ? 'tourdone' : 'tournext'}">${last ? 'OPEN YOUR TEAM' : 'NEXT'}</button></div></div>`;
   }
 
   // ---------- home ----------
@@ -290,7 +302,15 @@
       draw(); return;
     }
     switch (a) {
-      case 'start': act('vault_start', { p_team: S.pickTeam }); break;
+      case 'start': act('vault_start', { p_team: S.pickTeam }, () => { S.tour = 0; }); break;
+      case 'tournext': S.tour++; draw(); break;
+      case 'tourdone': {
+        const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
+        const five = (st.lineup || []).map(id => by[id]).filter(Boolean), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === S.pickTeam);
+        S.tour = null; S.afterReveal = 'cards';
+        S.reveal = { title: tm ? (tm.city + ' ' + tm.name).toUpperCase() : 'YOUR TEAM', sub: 'Your starter five. Tap to flip.', cards: five, open: five.map(() => false) };
+        draw(); break;
+      }
       case 'close': S.slot = null; S.detail = null; draw(); break;
       case 'login': act('vault_claim_login', {}, r => UI.toast('+' + fmt(r.coins) + ' coins | day ' + r.streak)); break;
       case 'weekly': act('vault_claim_weekly', {}, r => UI.toast('#' + r.rank + ': +' + fmt(r.coins) + ' coins')); break;
@@ -315,7 +335,7 @@
         break;
       }
       case 'revall': S.reveal.open = S.reveal.open.map(() => true); draw(); break;
-      case 'revdone': S.reveal = null; draw(); break;
+      case 'revdone': S.reveal = null; if (S.afterReveal) { const v = S.afterReveal; S.afterReveal = null; S.view = v; location.hash = '#/vault/' + v; } draw(); break;
       case 'selmode': S.selMode = true; S.sel = []; draw(); break;
       case 'selcancel': S.selMode = false; S.feedFor = null; S.sel = []; draw(); break;
       case 'selldupes': { const d = dupes(); if (d.length && confirm('Sell ' + d.length + ' duplicates for ' + fmt(d.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins? Your best copy of each stays.')) act('vault_quick_sell', { p_cards: d.map(c => c.uid) }, r => UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins))); break; }
