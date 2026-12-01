@@ -120,7 +120,7 @@ create or replace function public.vault_avg(cards jsonb) returns int language sq
   select coalesce(sum(public.vault_strength(c))::int / greatest(count(*), 1), 0)::int from jsonb_array_elements(cards) c
 $$;
 -- rank cutoffs (R.RANK_AT): well above each tier's level 1 median, so a fresh five stays Bronze 2; Galaxy's band ends at 3,900
-create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1100, 1700, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900])[t + 1] $$;
+create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1100, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900])[t + 1] $$;
 create or replace function public.vault_ladder_tier(avg int) returns int language sql immutable as $$
   select coalesce(max(t), 0) from generate_series(1, 9) t where avg >= public.vault_rank_at(t)
 $$;
