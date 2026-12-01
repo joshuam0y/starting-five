@@ -101,8 +101,10 @@ $$;
 create or replace function public.vault_avg(cards jsonb) returns int language sql immutable as $$
   select coalesce(sum(public.vault_strength(c))::int / greatest(count(*), 1), 0)::int from jsonb_array_elements(cards) c
 $$;
+-- rank cutoffs (R.RANK_AT): the median power of a level 1 card of each tier; Galaxy's band ends at 3,300
+create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1100, 1345, 1480, 1650, 1835, 2035, 2265, 2490, 2745, 3030, 3300])[t + 1] $$;
 create or replace function public.vault_ladder_tier(avg int) returns int language sql immutable as $$
-  select coalesce(max(t), 0) from generate_series(0, 9) t where avg >= public.vault_pow(60, t, 1, 0, 0)
+  select coalesce(max(t), 0) from generate_series(1, 9) t where avg >= public.vault_rank_at(t)
 $$;
 -- one card's points in a quarter
 create or replace function public.vault_card_q(c jsonb, q jsonb, pass boolean) returns int language plpgsql immutable as $$
@@ -225,12 +227,22 @@ begin
   insert into vault_fives (user_id, name, cards, strength, updated_at) values (me, coalesce(nm, 'Player'), cs, vault_avg(cs), now())
   on conflict (user_id) do update set name = excluded.name, cards = excluded.cards, strength = excluded.strength, updated_at = now();
 end $$;
+-- board rank from your five (R.rankStep): its tier, and a third of the way to the next tier per step
+create or replace function public.vault_rank_step(avg int) returns int language plpgsql immutable as $$
+declare t int := public.vault_ladder_tier(avg); f int; n int;
+begin
+  f := public.vault_rank_at(t); n := public.vault_rank_at(t + 1);
+  return t * 3 + greatest(0, least(2, floor(3.0 * (avg - f) / (n - f))::int));
+end $$;
 create or replace function public.vault_new_board(me uuid, p_step int) returns void language plpgsql security definer set search_path = public as $$
 declare bt int := p_step / 3; lad int; base int; tiles jsonb := '[]'::jsonb; k int; t int; x float8;
 begin
   lad := vault_ladder_tier(vault_avg(vault_lineup_cards(me)));
   base := least(lad, bt);
-  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'top', 'card', vault_cat_snap(vault_rand_card(bt), (array[1,4,7])[p_step % 3 + 1], 0, 0)));
+  -- the top card: a player one tier above the rank (at the top rank, Galaxy at a higher level)
+  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'top', 'card', case when bt < 9
+    then vault_cat_snap(vault_rand_card(bt + 1), (array[1,3,5])[p_step % 3 + 1], 0, 0)
+    else vault_cat_snap(vault_rand_card(9), (array[4,7,10])[p_step % 3 + 1], 0, 0) end));
   for k in 0..23 loop
     if k < 2 then t := least(base + 1, bt);
     else x := random(); t := greatest(0, case when x < 0.5 then base when x < 0.85 then base - 1 else base - 2 end); end if;
@@ -239,6 +251,13 @@ begin
   select jsonb_agg(e || '{"open":false}'::jsonb order by random()) into tiles from jsonb_array_elements(tiles) e;
   insert into vault_boards (user_id, step, tiles, updated_at) values (me, p_step, tiles, now())
   on conflict (user_id) do update set step = excluded.step, tiles = excluded.tiles, updated_at = now();
+end $$;
+-- the board follows your five: a better five gets a new board at its rank right away
+create or replace function public.vault_sync_board(me uuid) returns void language plpgsql security definer set search_path = public as $$
+declare r int := vault_rank_step(vault_avg(vault_lineup_cards(me))); cur int;
+begin
+  select step into cur from vault_boards where user_id = me;
+  if cur is null or r > cur then perform vault_new_board(me, r); end if;
 end $$;
 drop function if exists public.vault_init(uuid);
 -- the first visit (vault_start): coins, energy, one of each boost, the picked team's starter five as the lineup, a Bronze 1 board
@@ -253,7 +272,7 @@ begin
   insert into vault_lineups (user_id, cards) values (me, ids) on conflict (user_id) do update set cards = excluded.cards;
   insert into vault_ladder (user_id) values (me) on conflict do nothing;
   perform vault_save_five(me);
-  perform vault_new_board(me, 0);
+  perform vault_sync_board(me);
 end $$;
 -- the wallet, locked for this call, with energy brought up to date (1 every 30 minutes up to 10)
 create or replace function public.vault_wallet_lock(me uuid) returns public.vault_wallet language plpgsql security definer set search_path = public as $$
@@ -329,6 +348,7 @@ begin
   if me is null or not exists (select 1 from vault_testers where user_id = me) then return jsonb_build_object('allowed', false); end if;
   if not exists (select 1 from vault_wallet where user_id = me) then return jsonb_build_object('allowed', true, 'needs_team', true); end if;
   w := vault_wallet_lock(me);
+  perform vault_sync_board(me);
   select * into dd from vault_daily where user_id = me and vault_daily.day = dn;
   select * into lad from vault_ladder where user_id = me;
   select id into mid from vault_matches where user_id = me and status = 'live' order by id desc limit 1;
@@ -488,9 +508,10 @@ begin
 end $$;
 
 create or replace function public.vault_pick_board(p_idx int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := vault_uid(); w vault_wallet; b vault_boards; tile jsonb; nid bigint := null; leveled boolean := false; got jsonb; sold int := null;
+declare me uuid := vault_uid(); w vault_wallet; b vault_boards; tile jsonb; nid bigint := null; leveled boolean := false; got jsonb; sold int := null; bonus int := 0;
 begin
   w := vault_wallet_lock(me);
+  perform vault_sync_board(me);
   if w.board_picks < 1 then raise exception 'No picks left. Play a game.'; end if;
   select * into b from vault_boards where user_id = me for update;
   if p_idx < 0 or p_idx > 24 then raise exception 'No such tile.'; end if;
@@ -511,10 +532,12 @@ begin
   update vault_boards set tiles = jsonb_set(tiles, array[p_idx::text, 'open'], 'true'::jsonb), updated_at = now() where user_id = me;
   perform vault_bump(me, 'picks', 1);
   if tile->>'k' = 'top' then
-    leveled := true;
-    perform vault_new_board(me, least(29, b.step + 1));
+    -- the top card resets the board at your five's rank, with coins
+    leveled := true; bonus := 100 * (b.step / 3 + 1);
+    update vault_wallet set coins = coins + bonus where user_id = me;
+    perform vault_new_board(me, vault_rank_step(vault_avg(vault_lineup_cards(me))));
   end if;
-  return jsonb_build_object('tile', tile || jsonb_build_object('i', p_idx, 'open', true), 'card', got, 'sold', sold, 'leveled', leveled);
+  return jsonb_build_object('tile', tile || jsonb_build_object('i', p_idx, 'open', true), 'card', got, 'sold', sold, 'leveled', leveled, 'bonus', bonus);
 end $$;
 
 create or replace function public.vault_feed(p_target bigint, p_food bigint[]) returns jsonb language plpgsql security definer set search_path = public as $$

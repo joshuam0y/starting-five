@@ -434,3 +434,7 @@
 .vx-ask-more { align-self: center; font: 700 14px Oswald, sans-serif; color: var(--vx-muted); }
 .vx-ask-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
 .vx-btn.danger { background: linear-gradient(180deg, #e0574a, #9c2a20) !important; border-color: #e0574a !important; color: #fff !important; }
+.vx-pw { height: 5px; margin-top: 7px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.vx-pw i { display: block; height: 100%; background: linear-gradient(90deg, var(--t2), var(--t1)); }
+.vx-pw-l { display: block; margin-top: 4px; font: 600 11px Oswald, sans-serif; color: var(--vx-muted); letter-spacing: .06em; }
+.vx-pw-l b { color: var(--vx-text); }

@@ -88,7 +88,7 @@
   const TOUR = [
     ['YOUR FIVE', 'Five cards play every game. Each has OFF, DEF, REB and PM.'],
     ['FOUR QUARTERS', 'Each quarter picks a stat. You pick a card, the higher number wins. One quarter needs 2 cards. Win 3 quarters to win. Boosts give one quarter an edge.'],
-    ['THE BOARD', 'After every game, flip cards on the board. Win: 2 picks. Loss: 1. Find the top card to move up a level.'],
+    ['THE BOARD', 'After every game, flip cards on the board. Win: 2 picks. Loss: 1. Your five sets your board rank. Find the top card for a better player.'],
     ['GET BETTER', 'Feed cards to level up. Two copies make a Pro. Finish collections for coins and packs.']
   ];
   function tourHtml() {
@@ -363,15 +363,19 @@
   function board() {
     const b = S.st.board, picks = S.st.wallet.picks, bt = Math.floor(b.step / 3);
     const sub = b.step % 3, nxt = Math.min(R.MAX_STEP, b.step + 1), found = b.tiles.filter(t => t.open).length, maxed = b.step >= R.MAX_STEP;
+    const by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
+    const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), pw = five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0;
+    const need = R.rankNext(b.step), tc = R.topCard(b.step), [f0] = R.rankBand(bt), [, n0] = R.rankBand(bt), pct = Math.max(0, Math.min(100, Math.round(100 * (pw - f0) / (n0 - f0))));
     return `<section class="vx-rank ${TIER_CLS(bt)}">
         <div class="vx-gem"><span class="vc-shine"></span><b>${sub + 1}</b></div>
         <div class="vx-rank-mid"><small>BOARD RANK</small><h3>${R.TIERS[bt]} ${sub + 1}</h3>
-          <div class="vx-pips">${[0, 1, 2].map(i => `<i class="${i < sub ? 'done' : i === sub ? 'now' : ''}"></i>`).join('')}<span>${maxed ? 'TOP RANK' : 'NEXT: ' + R.stepName(nxt)}</span></div></div>
+          <div class="vx-pips">${[0, 1, 2].map(i => `<i class="${i < sub ? 'done' : i === sub ? 'now' : ''}"></i>`).join('')}<span>${maxed ? 'TOP RANK' : R.stepName(nxt) + ' AT ' + fmt(need)}</span></div>
+          <div class="vx-pw"><i style="width:${pct}%"></i></div><small class="vx-pw-l">YOUR FIVE: <b>${fmt(pw)}</b> POWER${maxed ? '' : ' | ' + fmt(Math.max(0, need - pw)) + ' TO GO'}</small></div>
         <div class="vx-picks${picks ? ' has' : ''}"><b>${picks}</b><small>PICK${picks === 1 ? '' : 'S'}</small></div>
       </section>
       <div class="vx-ladder">${R.TIERS.map((n, i) => `<span class="vx-lt ${TIER_CLS(i)}${i < bt ? ' done' : i === bt ? ' now' : ''}" title="${n}"><i></i><small>${n.split(' ').map(w => w[0]).join('')}</small></span>`).join('')}</div>
       <div class="vx-hunt ${TIER_CLS(bt)}"><span class="vx-hunt-card"><span class="vc-shine"></span>&#9733;</span>
-        <span><b>FIND THE TOP CARD</b><small>A ${R.TIERS[bt]} player at LV ${R.topLevel(b.step)} is hiding in the 25. Flip it to rank up.</small></span>
+        <span><b>FIND THE TOP CARD</b><small>A ${R.TIERS[tc[0]]} player (LV ${tc[1]}) and ${fmt(R.topCoins(b.step))} coins are hiding in the 25. Finding it deals a new board.</small></span>
         <em>${found}/25</em></div>
       ${picks ? '' : `<div class="vx-nopick"><span>No picks left. Win a game for 2, a loss gives 1.</span><a class="vx-btn gold" href="#/vault/home">PLAY</a></div>`}
       <div class="vx-bd">${b.tiles.map(t => `<div class="vx-tile${t.open ? ' open' : ''}${S.flipped === t.i ? ' just' : ''}" data-tile="${t.i}"><div class="vx-tile-in"><div class="vx-tb ${TIER_CLS(bt)}"><span class="vc-shine"></span></div><div class="vx-tf">${t.open ? tileFace(t) : ''}</div></div></div>`).join('')}</div>`;
@@ -437,7 +441,7 @@
       const r = await act('vault_pick_board', { p_idx: t.i });
       if (!r) return;
       snd('flip'); if (r.leveled) setTimeout(() => snd('land'), 200);
-      if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: 'Board up to ' + R.stepName(S.st.board.step), cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
+      if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: '+' + fmt(r.bonus || 0) + ' coins | a new board. Put him in your five to rank up.', cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
       else {
         S.flipped = t.i;
         const tl = S.st.board.tiles[t.i]; if (tl) Object.assign(tl, r.tile);

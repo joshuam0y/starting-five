@@ -156,7 +156,10 @@
   };
   // ladder tier from your lineup's average strength: the highest tier whose floor (a 60 raw card at level 1) you reach
   R.tierFloor = t => R.power(60, t, 1, 0, 0);
-  R.ladderTier = avg => { let t = 0; for (let i = 0; i < R.TIERS.length; i++) if (avg >= R.tierFloor(i)) t = i; return t; };
+  // rank cutoffs: the typical (median) power of a level 1 card of each tier, so a five of Bronze cards is Bronze and leveling moves you up.
+  // Galaxy's band ends at 3,300. Same numbers as vault_rank_at in supabase/vault.sql.
+  R.RANK_AT = [1100, 1345, 1480, 1650, 1835, 2035, 2265, 2490, 2745, 3030, 3300];
+  R.ladderTier = avg => { let t = 0; for (let i = 1; i < R.TIERS.length; i++) if (avg >= R.RANK_AT[i]) t = i; return t; };
   R.BOT_FACTOR = 96;   // a bot's average strength aims at 96% of yours (its level is set to get closest)
   R.BOT_NAMES = ['Night Shift', 'Glass Cleaners', 'Bench Mob', 'Iron Five', 'Fast Break Club', 'Paint Patrol', 'Corner Three', 'Full Court', 'Pick and Roll', 'Backdoor Bunch', 'Shot Clock', 'The Rim Rattlers'];
 
@@ -174,7 +177,14 @@
   // ---------- the board ----------
   // 25 tiles, all players: the top card and 24 more
   R.BOARD_CARDS = 24;
-  R.topLevel = step => [1, 4, 7][step % 3];
+  R.topLevel = step => R.topCard(step)[1];
+  // board rank comes from your five, like a deck tier: the tier of its average power, and a third of the way to the next tier per step
+  R.rankBand = t => [R.RANK_AT[t], R.RANK_AT[t + 1]];
+  R.rankStep = avg => { const t = R.ladderTier(avg), [f, n] = R.rankBand(t); return t * 3 + Math.max(0, Math.min(2, Math.floor(3 * (avg - f) / (n - f)))); };
+  R.rankNext = step => { const t = Math.floor(step / 3), s = step % 3, [f, n] = R.rankBand(t); return s < 2 ? Math.ceil(f + (n - f) * (s + 1) / 3) : n; };
+  // the top card resets the board: a player one tier above your rank (the top rank: Galaxy at a higher level), plus coins
+  R.topCard = step => { const t = Math.floor(step / 3), s = step % 3; return t < R.TIERS.length - 1 ? [t + 1, [1, 3, 5][s]] : [t, [4, 7, 10][s]]; };
+  R.topCoins = step => 100 * (Math.floor(step / 3) + 1);
   R.boardCoins = (bt, roll3) => (30 + 20 * bt) * (1 + roll3);
   // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 24 one above
   R.boardTier = (k, ladder, bt, rnd) => {

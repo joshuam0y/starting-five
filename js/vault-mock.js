@@ -54,12 +54,15 @@
   function need() {
     cat(); const d = load(); if (!d) fail('Pick your team first.'); syncEnergy(d.wallet);
     if (d.board && d.board.tiles.some(t => t.k !== 'card' && t.k !== 'top')) { newBoard(d, d.board.step); save(d); }   // an old board with coins on it
+    syncRank(d);
     return d;
   }
 
+  // the board follows your five: a better five gets a new board at its rank right away
+  function syncRank(d) { const r = R.rankStep(avg(lineupCards(d))); if (!d.board || r > d.board.step) { newBoard(d, r); save(d); } }
   function newBoard(d, step) {
     const bt = Math.floor(step / 3), lad = R.ladderTier(avg(lineupCards(d))), tiles = [];
-    tiles.push({ k: 'top', card: catSnap(randCard(bt), R.topLevel(step), 0, 0) });
+    const tc = R.topCard(step); tiles.push({ k: 'top', card: catSnap(randCard(tc[0]), tc[1], 0, 0) });
     for (let k = 0; k < R.BOARD_CARDS; k++) tiles.push({ k: 'card', card: catSnap(randCard(R.boardTier(k, lad, bt, rnd)), 1, 0, 0) });
     for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
     tiles.forEach(t => { t.open = false; });
@@ -120,7 +123,7 @@
       cat();
       const d = load();
       if (!d) return { allowed: true, needs_team: true };
-      syncEnergy(d.wallet);
+      syncEnergy(d.wallet); syncRank(d);
       const w = d.wallet, dn = day(), dd = d.daily[dn] || { counts: {}, claimed: [] };
       const live = d.matches.filter(m => m.status === 'live').pop();
       const lastWk = d.weeks[week() - 7];
@@ -146,7 +149,7 @@
       const d = { next: 1, cards: [], lineup: [], matches: [], daily: {}, weeks: {}, claims: [], ladder: { rating: R.RATING_START, games: 0, wins: 0, losses: 0 },
         wallet: { coins: R.START_COINS, energy: R.ENERGY_MAX, energy_at: Date.now(), boosts: Object.assign({}, R.START_BOOSTS), picks: 0, streak: 0, last_login: null, ads_day: null, ads_used: 0, fav_team: String(p_team).toUpperCase() } };
       ids.forEach(id => { d.lineup.push(give(d, id, 1).id); });
-      newBoard(d, 0);
+      newBoard(d, R.rankStep(avg(lineupCards(d))));
       save(d);
       return { ok: true };
     },
@@ -234,7 +237,7 @@
       const t = d.board.tiles[p_idx];
       if (!t) fail('No such tile.');
       if (t.open) fail('Already flipped.');
-      let got = null, sold = null, leveled = false;
+      let got = null, sold = null, leveled = false, bonus = 0;
       if ((t.k === 'card' || t.k === 'top') && room(d) < 1) { sold = R.sellValue({ tier: t.card.tier, pro: false, stars: 0, level: t.card.level }); d.wallet.coins += sold; }
       else if (t.k === 'card' || t.k === 'top') got = snap(d, give(d, t.card.card_id, t.card.level));
       else if (t.k === 'coins') d.wallet.coins += t.coins;
@@ -243,9 +246,9 @@
       d.wallet.picks--; t.open = true;
       bump(d, 'picks', 1);
       const tile = Object.assign({ i: p_idx }, clone(t));
-      if (t.k === 'top') { leveled = true; newBoard(d, Math.min(R.MAX_STEP, d.board.step + 1)); }
+      if (t.k === 'top') { leveled = true; bonus = R.topCoins(d.board.step); d.wallet.coins += bonus; newBoard(d, R.rankStep(avg(lineupCards(d)))); }
       save(d);
-      return { tile, card: got, sold, leveled };
+      return { tile, card: got, sold, leveled, bonus };
     },
     vault_feed({ p_target, p_food }) {
       const d = need(), tg = owned(d, p_target), food = (p_food || []).map(Number);
