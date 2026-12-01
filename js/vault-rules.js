@@ -43,6 +43,8 @@
   // ---------- store ----------
   // odds are percent per card, [tier, percent]; every pack has 3 cards
   R.PACK_CARDS = 3;
+  R.CARD_LIMIT = 250;   // cards held at once (vault_room in supabase/vault.sql)
+  R.LIMIT_WARN = 230;   // warn from here
   R.PACKS = [
     { name: 'BRONZE', price: 250, odds: [[0, 88], [1, 11], [2, 1]] },
     { name: 'SILVER', price: 500, odds: [[0, 30], [1, 58], [2, 11], [3, 1]] },
@@ -195,6 +197,11 @@
   R.bundlePrice = (base, i) => R.CARD_PRICE[base] * R.BUNDLES[i].pay;
   // the store's odds by tier: the top one first (+1 tier is capped at the board's tier, like the board)
   R.storeOddsFor = (ladder, bt) => { const b = R.storeBase(ladder, bt); return R.storeOdds(b).map(([t, p]) => [Math.min(t, bt), p]).reduce((a, [t, p]) => { const o = a.find(x => x[0] === t); if (o) o[1] += p; else a.push([t, p]); return a; }, []); };
+
+  // ---------- who drops: mostly players from today ----------
+  // a card from a board, a pack or a bot five is a recent one (2023-24 on) this often, by tier; legends fill the rest
+  R.RECENT_FROM = 2024;
+  R.RECENT_SHARE = [100, 95, 85, 70, 60, 50, 40, 40, 40, 40];
 
   root.VAULT_RULES = R;
   if (typeof module !== 'undefined' && module.exports) module.exports = R;

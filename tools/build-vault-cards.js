@@ -54,14 +54,26 @@ POOL.players.forEach(p => {
   const [off, def, reb, pm] = raws(p);
   rows.push([p.id + '@' + p.season, p.name, p.season, p.team, String(p.pos || 'SF'), R.tierOfOvr(p.ovr), kind(p), number(p.id, p.season, p.team), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr]);
 });
+// every player on a 2026-27 roster gets a CURRENT card (a ROOKIE card in his first two seasons): the low tiers are mostly these
+require('../data/start-2027.js');
+require('../data/today-2027.js');
+{
+  const L = window.START_LEAGUES[2027], mv = ((window.TODAY_LEAGUES || {})[2027] || {}).moves || {}, have = {};
+  rows.forEach(r => { have[r[0]] = true; });
+  L.players.forEach(p => {
+    if (!p.attrs || !p.team) return;
+    const team = mv[p.id] || p.team, t = L.teams.find(x => x.abbr === team) || {}, col = t.colors || ['#333333', '#bbbbbb'], id = p.id + '@2027';
+    if (have[id]) return;
+    const [off, def, reb, pm] = raws(p), k = kind(Object.assign({}, p, { season: 2027 }));
+    rows.push([id, p.name, 2027, team, String(p.pos || 'SF'), R.tierOfOvr(p.ovr), k === 'ROOKIE' ? 'ROOKIE' : 'CURRENT', number(p.id, 2027, team), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr]);
+  });
+}
 rows.sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
 
 // Starter fives: one per team from the newest roster (data/start-2027.js), the same for everyone who picks that team.
 // The star (the team's best overall) is a Silver card, four role players are Bronze, covering guard, wing and big where
 // the roster allows. Role players: the team's second and third best are skipped, so every five is a star plus his
 // bench. Rosters follow the moves since opening night in data/today-2027.js. Ids end in '@2027s' so they never clash with his normal card; they never drop from packs or boards.
-require('../data/start-2027.js');
-require('../data/today-2027.js');
 const NOW = window.START_LEAGUES[2027], starters = {}, MOVES = ((window.TODAY_LEAGUES || {})[2027] || {}).moves || {};
 NOW.players.forEach(p => { if (MOVES[p.id]) p.team = MOVES[p.id]; });
 NOW.teams.forEach(t => {

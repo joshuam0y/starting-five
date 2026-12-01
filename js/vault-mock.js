@@ -5,16 +5,16 @@
   'use strict';
   const R = window.VAULT_RULES, KEY = 'a13-vault-mock';
   const rnd = Math.random;
-  let CAT = null, BYTIER = null;
+  let CAT = null, BYTIER = null, NEWT = null, OLDT = null;
   function cat() {
     if (CAT) return;
     const V = window.VAULT_CARDS, f = V.fields;
-    CAT = {}; BYTIER = R.TIERS.map(() => []);
+    CAT = {}; BYTIER = R.TIERS.map(() => []); NEWT = R.TIERS.map(() => []); OLDT = R.TIERS.map(() => []);
     V.rows.forEach(r => {
       const o = {}; f.forEach((k, i) => { o[k] = r[i]; });
       o.r_off = o.off; o.r_def = o.def; o.r_reb = o.reb; o.r_pm = o.pm;
       CAT[o.id] = o;
-      if (!o.starter && !o.reward_of) BYTIER[o.tier].push(o.id);
+      if (!o.starter && !o.reward_of) { BYTIER[o.tier].push(o.id); (o.season >= R.RECENT_FROM ? NEWT : OLDT)[o.tier].push(o.id); }
     });
   }
   const fail = m => { throw new Error(m); };
@@ -38,7 +38,11 @@
   const lineupCards = d => withChem((d.lineup || []).map(id => owned(d, id)).filter(Boolean).map(o => snap(d, o)));
   const room = d => R.CARD_LIMIT - d.cards.length;
   const give = (d, cardId, level) => { const o = { id: d.next++, card_id: cardId, level: level || 1, xp: 0, pro: false, pro_pct: 0, stars: 0 }; d.cards.push(o); return o; };
-  const randCard = t => pickOne(BYTIER[Math.max(0, Math.min(9, t))]);
+  const randCard = t => {
+    t = Math.max(0, Math.min(9, t));
+    const recent = rnd() * 100 < R.RECENT_SHARE[t], pool = (recent ? NEWT : OLDT)[t];
+    return pickOne(pool.length ? pool : BYTIER[t]);
+  };
   function bump(d, k, n) { const dd = d.daily[day()] = d.daily[day()] || { counts: {}, claimed: [] }; dd.counts[k] = (dd.counts[k] || 0) + n; }
 
   function syncEnergy(w) {
@@ -65,7 +69,7 @@
 
   function botFive(t, myAvg) {
     const seen = {}, ids = [];
-    const pool = BYTIER[t].slice().sort(() => rnd() - 0.5);
+    const pool = BYTIER[t].map(id => [id, (CAT[id].season >= R.RECENT_FROM ? 0 : 100) - R.RECENT_SHARE[t] + rnd() * 100]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
     for (const id of pool) { const b = id.split('@')[0]; if (!seen[b]) { seen[b] = 1; ids.push(id); } if (ids.length === 5) break; }
     let best = 1, gap = null;
     for (let l = 1; l <= R.MAX_LEVEL; l++) {

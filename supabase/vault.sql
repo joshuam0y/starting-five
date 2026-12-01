@@ -179,9 +179,16 @@ create or replace function public.vault_with_chem(cards jsonb) returns jsonb lan
     3 * (select count(*) from jsonb_array_elements(cards) with ordinality b(d, j) where j <> i and d->>'season' = c->>'season'))) order by i), '[]'::jsonb)
   from jsonb_array_elements(cards) with ordinality a(c, i)
 $$;
-create or replace function public.vault_rand_card(t int) returns text language sql volatile security definer set search_path = public as $$
-  select id from vault_catalog where tier = greatest(0, least(9, t)) and starter is null and reward_of is null order by random() limit 1
-$$;
+-- a random card of a tier: a recent one (2023-24 on) this often, by tier (R.RECENT_SHARE), a legend otherwise
+create or replace function public.vault_recent_share(t int) returns int language sql immutable as $$ select (array[100, 95, 85, 70, 60, 50, 40, 40, 40, 40])[greatest(0, least(9, t)) + 1] $$;
+drop function if exists public.vault_rand_card(int);
+create or replace function public.vault_rand_card(t int) returns text language plpgsql volatile security definer set search_path = public as $$
+declare tt int := greatest(0, least(9, t)); recent boolean := random() * 100 < vault_recent_share(t); pick text;
+begin
+  select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null and (season >= 2024) = recent order by random() limit 1;
+  if pick is null then select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null order by random() limit 1; end if;
+  return pick;
+end $$;
 -- the card limit (R.CARD_LIMIT): 250 cards at once
 create or replace function public.vault_room(me uuid) returns int language sql stable security definer set search_path = public as $$
   select 250 - (select count(*)::int from vault_cards where user_id = me)
@@ -283,7 +290,7 @@ $$;
 create or replace function public.vault_bot_five(t int, my_avg int) returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare ids text[]; lvl int; best int := 1; gap int := null; cs jsonb; g int;
 begin
-  select array_agg(id) into ids from (select distinct on (split_part(id, '@', 1)) id from (select id from vault_catalog where tier = t and starter is null and reward_of is null order by random() limit 40) r order by split_part(id, '@', 1), random()) y;
+  select array_agg(id) into ids from (select distinct on (split_part(id, '@', 1)) id from (select id from vault_catalog where tier = t and starter is null and reward_of is null order by (case when season >= 2024 then 0 else 100 end) - vault_recent_share(t) + random() * 100 limit 40) r order by split_part(id, '@', 1), random()) y;
   ids := (select array_agg(x order by random()) from unnest(ids) x);
   ids := ids[1:5];
   for lvl in 1..10 loop
