@@ -1660,3 +1660,6 @@ a.pr-i:hover { border-color: var(--gold); }
 
 /* account panel: big way back */
 .pf-ret { display: block; width: 100%; margin-top: 14px; padding: 14px; text-align: center; box-sizing: border-box; }
+.pf-card { position: relative; }
+.pf-x { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #d33a3a; color: #fff; font: 700 28px/1 Arial, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 0 3px; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.pf-x:hover { background: #f04a4a; }
