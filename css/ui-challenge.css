@@ -1657,3 +1657,6 @@ a.pr-i:hover { border-color: var(--gold); }
 .pk-league-link { display: block; margin: 14px 0 6px; padding: 11px 14px; border: 1px solid var(--line); background: var(--bg2); font-family: var(--display); font-size: 13px; letter-spacing: .08em; color: var(--text2); text-decoration: none; }
 .pk-league-link b { color: var(--text); }
 .pk-league-link span { float: right; color: var(--gold); }
+
+/* account panel: big way back */
+.pf-ret { display: block; width: 100%; margin-top: 14px; padding: 14px; text-align: center; box-sizing: border-box; }

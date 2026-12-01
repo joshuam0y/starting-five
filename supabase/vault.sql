@@ -629,9 +629,8 @@ begin
   if p_user is null then return null; end if;
   select * into w from vault_wallet where user_id = p_user;
   if not found then return null; end if;
-  select * into f from vault_fives where user_id = p_user;
   select * into l from vault_ladder where user_id = p_user;
-  return jsonb_build_object('five', f.cards, 'strength', f.strength, 'step', coalesce((select step from vault_boards where user_id = p_user), 0),
+  return jsonb_build_object('five', coalesce((select to_jsonb(cards) from vault_fives where user_id = p_user), '[]'::jsonb), 'strength', coalesce((select strength from vault_fives where user_id = p_user), 0), 'step', coalesce((select step from vault_boards where user_id = p_user), 0),
     'cards', (select count(*) from vault_cards where user_id = p_user), 'rating', coalesce(l.rating, 1000), 'wins', coalesce(l.wins, 0), 'losses', coalesce(l.losses, 0),
     'sets', coalesce((select jsonb_agg(set_id order by claimed_at) from vault_set_claims where user_id = p_user), '[]'::jsonb),
     'badges', coalesce((select to_jsonb(claimed) from vault_life where user_id = p_user), '[]'::jsonb));
