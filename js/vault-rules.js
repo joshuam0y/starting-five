@@ -11,7 +11,7 @@
   R.LAUNCHED = true;
   R.TIERS = ['BRONZE', 'SILVER', 'GOLD', 'EMERALD', 'SAPPHIRE', 'RUBY', 'AMETHYST', 'DIAMOND', 'PINK DIAMOND', 'GALAXY'];
   R.TIER_OVR = [0, 76, 80, 83, 86, 89, 92, 95, 97, 99];        // base tier: the highest whose overall floor the season reaches
-  R.TIER_MULT = [100, 108, 116, 125, 135, 146, 158, 171, 185, 200];   // percent on every power number
+  R.TIER_MULT = [100, 132, 174, 230, 303, 400, 528, 697, 920, 1214];   // percent on every power number
   R.tierOfOvr = ovr => { let t = 0; R.TIER_OVR.forEach((f, i) => { if (ovr >= f) t = i; }); return t; };
   R.stepName = step => R.TIERS[Math.floor(step / 3)] + ' ' + (step % 3 + 1);   // board level: 0 = BRONZE 1 ... 29 = GALAXY 3
   R.MAX_STEP = 29;
@@ -20,23 +20,18 @@
   R.STATS = ['off', 'def', 'reb', 'pm'];
   R.STAT_LABEL = { off: 'OFF', def: 'DEF', reb: 'REB', pm: 'PM' };
   R.STAT_NAME = { off: 'Offense', def: 'Defense', reb: 'Rebounding', pm: 'Playmaking' };
-  R.MAX_LEVEL = 10; R.MAX_STARS = 3;
-  R.LEVEL_PCT = 3;     // +3% per level above 1
-  R.STAR_PCT = 6;      // +6% per star
+  R.MAX_LEVEL = 19; R.MAX_STARS = 3;
+  R.maxLevel = tier => 10 + tier;   // higher tiers take more levels to max out: Bronze 10 up to Galaxy 19
+  R.LEVEL_PCT = 2;     // +2% per level above 1
+  R.STAR_PCT = 4;      // +4% per star
   // a Pro's bonus: 10% plus the average level of the two copies (two level 10s make +20%, two level 1s +11%)
-  R.proPct = (la, lb) => 10 + Math.floor((la + lb) / 2);
+  R.proPct = (la, lb) => 4 + Math.floor((la + lb) / 2);
   // the big number: raw 0 to 99 (from the ratings, tools/build-vault-cards.js) times tier, level, Pro and stars
   R.power = (raw, tier, level, pro, stars, pres) =>
-    Math.floor((400 + 12 * raw) * R.TIER_MULT[tier] * (100 + R.LEVEL_PCT * (level - 1) + pro + R.STAR_PCT * stars + R.PRESTIGE_PCT * (pres || 0)) / 10000);
+    Math.floor((5 + raw) * R.TIER_MULT[tier] * (100 + R.LEVEL_PCT * (level - 1) + pro + R.STAR_PCT * stars + R.PRESTIGE_PCT * (pres || 0)) / 10000);
   R.powers = c => { const o = {}; R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, c.level || 1, c.pro_pct || 0, c.stars || 0, c.prestige || 0); }); return o; };
-  // what players see: raw power (about 1,000 to 4,000) shown as 50s and 60s at Bronze, 70s and 80s at Silver, 90s and up at Gold. Display only, the math and server use raw power.
-  // Tier floors map to clean ratings, a straight line between them: Bronze 50, Silver 70, Gold 90, then +10 a tier (Galaxy 160, top about 170).
-  const DP = [1200, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900], DR = [50, 70, 90, 100, 110, 120, 130, 140, 150, 160, 170];
-  const dispRaw = p => { let i = 0; while (i < DP.length - 2 && p >= DP[i + 1]) i++; return DR[i] + (p - DP[i]) * (DR[i + 1] - DR[i]) / (DP[i + 1] - DP[i]); };
-  R.disp = p => Math.max(1, Math.round(dispRaw(p)));
-  R.disp1 = p => dispRaw(p).toFixed(1);
-  R.dispD = (d, base) => { const x = Math.round((dispRaw(base + d) - dispRaw(base)) * 10) / 10; return x % 1 ? x.toFixed(1) : String(x); };
-  R.pts = x => Math.round(x * 0.0445);
+  // what players see is the power itself: Bronze about 50s and 60s, Silver 90s, Gold 140s, up to Galaxy 1,000 and more
+  R.disp = p => p; R.disp1 = p => String(p); R.dispD = d => String(d); R.pts = x => x;
   R.strength = p => Math.floor((p.off + p.def + p.reb + p.pm) / 4);
 
   // ---------- levels ----------
@@ -47,8 +42,8 @@
   R.feeFor = (targetTier, n) => n * (10 + 10 * targetTier);           // coins per fed card
   R.addXp = (level, xp, tier, add) => {
     xp += add;
-    while (level < R.MAX_LEVEL && xp >= R.xpNeed(level, tier)) { xp -= R.xpNeed(level, tier); level++; }
-    if (level >= R.MAX_LEVEL) xp = 0;
+    while (level < R.maxLevel(tier) && xp >= R.xpNeed(level, tier)) { xp -= R.xpNeed(level, tier); level++; }
+    if (level >= R.maxLevel(tier)) xp = 0;
     return { level, xp };
   };
 
@@ -126,7 +121,7 @@
   };
   // prestige (Silver and up): games played with a card. Silver and Gold have 3 tiers, Emerald and up 5. Each gives +2% stats.
   R.PRESTIGE_AT = [25, 75, 200, 400, 750];
-  R.PRESTIGE_PCT = 2;
+  R.PRESTIGE_PCT = 0;   // prestige is chevrons and coins only, no stats
   R.prestigeMax = tier => (tier < 1 ? 0 : tier < 3 ? 3 : 5);
   R.prestige = (tier, games) => { let n = 0; const m = R.prestigeMax(tier); for (let i = 0; i < m; i++) if (games >= R.PRESTIGE_AT[i]) n = i + 1; return n; };
   // four quarters, made by the server: one or two stats each, a position rule sometimes, one quarter takes two cards
@@ -177,7 +172,7 @@
   R.tierFloor = t => R.power(60, t, 1, 0, 0);
   // rank cutoffs: a tier's cutoff sits well above its level 1 median, so a fresh five stays Bronze 2 and leveling is what ranks you up.
   // Galaxy's band ends at 3,900. Same numbers as vault_rank_at in supabase/vault.sql.
-  R.RANK_AT = [1200, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900];
+  R.RANK_AT = [88, 115, 158, 219, 301, 411, 563, 757, 1025, 1391, 1950];
   R.ladderTier = avg => { let t = 0; for (let i = 1; i < R.TIERS.length; i++) if (avg >= R.RANK_AT[i]) t = i; return t; };
   R.BOT_FACTOR = 96;   // a bot's average strength aims at 96% of yours (its level is set to get closest)
   R.BOT_NAMES = ['Night Shift', 'Glass Cleaners', 'Bench Mob', 'Iron Five', 'Fast Break Club', 'Paint Patrol', 'Corner Three', 'Full Court', 'Pick and Roll', 'Backdoor Bunch', 'Shot Clock', 'The Rim Rattlers'];
