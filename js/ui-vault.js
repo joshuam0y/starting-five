@@ -9,7 +9,7 @@
   // the practice copy: only on this computer (localhost), never on the live site
   const MOCK = /[?&]vaultmock=1\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const rpc = (n, a) => (MOCK ? window.VAULT_MOCK.rpc(n, a) : UI.profile.rpc(n, a));
-  const S = { st: null, view: 'home', sel: [], selMode: false, feedFor: null, sort: 'power', setKind: 'team', openSet: null, reveal: null, busy: false, ladder: null, pickTeam: null, slot: null };
+  const S = { st: null, view: 'home', sel: [], selMode: false, feedFor: null, sort: 'power', setKind: 'mine', setQ: '', openSet: null, reveal: null, busy: false, ladder: null, pickTeam: null, slot: null };
   const TIER_CLS = t => 'vt' + t;
   const fmt = n => Number(n || 0).toLocaleString('en-US');
   const short = y => (y - 1) + '-' + String(y).slice(2);
@@ -480,11 +480,18 @@
   function sets() {
     const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || [];
     S.st.cards.forEach(c => { have[c.card_id] = true; });
-    const kinds = [['team', 'TEAM SEASONS'], ['franchise', 'FRANCHISES'], ['theme', 'THEMES'], ['tier', 'TIERS']];
-    const list = all.filter(s => s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => have[id]).length }))
+    const kinds = [['mine', 'MY SETS'], ['current', 'CURRENT'], ['team', 'TEAM SEASONS'], ['franchise', 'FRANCHISES'], ['theme', 'THEMES'], ['tier', 'TIERS']], q = (S.setQ || '').trim().toLowerCase();
+    const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => have[id]) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => have[id]).length }))
       .sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1));
-    return `<div class="vx-chips">${kinds.map(([k, l]) => `<button type="button" class="vx-chip${S.setKind === k ? ' on' : ''}" data-kind-set="${k}">${l}</button>`).join('')}</div>
-      ${list.map(({ s, got }) => {
+    return `<input type="search" class="vx-sf-q vx-setq" data-setq="1" placeholder="Search sets, like CURRENT CELTICS" value="${esc(S.setQ || '')}" autocomplete="off">
+      <div class="vx-chips">${kinds.map(([k, l]) => `<button type="button" class="vx-chip${!q && S.setKind === k ? ' on' : ''}" data-kind-set="${k}">${l}</button>`).join('')}</div>
+      <div id="vxSets">${setList(list, have, claimed)}</div>`;
+  }
+  const paintSets = () => { const d = document.getElementById('vxSets'); if (d) { const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || []; S.st.cards.forEach(c => { have[c.card_id] = true; }); const q = (S.setQ || '').trim().toLowerCase(); const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => have[id]) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => have[id]).length })).sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1)); d.innerHTML = setList(list, have, claimed); document.querySelectorAll('.vx-chips [data-kind-set]').forEach(b => b.classList.toggle('on', !q && b.dataset.kindSet === S.setKind)); } };
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('.vx [data-setq]')) { S.setQ = e.target.value; paintSets(); } });
+  function setList(list, have, claimed) {
+    if (!list.length) return '<p class="vx-tip">' + (S.setQ ? 'No set matches.' : S.setKind === 'mine' ? 'Own a card from a set and it shows up here. Try CURRENT for your team.' : 'Nothing here.') + '</p>';
+    return `      ${list.map(({ s, got }) => {
         const done = got === s.cards.length, cl = claimed.indexOf(s.id) >= 0, open = S.openSet === s.id;
         return `<section class="vx-set${cl ? ' claimed' : ''}"><div class="vx-set-h" data-set="${esc(s.id)}"><b>${esc(s.name)}</b>
           <span class="vx-bar"><i style="width:${Math.round(100 * got / s.cards.length)}%"></i><em>${got}/${s.cards.length}</em></span>
@@ -693,7 +700,7 @@
       } else S.detail = id;
       draw(); return;
     }
-    if (el.dataset.kindSet) { S.setKind = el.dataset.kindSet; S.openSet = null; draw(); return; }
+    if (el.dataset.kindSet) { S.setKind = el.dataset.kindSet; S.setQ = ''; S.openSet = null; draw(); return; }
     if (el.dataset.set && !a) { S.openSet = S.openSet === el.dataset.set ? null : el.dataset.set; draw(); return; }
     if (el.dataset.qpick) {
       const m = S.st.match, q = m.q === 4 ? m.ot : m.quarters[m.q], id = +el.dataset.qpick, i = S.sel.indexOf(id);

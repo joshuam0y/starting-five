@@ -802,3 +802,14 @@
 
 /* sets: an obvious button to open the set */
 .vx-setview { padding: 8px 14px; font-size: 13px; }
+
+/* phones: card names and stats stay readable */
+.vx-setq { margin-bottom: 8px; }
+@media (max-width: 700px) {
+  .vc.sm .vc-name { font-size: max(calc(var(--w) * .1), 11px); }
+  .vc.sm .vc-sub { font-size: max(calc(var(--w) * .07), 9px); }
+  .vc.sm .vc-stats i { font-size: max(calc(var(--w) * .1), 11px); }
+  .vc.sm .vc-stats u { font-size: max(calc(var(--w) * .06), 8px); }
+  .vx-t-cards .vc { --w: min(30vw, 15.5dvh); }
+  .vx-t-side .vc { --w: min(40vw, 16dvh); }
+}

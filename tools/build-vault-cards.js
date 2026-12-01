@@ -116,7 +116,7 @@ const seasonLabel = y => (y - 1) + '-' + String(y).slice(2);
 const sets = [];
 function addSet(id, name, kind, cards) {
   cards = cards.slice().sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
-  if (kind === 'team' && cards.length > 8) cards = cards.slice(0, 8);   // team seasons stay 4 to 8 cards
+  if ((kind === 'team' || kind === 'current') && cards.length > 8) cards = cards.slice(0, 8);   // team seasons stay 4 to 8 cards
   if (cards.length < 3) return;
   const top = Math.max.apply(null, cards.map(r => r[5])), star = cards[0];
   const coins = Math.max(300, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 3, 0) / 50) * 50);
@@ -133,6 +133,8 @@ Object.keys(ts).sort().forEach(k => {
 });
 // franchises: the eight best players to wear each current team's name (his best card there)
 NOW.teams.forEach(t => addSet('fr-' + t.abbr, (t.city + ' ' + t.name).toUpperCase() + ' GREATS', 'franchise', bestPer(regular.filter(r => r[3] === t.abbr)).slice(0, 8)));
+// current rosters: each team's best eight cards from the 2026-27 season (the cards that drop most)
+NOW.teams.forEach(t => addSet('cur-' + t.abbr, 'CURRENT ' + (t.city + ' ' + t.name).toUpperCase(), 'current', regular.filter(r => r[3] === t.abbr && r[2] === 2027)));
 // tiers: every card of a tier
 R.TIERS.forEach((n, i) => addSet('tier-' + i, 'BEST OF ' + n, 'tier', bestPer(regular.filter(r => r[5] === i)).slice(0, 12)));   // the 12 best of each tier, not all of them
 // themes: the best eight at each position by decade, MVP seasons by era, draft classes, the icons
