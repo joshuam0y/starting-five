@@ -66,6 +66,7 @@
   // ---------- energy ----------
   R.ENERGY_MAX = 10; R.ENERGY_SEC = 1800; R.GAME_COST = 1;
   R.REFILL_COINS = 150; R.AD_PER_DAY = 3;
+  R.ADS_ON = false;   // ad rewards (refill, extra pick, double coins, daily pack) come back when real ads run; also see vault_refill_energy in supabase/vault.sql
 
   // ---------- start ----------
   R.START_COINS = 2000;

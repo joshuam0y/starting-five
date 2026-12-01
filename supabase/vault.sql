@@ -916,6 +916,7 @@ begin
     if w.coins < 150 then raise exception 'Not enough coins.'; end if;
     update vault_wallet set coins = coins - 150, energy = 10, energy_at = now() where user_id = me;
   elsif p_how = 'ad' then
+    raise exception 'Ad rewards are not on yet.';   -- remove this line when real ads run
     if w.ads_day = d and w.ads_used >= 3 then raise exception 'No more ads today.'; end if;
     update vault_wallet set energy = 10, energy_at = now(), ads_day = d, ads_used = case when w.ads_day = d then w.ads_used + 1 else 1 end where user_id = me;
   else raise exception 'No such refill.'; end if;
