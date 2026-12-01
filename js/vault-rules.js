@@ -182,6 +182,20 @@
     return Math.max(0, x < 0.5 ? base : x < 0.85 ? base - 1 : base - 2);
   };
 
+  // ---------- the store: one pack that follows your board ----------
+  // the same tier as the board's cards (your ladder tier, capped by the board's), so coins never buy past your level
+  R.storeBase = (ladder, bt) => Math.min(ladder, bt);
+  R.storeOdds = base => {
+    const raw = [[base + 1, 8], [base, 46], [base - 1, 32], [base - 2, 14]], out = [];
+    raw.forEach(([t, p]) => { t = Math.max(0, Math.min(R.TIERS.length - 1, t)); const o = out.find(x => x[0] === t); if (o) o[1] += p; else out.push([t, p]); });
+    return out.sort((a, b) => b[0] - a[0]);
+  };
+  R.CARD_PRICE = [80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000];   // coins a card, by the store's tier
+  R.BUNDLES = [{ n: 3, pay: 3 }, { n: 10, pay: 9 }, { n: 25, pay: 20 }];       // 10 for the price of 9, 25 for 20
+  R.bundlePrice = (base, i) => R.CARD_PRICE[base] * R.BUNDLES[i].pay;
+  // the store's odds by tier: the top one first (+1 tier is capped at the board's tier, like the board)
+  R.storeOddsFor = (ladder, bt) => { const b = R.storeBase(ladder, bt); return R.storeOdds(b).map(([t, p]) => [Math.min(t, bt), p]).reduce((a, [t, p]) => { const o = a.find(x => x[0] === t); if (o) o[1] += p; else a.push([t, p]); return a; }, []); };
+
   root.VAULT_RULES = R;
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);

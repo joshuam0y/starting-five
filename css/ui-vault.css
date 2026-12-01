@@ -309,3 +309,18 @@
 /* reveals cover the whole screen: nothing from the page behind shows through */
 .vx-ov.reveal { background: radial-gradient(ellipse at 50% 35%, #2a2110 0%, var(--vx-bg) 65%); }
 .vx-ov.reveal.vx-po { background: radial-gradient(ellipse at 50% 35%, #1d1810 0%, #050402 70%); }
+/* ---------- the store ---------- */
+.vx-store { max-width: 560px; margin: 0 auto; padding: 14px; border-radius: 16px; background: var(--vx-bg2); border: 1px solid var(--vx-line); }
+.vx-pack-art.big { aspect-ratio: 16 / 7; }
+.vx-pack-art.big b { font-size: 30px; }
+.vx-store .vx-odds { margin: 12px 0; }
+.vx-bundles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.vx-bundle { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px 12px; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(180deg, #2a2312, #120f08); border: 1px solid var(--vx-gold); color: var(--vx-text); font-family: Oswald, sans-serif; }
+.vx-bundle b { font-size: 34px; line-height: 1; color: var(--vx-gold); }
+.vx-bundle small { font-size: 11px; color: var(--vx-muted); letter-spacing: .1em; }
+.vx-price { margin-top: 6px; padding: 4px 12px; border-radius: 999px; background: var(--vx-gold); color: #111; font-weight: 700; font-size: 15px; }
+.vx-bundle em { position: absolute; top: -9px; right: -6px; padding: 2px 7px; border-radius: 6px; background: #3fae63; color: #fff; font: 700 10px Oswald, sans-serif; font-style: normal; }
+.vx-bundle:disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) { .vx-bundle:not(:disabled):hover { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(0, 0, 0, .5), 0 0 14px rgba(212, 175, 55, .45); } .vx-bundle { transition: transform .15s, box-shadow .2s; } }
+.vx-rev .vx-row { max-height: 70vh; overflow-y: auto; }

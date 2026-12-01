@@ -154,13 +154,15 @@
       d.lineup = ids; save(d);
       return { ok: true };
     },
-    vault_open_pack({ p_pack }) {
-      const d = need(), pk = R.PACKS[p_pack];
-      if (!pk) fail('No such pack.');
-      if (room(d) < R.PACK_CARDS) fail('Your collection is full (' + R.CARD_LIMIT + '). Sell or feed cards to make room.');
-      if (d.wallet.coins < pk.price) fail('Not enough coins.');
-      d.wallet.coins -= pk.price;
-      const cards = rollPack(d, p_pack);
+    vault_buy_cards({ p_bundle }) {
+      const d = need(), bu = R.BUNDLES[p_bundle];
+      if (!bu) fail('No such pack.');
+      const bt = Math.floor(d.board.step / 3), lad = R.ladderTier(avg(lineupCards(d))), base = R.storeBase(lad, bt), price = R.bundlePrice(base, p_bundle), odds = R.storeOddsFor(lad, bt);
+      if (room(d) < bu.n) fail('Not enough room: ' + room(d) + ' of ' + R.CARD_LIMIT + ' free. Sell or feed cards.');
+      if (d.wallet.coins < price) fail('Not enough coins.');
+      d.wallet.coins -= price;
+      const cards = [];
+      for (let i = 0; i < bu.n; i++) cards.push(snap(d, give(d, randCard(R.rollOdds(odds, Math.floor(rnd() * 100))), 1)));
       bump(d, 'packs', 1); save(d);
       return { cards };
     },

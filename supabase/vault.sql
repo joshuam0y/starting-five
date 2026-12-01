@@ -367,17 +367,31 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create or replace function public.vault_open_pack(p_pack int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := vault_uid(); w vault_wallet; pk jsonb := vault_packs()->p_pack; res jsonb;
+-- the store: one pack that follows your board. Its tier is your ladder tier capped by the board's tier, the same as the
+-- board's cards, so coins never buy past your level. 3 cards (pay 3), 10 (pay 9), 25 (pay 20). Same numbers as js/vault-rules.js.
+drop function if exists public.vault_open_pack(int);
+create or replace function public.vault_buy_cards(p_bundle int) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); w vault_wallet; bt int; lad int; base int; n int; pay int; price int; res jsonb := '[]'::jsonb; i int; r int; t int; nid bigint;
 begin
-  if pk is null then raise exception 'No such pack.'; end if;
+  if p_bundle not in (0, 1, 2) then raise exception 'No such pack.'; end if;
+  n := (array[3, 10, 25])[p_bundle + 1]; pay := (array[3, 9, 20])[p_bundle + 1];
   w := vault_wallet_lock(me);
-  if vault_room(me) < 3 then raise exception 'Your collection is full (250). Sell or feed cards to make room.'; end if;
-  if w.coins < (pk->>'price')::int then raise exception 'Not enough coins.'; end if;
-  update vault_wallet set coins = coins - (pk->>'price')::int where user_id = me;
-  res := vault_roll_pack(me, p_pack);
+  select step / 3 into bt from vault_boards where user_id = me;
+  lad := vault_ladder_tier(vault_avg(vault_lineup_cards(me)));
+  base := least(lad, coalesce(bt, 0));
+  price := (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[base + 1] * pay;
+  if vault_room(me) < n then raise exception 'Not enough room in your collection (250). Sell or feed cards.'; end if;
+  if w.coins < price then raise exception 'Not enough coins.'; end if;
+  update vault_wallet set coins = coins - price where user_id = me;
+  for i in 1..n loop
+    r := floor(random() * 100);
+    t := case when r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
+    t := greatest(0, least(t, bt, 9));
+    insert into vault_cards (user_id, card_id) values (me, vault_rand_card(t)) returning id into nid;
+    res := res || jsonb_build_array(vault_snap(nid));
+  end loop;
   perform vault_bump(me, 'packs', 1);
-  return jsonb_build_object('cards', res);
+  return jsonb_build_object('cards', res, 'price', price);
 end $$;
 
 create or replace function public.vault_start_match(p_kind text) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -647,7 +661,7 @@ end $$;
 grant execute on function public.vault_state() to authenticated;
 grant execute on function public.vault_start(text) to authenticated;
 grant execute on function public.vault_set_lineup(bigint[]) to authenticated;
-grant execute on function public.vault_open_pack(int) to authenticated;
+grant execute on function public.vault_buy_cards(int) to authenticated;
 grant execute on function public.vault_start_match(text) to authenticated;
 grant execute on function public.vault_play_quarter(bigint, bigint[], text) to authenticated;
 grant execute on function public.vault_forfeit(bigint) to authenticated;

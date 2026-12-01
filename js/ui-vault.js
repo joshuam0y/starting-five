@@ -28,7 +28,7 @@
   const catSnap = id => { const c = catById(id); return c && Object.assign({}, c, { base: c.id.split('@')[0], level: 1, stars: 0, pro: false, pro_pct: 0, off: R.power(c.off, c.tier, 1, 0, 0), def: R.power(c.def, c.tier, 1, 0, 0), reb: R.power(c.reb, c.tier, 1, 0, 0), pm: R.power(c.pm, c.tier, 1, 0, 0) }); };
   async function refresh() { S.st = await rpc('vault_state'); return S.st; }
   // a sound for each thing that went through
-  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_open_pack: 'lock',
+  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_buy_cards: 'lock',
     vault_feed: 'chime', vault_combine: 'land', vault_claim_set: 'land', vault_start: 'chime', vault_refill_energy: 'chime', vault_start_match: 'whistle' };
   async function act(name, args, after) {
     if (S.busy) return null;
@@ -134,12 +134,14 @@
 
   // ---------- store ----------
   function store() {
-    const w = S.st.wallet, full = S.st.cards.length + R.PACK_CARDS > R.CARD_LIMIT;
-    return `${full ? `<div class="vx-note warn">Collection full (${S.st.cards.length}/${R.CARD_LIMIT}). <a href="#/vault/cards">Make room</a></div>` : ''}
-      <div class="vx-packs">${R.PACKS.map((p, i) => `<div class="vx-pack ${TIER_CLS(i)}"><div class="vx-pack-art"><span class="vc-shine"></span><b>${p.name}</b><small>${R.PACK_CARDS} CARDS</small></div>
-        <ul class="vx-odds">${p.odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
-        <button type="button" class="vx-btn gold" data-act="pack" data-pack="${i}"${w.coins < p.price || full ? ' disabled' : ''}>${fmt(p.price)}</button></div>`).join('')}</div>
-      <p class="vx-tip">Odds are per card.</p>`;
+    const w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
+    const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
+    const base = R.storeBase(lad, bt), odds = R.storeOddsFor(lad, bt), room = R.CARD_LIMIT - S.st.cards.length;
+    return `<div class="vx-store ${TIER_CLS(base)}"><div class="vx-pack-art big"><span class="vc-shine"></span><b>${R.TIERS[base]} PACK</b><small>MATCHES YOUR BOARD | ${esc(R.stepName(S.st.board.step))}</small></div>
+      <ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
+      <div class="vx-bundles">${R.BUNDLES.map((bu, i) => { const pr = R.bundlePrice(base, i), off = bu.n - bu.pay; return `<button type="button" class="vx-bundle" data-act="pack" data-pack="${i}"${w.coins < pr || room < bu.n ? ' disabled' : ''}>
+        <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span>${off ? `<em>${off} FREE</em>` : ''}</button>`; }).join('')}</div>
+      <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
   function revealHtml() {
     const r = S.reveal;
@@ -389,8 +391,8 @@
       case 'mockreset': if (confirm('Start over? Your cards, coins and progress in this practice copy are wiped.')) { window.VAULT_MOCK.reset(); location.hash = '#/vault'; location.reload(); } break;
       case 'forfeit': if (confirm('Forfeit? It counts as a loss with no rewards.')) { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; draw(); } } break;
       case 'pack': {
-        const p = +el.dataset.pack, r = await act('vault_open_pack', { p_pack: p });
-        if (r) { S.reveal = { title: R.PACKS[p].name + ' PACK', cards: r.cards, open: r.cards.map(() => false) }; draw(); }
+        const p = +el.dataset.pack, r = await act('vault_buy_cards', { p_bundle: p });
+        if (r) { S.reveal = { title: r.cards.length + ' CARDS', cards: r.cards.slice().sort((a, b) => b.tier - a.tier), open: r.cards.map(() => false) }; draw(); }
         break;
       }
       case 'revall': S.reveal.cards.forEach((c, k) => { if (!S.reveal.open[k]) setTimeout(() => snd('flip'), k * 90); }); if (S.reveal.cards.some((c, k) => !S.reveal.open[k] && c.tier >= 2)) setTimeout(() => snd('sparkle'), 500); S.reveal.open = S.reveal.open.map(() => true); draw(); break;
