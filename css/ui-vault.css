@@ -813,3 +813,10 @@
   .vx-t-cards .vc { --w: min(30vw, 15.5dvh); }
   .vx-t-side .vc { --w: min(40vw, 16dvh); }
 }
+
+/* tour on desktop: use the room, bigger cards */
+@media (min-width: 701px) {
+  .vx-t-side .vc { --w: min(260px, 23dvh); }
+  .vx-t-card .vc { --w: min(280px, 25dvh); }
+  .vx-t-cards .vc { --w: min(184px, 22dvh); }
+}
