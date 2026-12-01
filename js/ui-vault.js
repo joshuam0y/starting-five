@@ -6,7 +6,8 @@
   const UI = window.UI, R = window.VAULT_RULES;
   if (!UI || !R) return;
   const P = UI.pages = UI.pages || {}, esc = UI.esc;
-  const MOCK = /[?&]vaultmock=1\b/.test(location.search);
+  // the practice copy: only on this computer (localhost), never on the live site
+  const MOCK = /[?&]vaultmock=1\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const rpc = (n, a) => (MOCK ? window.VAULT_MOCK.rpc(n, a) : UI.profile.rpc(n, a));
   const S = { st: null, view: 'home', sel: [], selMode: false, feedFor: null, sort: 'power', setKind: 'team', openSet: null, reveal: null, busy: false, ladder: null, pickTeam: null, slot: null };
   const TIER_CLS = t => 'vt' + t;
