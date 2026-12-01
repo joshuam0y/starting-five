@@ -103,7 +103,7 @@
     add('deadline', 'TRADE DEADLINE', dl);
     add('allStar', 'ALL-STAR WEEKEND', asg);
     add('endRegular', 'END OF REGULAR SEASON', lastReg);
-    if (rules.playIn) add('playIn', 'PLAY-IN', lastReg ? addDays(lastReg, 1) : null, { sub: 'SEEDS 7 TO 10' });
+    if (rules.playIn) add('playIn', 'PLAY-IN', lastReg ? addDays(lastReg, 1) : null, { sub: s.playInBig ? 'SEEDS 7 TO 12' : 'SEEDS 7 TO 10' });
     add('playoffs', 'PLAYOFFS', poStart);
     add('finals', 'NBA FINALS', fin || (poStart ? addDays(poStart, 40) : null), { approx: !fin });
     add('lottery', 'DRAFT LOTTERY', null, { sub: 'AFTER THE FINALS' });
@@ -1187,7 +1187,7 @@
       if (!winner && as != null && bs != null && (gm ? gm.played : g.played !== false)) winner = as > bs ? a : bs > as ? b : null;
       const key = String(g.slot || g.kind || g.type || g.key || g.id || '');
       const seeds = [Number(aSeed), Number(bSeed)].sort((m, n) => m - n).join('-');
-      const slot = /9\D{0,3}10|910/.test(key) ? '910' : /7\D{0,3}8|78/.test(key) ? '78' : /^game ?1$/i.test(key) ? 'b1' : /^game ?2$/i.test(key) ? 'b2' : /final|last|elim|second|8th/i.test(key) ? 'final'
+      const slot = /^9v12$/.test(key) ? '912' : /^10v11$/.test(key) ? '1011' : /9\D{0,3}10|910/.test(key) ? '910' : /7\D{0,3}8|78/.test(key) ? '78' : /^game ?1$/i.test(key) ? 'b1' : /^game ?2$/i.test(key) ? 'b2' : /final|last|elim|second|8th/i.test(key) ? 'final'
         : seeds === '7-8' ? '78' : seeds === '9-10' ? '910' : 'final';
       const conf = g.conf === 'East' || g.conf === 'West' ? g.conf : a && UI.team(a).conf === 'East' ? 'East' : 'West';
       out[conf][slot] = { a, b, aSeed, bSeed, as, bs, winner, gameId: gm ? gm.id : gid, date: (gm && gm.date) || g.date || null, slot };
@@ -1199,7 +1199,7 @@
   // Each conference reads top to bottom as a short flow of games: 7 vs 8, 9 vs 10, then the game
   // for the 8 seed (the 2019-20 bubble: one or two 8 vs 9 games). Plain status lines under each game.
   const nick = a => (a ? UI.team(a).name || a : '');
-  const piList = x => ['78', '910', 'final', 'b1', 'b2'].map(k => x && x[k]).filter(Boolean);
+  const piList = x => ['912', '1011', '78', '910', 'final', 'b1', 'b2'].map(k => x && x[k]).filter(Boolean);
   const loserOf = g => (g && g.winner ? (g.winner === g.a ? g.b : g.a) : null);
   // 'pre' (nothing played yet), 'live', 'done' (every 8 seed known, or the bracket is drawn)
   function piStage(pi) {
@@ -1245,14 +1245,20 @@
     }
     const g78 = x['78'], g910 = x['910'], fin = x.final;
     const wait = !(g78 && g78.winner) && !(g910 && g910.winner) ? 'Waiting on Games 1 and 2' : !(g78 && g78.winner) ? 'Waiting on Game 1' : 'Waiting on Game 2';
-    return [
+    // the bigger play-in (a league change after 2026): two openers, 9 v 12 and 10 v 11, feed the 9 v 10 game
+    const pre = x['912'] || x['1011'] ? [
+      { g: x['912'], n: 'A', match: '9 VS 12', rule: 'Loser is out. Winner plays in 9 vs 10.', ph: ['9 seed', '12 seed'],
+        status: x['912'] && x['912'].winner ? nick(loserOf(x['912'])) + ' eliminated. ' + nick(x['912'].winner) + ' play on.' : 'Not played yet' },
+      { g: x['1011'], n: 'B', match: '10 VS 11', rule: 'Loser is out. Winner plays in 9 vs 10.', ph: ['10 seed', '11 seed'],
+        status: x['1011'] && x['1011'].winner ? nick(loserOf(x['1011'])) + ' eliminated. ' + nick(x['1011'].winner) + ' play on.' : 'Not played yet' }] : [];
+    return pre.concat([
       { g: g78, n: 1, match: '7 VS 8', rule: 'Winner is the 7 seed. Loser goes to Game 3.', ph: ['7 seed', '8 seed'],
         status: g78 && g78.winner ? nick(g78.winner) + ' clinch the 7 seed. ' + nick(loserOf(g78)) + ' go to Game 3.' : 'Not played yet' },
-      { g: g910, n: 2, match: '9 VS 10', rule: 'Loser is out. Winner goes to Game 3.', ph: ['9 seed', '10 seed'],
+      { g: g910, n: 2, match: '9 VS 10', rule: 'Loser is out. Winner goes to Game 3.', ph: pre.length ? ['Winner of A', 'Winner of B'] : ['9 seed', '10 seed'],
         status: g910 && g910.winner ? nick(loserOf(g910)) + ' eliminated. ' + nick(g910.winner) + ' go to Game 3.' : 'Not played yet' },
       { g: fin, n: 3, match: 'LOSER OF GAME 1 VS WINNER OF GAME 2', rule: 'Winner is the 8 seed. Loser is out.', ph: ['Loser of Game 1', 'Winner of Game 2'],
         status: fin && fin.winner ? nick(fin.winner) + ' clinch the 8 seed. ' + nick(loserOf(fin)) + ' eliminated.' : fin && fin.a && fin.b ? 'Not played yet' : wait }
-    ];
+    ]);
   }
   function pinConf(pi, c, u) {
     const x = pi[c] || {};

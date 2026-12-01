@@ -438,6 +438,7 @@
       if (d.young) out.push(d.young >= 1 ? 'Much younger draft classes' : 'Younger draft classes');
       if (d.id === 'firstFive') out.push('First round: first to 3 wins');
       if (d.id === 'reseed') out.push('Top seed left always gets the lowest seed left');
+      if (d.id === 'bigPlayIn') out.push('12 teams a conference stay alive');
       return out;
     };
     const choices = (e.options || []).filter(o => o.value !== 'none' && F.BY_ID[o.value]).map(o => ({ label: o.label, fx: fxOf(F.BY_ID[o.value]) })).filter(x => x.fx.length);

@@ -756,7 +756,8 @@
         A.banUI(app, { cfg, B, name: t.names[bs], k: kk, total: t.seats.length * cfg.bansN, mine: w === bs, blind: t.opts.ratings === false, redraw: () => draft(app), onBan: id => act({ k: 'ban', id }) });
         return;
       }
-      if (cfg.auction && t.auc && !t.auc.done) { aucPage(app, t, cfg, B); return; }
+      if (cfg.auction && t.auc && t.auc.done && A.aucSound) A.aucSound(t.auc, w, { st: t.auc, B, t });   // the sale that ends the auction gets its SOLD card too
+      if (cfg.auction && t.auc && (!t.auc.done || (A.aucPending && A.aucPending(t.auc).length))) { aucPage(app, t, cfg, B); return; }   // the last free players' reveal plays before the bracket
       const k = t.picks[w].length, tm = A.teamOf(w), five = t.picks[w].map(id => byId[id]).filter(Boolean);
       const on = cfg.turns ? onClockSeat(t) : w, mineTurn = on === w;
       const onK = on >= 0 ? t.picks[on].length : per(t);

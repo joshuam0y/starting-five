@@ -57,6 +57,13 @@
     dunk: (c, t) => { tone(c, t, 'sine', 110, 0.003, 0.3, 0.25, 55); tone(c, t + 0.01, 'triangle', 420, 0.003, 0.1, 0.35); hiss(c, t + 0.12, 'bandpass', 900, 0.4, 0.3, 0.16, 1.3); },
     squeak: (c, t) => tone(c, t, 'sine', 2300 + Math.random() * 900, 0.004, 0.025, 0.07, 3400),
     dribble: (c, t) => { tone(c, t, 'sine', 95, 0.002, 0.09, 0.07, 60); hiss(c, t, 'lowpass', 500, 0.7, 0.002, 0.02, 0.04); },
+    // The Vault: a card flips, a rare card shines, coins, a pick locks, the win and the loss
+    flip: (c, t) => { hiss(c, t, 'bandpass', 2600, 0.9, 0.01, 0.12, 0.09); tone(c, t + 0.03, 'triangle', 700, 0.002, 0.05, 0.06, 1100); },
+    sparkle: (c, t) => { [1568, 2093, 2637, 3136].forEach((f, i) => tone(c, t + i * 0.06, 'sine', f, 0.004, 0.07, 0.5)); hiss(c, t, 'highpass', 7000, 0.5, 0.05, 0.03, 0.6); },
+    coin: (c, t) => { tone(c, t, 'square', 1975, 0.002, 0.05, 0.08); tone(c, t + 0.07, 'square', 2637, 0.002, 0.05, 0.25); },
+    lock: (c, t) => { tone(c, t, 'sine', 160, 0.002, 0.25, 0.18, 70); tone(c, t, 'triangle', 900, 0.001, 0.06, 0.05); },
+    win: (c, t) => { [523, 659, 784, 1047].forEach((f, i) => { tone(c, t + i * 0.11, 'triangle', f, 0.005, 0.13, 0.45); tone(c, t + i * 0.11, 'sine', f * 2, 0.005, 0.04, 0.3); }); SOUNDS.crowd(c, t + 0.2); },
+    lose: (c, t) => { [392, 349, 311].forEach((f, i) => tone(c, t + i * 0.16, 'triangle', f, 0.005, 0.1, 0.5)); },
     land: (c, t) => { [660, 880, 1320].forEach((f, i) => tone(c, t + i * 0.08, 'triangle', f, 0.005, 0.11, 0.4)); }
   };
   const last = {};
