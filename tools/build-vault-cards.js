@@ -136,6 +136,7 @@ const champs = {}; (window.HISTORY_PRIOR.champions || []).forEach(c => { champs[
 const ts = {}; regular.forEach(r => { const k = r[3] + '|' + r[2]; (ts[k] = ts[k] || []).push(r); });
 Object.keys(ts).sort().forEach(k => {
   const [team, y] = k.split('|'), list = ts[k], t = (POOL.teams[y] || []).find(x => x.abbr === team) || {};
+  if (+y === 2027) return;   // this season is the CURRENT roster set below
   if (list.length >= 4 || (list.length >= 3 && champs[y] === team)) addSet('ts-' + team + '-' + y, seasonLabel(+y) + ' ' + (t.name || team).toUpperCase(), 'team', list);
 });
 // franchises: the eight best players to wear each current team's name (his best card there)
