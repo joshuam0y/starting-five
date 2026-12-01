@@ -157,10 +157,15 @@
         <button type="button" class="vx-t-boost${d.hot ? ' on' : ''}" data-act="tourdemo" data-k="hot">${bIcon('hot')}<span><b>HOT HAND</b><small>${d.hot ? 'ON: your cards score 20% more' : 'Tap to try a boost'}</small></span></button>`;
     }
     if (i === 2) {
-      const T = [['card', 'A PLAYER'], ['coins', '+250 COINS'], ['card', 'A PLAYER'], ['boost', 'A BOOST'], ['card', 'A PLAYER'], ['top', 'TOP CARD!'], ['coins', '+250 COINS'], ['card', 'A PLAYER'], ['card', 'A PLAYER']];
-      const n = Object.keys(d.b || {}).length;
-      return `<div class="vx-t-board">${T.map(([k, l], j) => `<button type="button" class="vx-t-tile${(d.b || {})[j] ? ' open k-' + k : ''}" data-act="tourdemo" data-k="tile" data-v="${j}"><span class="f">${(d.b || {})[j] ? `<b>${l}</b>` : '?'}</span></button>`).join('')}</div>
-        <p class="vx-t-help">${(d.b || {})[5] ? 'THE TOP CARD: a better player and a fresh board.' : n ? 'Players, coins and boosts hide on the board. Keep flipping.' : 'TAP A TILE'}</p>
+      const sh = tourFive(), T = [['card', 1], ['coins', 250], ['card', 2], ['boost', 'clamp'], ['card', 3], ['top', 0], ['coins', 250], ['card', 4], ['boost', 'hot']];
+      const b = d.b || {}, n = Object.keys(b).length;
+      const face = ([k, v]) => k === 'card' ? `<span class="vx-t-mc ${TIER_CLS(sh[v].tier)}">${pic(sh[v], 'vx-t-pic')}<b>${esc(sh[v].name.split(' ').pop())}</b><small>${esc(R.TIERS[sh[v].tier])}</small></span>`
+        : k === 'top' ? `<span class="vx-t-mc ${TIER_CLS(sh[0].tier)} top"><span class="vx-t-star">&#9733;</span>${pic(sh[0], 'vx-t-pic')}<b>TOP CARD</b><small>${esc(R.TIERS[sh[0].tier])}</small></span>`
+        : k === 'coins' ? `<span class="vx-t-mc coin"><i class="vx-t-coins"></i><b>+${v}</b><small>COINS</small></span>`
+        : `<span class="vx-t-mc bst">${bIcon(v)}<b>${R.BOOSTS[v].name}</b><small>BOOST</small></span>`;
+      return `<div class="vx-t-count"><b>${n}</b> / 9 FLIPPED</div>
+        <div class="vx-t-board">${T.map((t, j) => `<button type="button" class="vx-t-tile${b[j] ? ' open k-' + t[0] : ''}${j === 5 && b[j] ? ' burst' : ''}" data-act="tourdemo" data-k="tile" data-v="${j}"><span class="vx-t-back"><i></i></span><span class="f">${b[j] ? face(t) : ''}</span></button>`).join('')}</div>
+        <p class="vx-t-help">${b[5] ? 'THE TOP CARD: a better player, bonus coins and a fresh board.' : n >= 6 ? 'One tile hides the TOP CARD. Find it.' : n ? 'Players, coins and boosts hide on the board.' : 'TAP A TILE'}</p>
         <div class="vx-t-note">A win gives 2 picks. A loss gives 1. Your five sets your board rank.</div>`;
     }
     const c = five[four(five)] || five[0], lv = d.fed ? 2 : 1, a = (k, l) => R.power(rawOf(c.card_id)[k], c.tier, l, 0, 0, 0);

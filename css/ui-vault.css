@@ -719,3 +719,26 @@
   .vx-t-boost, .vx-t-pro { max-width: 520px; margin-left: auto; margin-right: auto; } .vx-t-boost b, .vx-t-pro b { font-size: 17px; }
   .vx-tnav { max-width: 520px; margin: 22px auto 0; }
 }
+
+/* tour board: real tiles, cards and coins */
+.vx-t-count { margin: 4px 0 8px; font: 600 13px Oswald, sans-serif; letter-spacing: .14em; color: var(--vx-muted); } .vx-t-count b { color: var(--vx-gold); font-size: 22px; }
+.vx-t-tile { position: relative; padding: 0; overflow: hidden; background: none; border: 0; box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
+.vx-t-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 2px solid var(--vx-gold);
+  background: repeating-linear-gradient(45deg, #2c230c 0 8px, #3a2f12 8px 16px); }
+.vx-t-back i { width: 38%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #d4af37 55%, #7d5e12); box-shadow: 0 0 12px rgba(212, 175, 55, .6); }
+.vx-t-back i::after { content: '?'; display: flex; align-items: center; justify-content: center; height: 100%; font: 700 24px Oswald, sans-serif; color: #3a2f12; }
+.vx-t-tile.open .vx-t-back { display: none; }
+.vx-t-tile .f { position: absolute; inset: 0; display: block; padding: 0; }
+.vx-t-tile.open { background: #14110a; border: 2px solid var(--t1, #d4af37); animation: vxFlip .45s ease-out; border-radius: 12px; }
+.vx-t-mc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 0 2px 6px; background: linear-gradient(180deg, var(--t2), #0c0a06 85%); }
+.vx-t-mc .vx-t-pic { width: 86%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 50%; margin-bottom: 2px; background: rgba(0, 0, 0, .3); }
+.vx-t-mc b { font: 700 13px Oswald, sans-serif; color: #fff; line-height: 1.1; } .vx-t-mc small { font: 600 10px Oswald, sans-serif; letter-spacing: .1em; color: var(--t1); }
+.vx-t-mc.coin, .vx-t-mc.bst { justify-content: center; background: radial-gradient(circle at 50% 35%, #3a2f12, #0c0a06 80%); }
+.vx-t-mc.coin b { font-size: 24px; color: #ffd84a; } .vx-t-mc.coin small, .vx-t-mc.bst small { color: var(--vx-muted); }
+.vx-t-coins { display: block; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #d4af37 55%, #8a6a12); box-shadow: 0 5px 0 #7d5e12, 0 10px 0 #5a420a, 0 0 14px rgba(255, 216, 74, .6); margin-bottom: 8px; }
+.vx-t-mc.bst .vx-bi { width: 40px; height: 40px; margin-bottom: 4px; } .vx-t-mc.bst .vx-bi svg { width: 24px; height: 24px; }
+.vx-t-mc.bst b { font-size: 12px; color: #fff; }
+.vx-t-mc.top { background: linear-gradient(180deg, #b88a1c, #1c1404 85%); } .vx-t-mc.top b { color: #ffe9a0; }
+.vx-t-star { position: absolute; top: 4px; right: 6px; font-size: 20px; color: #fff3a0; text-shadow: 0 0 10px #ffb300; animation: vxBlink 1.2s infinite; }
+.vx-t-tile.burst { box-shadow: 0 0 0 3px #ffd84a, 0 0 30px rgba(255, 216, 74, .9); animation: vxFlip .45s ease-out, vxPulse 1.4s 1s infinite; }
+@media (min-width: 900px) { .vx-t-mc b { font-size: 16px; } .vx-t-mc small { font-size: 12px; } .vx-t-mc.coin b { font-size: 30px; } .vx-t-coins { width: 44px; height: 44px; } }

@@ -72,9 +72,9 @@ rows.sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
 
 // Starter cards: five per team from the newest roster (data/start-2027.js), the same for everyone who picks that team.
 // Picked by rating so every tier holds players of about the same level (the same bands the whole catalog uses):
-// 1 Gold (rated 80 to 82), 2 Silver (76 to 79), 2 Bronze (best under 76). Anyone rated higher stays out of the starter pack,
-// so a LeBron or an Embiid is something you pull later. If a team has nobody in a band, the nearest player below it
-// stands in, then anyone left. vault_init adds 3 random Bronze current players as bench.
+// 1 Gold (the team's best player, its face: a Tatum, a Maxey), 2 Silver (rated 76 to 79), 2 Bronze (best under 76). Other stars
+// stay out of the starter pack and come later. A higher tier card of the same player can drop later too. If a team has nobody
+// in a band, the nearest player below it stands in, then anyone left. vault_init adds 3 random Bronze current players as bench.
 // Rosters follow the moves since opening night in data/today-2027.js. Ids end in '@2027s' so they never clash with the
 // normal card; they never drop from packs or boards.
 const NOW = window.START_LEAGUES[2027], starters = {}, MOVES = ((window.TODAY_LEAGUES || {})[2027] || {}).moves || {};
@@ -82,7 +82,7 @@ NOW.players.forEach(p => { if (MOVES[p.id]) p.team = MOVES[p.id]; });
 NOW.teams.forEach(t => {
   const ros = NOW.players.filter(p => p.team === t.abbr && p.attrs).sort((a, b) => b.ovr - a.ovr || (a.id < b.id ? -1 : 1));
   if (ros.length < 5) return;
-  const left = ros.slice();
+  const left = ros.slice(1);   // the team's best player is its Gold below
   // n players rated at most hi, best first, preferring those rated at least lo; then the nearest below lo; then anyone left
   const pick = (n, lo, hi) => {
     const out = [];
@@ -90,7 +90,7 @@ NOW.teams.forEach(t => {
     grab(p => p.ovr >= lo && p.ovr <= hi); grab(p => p.ovr < lo); grab(() => true);
     return out;
   };
-  const gold = pick(1, 80, 82), silver = pick(2, 76, 79), bronze = pick(2, 0, 75);
+  const gold = [ros[0]], silver = pick(2, 76, 79), bronze = pick(2, 0, 75);
   const col = t.colors || ['#333333', '#bbbbbb'];
   starters[t.abbr] = [];
   gold.map(p => [p, 2]).concat(silver.map(p => [p, 1]), bronze.map(p => [p, 0])).forEach(([p, tier]) => {
