@@ -73,8 +73,8 @@
       ${pic(c, 'vc-face')}
       <span class="vc-pro">${stars}</span>${prs}
       <b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(season)} ${esc(c.team)} | ${esc(String(c.pos).split('-')[0])}</small>
-      <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}" title="${R.STAT_NAME[s]}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
-      <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}${o.pv != null ? `<span class="vc-pv">+${fmt(o.pv)}<small>THIS QUARTER</small></span>` : ''}</div></div>`;
+      <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}" title="${R.STAT_NAME[s]}"><u>${R.STAT_LABEL[s]}</u>${R.disp(c[s])}</i>`).join('')}</span>
+      <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}${o.pv != null ? `<span class="vc-pv">+${fmt(R.pts(o.pv))}<small>THIS QUARTER</small></span>` : ''}</div></div>`;
   }
   const silhouette = c => `<div class="vc sm ghost ${TIER_CLS(c.tier)}"><div class="vc-in"><span class="vc-tier">${esc(R.TIERS[c.tier])}</span><span class="vc-ghost"></span><b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(short(c.season))} ${esc(c.team)}</small></div></div>`;
 
@@ -151,8 +151,8 @@
       const st = 'off', mine = me[st] * (d.hot ? 1.2 : 1), theirs = opp[st];
       const won = mine >= theirs;
       return `<div class="vx-t-q"><small>QUARTER 1</small><b>OFFENSE</b></div>
-        <div class="vx-t-vs"><div class="vx-t-side"><small>THEM</small>${cardHtml(opp, { small: true, hi: [st] })}${d.played ? `<strong class="vx-t-n">${fmt(theirs)}</strong>` : ''}</div>
-          <i>VS</i><div class="vx-t-side"><small>YOU</small><div class="vx-t-tap${d.played ? '' : ' pulse'}" data-act="tourdemo" data-k="play">${cardHtml(me, { small: true, hi: [st] })}</div>${d.played ? `<strong class="vx-t-n">${fmt(Math.round(mine))}</strong>` : ''}</div></div>
+        <div class="vx-t-vs"><div class="vx-t-side"><small>THEM</small>${cardHtml(opp, { small: true, hi: [st] })}${d.played ? `<strong class="vx-t-n">${fmt(R.pts(theirs))}</strong>` : ''}</div>
+          <i>VS</i><div class="vx-t-side"><small>YOU</small><div class="vx-t-tap${d.played ? '' : ' pulse'}" data-act="tourdemo" data-k="play">${cardHtml(me, { small: true, hi: [st] })}</div>${d.played ? `<strong class="vx-t-n">${fmt(R.pts(Math.round(mine)))}</strong>` : ''}</div></div>
         ${d.played ? `<div class="vx-t-res ${won ? 'win' : 'lose'}">${won ? 'YOU WIN THE QUARTER' : 'THEY WIN THE QUARTER'}</div><p class="vx-t-help">Win 3 of 4 quarters to win the game. A card plays one quarter only.</p>`
           : `<p class="vx-t-help">TAP YOUR CARD</p>`}
         <button type="button" class="vx-t-boost${d.hot ? ' on' : ''}" data-act="tourdemo" data-k="hot">${bIcon('hot')}<span><b>HOT HAND</b><small>${d.hot ? 'ON: your cards score 20% more' : 'Tap to try a boost'}</small></span></button>`;
@@ -185,7 +185,7 @@
     const live = st.match, firstGame = ((st.life || []).find(q => q.id === 'l_game25') || {}).val === 0;
     return `${st.prize ? `<div class="vx-note gold">LAST WEEK: #${st.prize.rank} | ${fmt(st.prize.coins)} COINS <button type="button" class="vx-btn gold" data-act="weekly">CLAIM</button></div>` : ''}
       ${w.login_ready ? `<div class="vx-note">DAILY REWARD | DAY ${w.streak + 1 > 7 ? 7 : w.streak + 1} <button type="button" class="vx-btn gold" data-act="login">CLAIM</button></div>` : ''}
-      <section class="vx-card"><div class="vx-h"><h3>YOUR FIVE</h3><small>${fmt(ri.pw)} POWER</small></div>
+      <section class="vx-card"><div class="vx-h"><h3>YOUR FIVE</h3><small>${R.disp1(ri.pw)} POWER</small></div>
         <div class="vx-row lineup">${five.map((c, i) => `<div class="vx-slot">${cardHtml(c, { small: true, attr: ` data-slot="${i}"` })}${chem[i] ? `<em class="vx-chem">+${chem[i]}% TEAM</em>` : ''}</div>`).join('')}</div>
         <p class="vx-tip">Tap a card to swap it. ${chem.some(x => x) ? '' : 'Cards from the same team give each other +3%.'}</p></section>
       <section class="vx-play">${firstGame && !live ? '<div class="vx-note gold">YOUR FIRST GAME. TAP PLAY.</div>' : ''}${live ? `<button type="button" class="vx-btn gold big" data-act="resume">BACK TO THE GAME</button>` : `
@@ -259,7 +259,7 @@
   function swapGrid() {
     const st = S.st, cur = st.cards.find(c => c.uid === st.lineup[S.slot]), cp = cur ? R.strength(cur) : 0, list = swapList();
     return `<p class="vx-sf-n">${list.length} CARD${list.length === 1 ? '' : 'S'}</p><div class="vx-grid">${list.length ? list.map(c => { const d = R.strength(c) - cp;
-      return `<div class="vx-sw">${cardHtml(c, { small: true, attr: ` data-swap="${c.uid}"` })}<span class="vx-delta ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${fmt(d)}</span></div>`; }).join('')
+      return `<div class="vx-sw">${cardHtml(c, { small: true, attr: ` data-swap="${c.uid}"` })}<span class="vx-delta ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${R.dispD(d)}</span></div>`; }).join('')
       : `<p class="vx-tip">${swapPool().length ? 'Nothing matches. <a href="#" data-act="sfclear">Clear filters</a>' : 'No other players. Buy a pack in the store.'}</p>`}</div>`;
   }
   function slotPicker() {
@@ -303,7 +303,7 @@
   function queueFx(o) { (S.fxq = S.fxq || []).push(o); }
   function fxHtml() {
     const o = S.fx, c = o.after, bits = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * 360 + (i % 3) * 7, d = 120 + (i * 37) % 130; return `<i style="--a:${a.toFixed(0)}deg;--d:${d}px;--t:${(0.5 + (i % 5) * 0.12).toFixed(2)}s"></i>`; }).join('');
-    const rows = R.STATS.map(k => { const d = (o.after[k] || 0) - (o.before[k] || 0); return `<span><u>${R.STAT_LABEL[k]}</u><b class="vx-fx-n" data-from="${o.before[k] || 0}" data-to="${o.after[k] || 0}">${o.before[k] || 0}</b>${d > 0 ? `<em>+${d}</em>` : ''}</span>`; }).join('');
+    const rows = R.STATS.map(k => { const d = (o.after[k] || 0) - (o.before[k] || 0); return `<span><u>${R.STAT_LABEL[k]}</u><b class="vx-fx-n" data-from="${R.disp(o.before[k] || 0)}" data-to="${R.disp(o.after[k] || 0)}">${R.disp(o.before[k] || 0)}</b>${d > 0 ? `<em>+${R.dispD(d)}</em>` : ''}</span>`; }).join('');
     const stars = o.kind === 'star' || (o.kind === 'pro' && c.stars) ? `<div class="vx-fx-stars">${Array.from({ length: c.stars || 0 }, (_, i) => `<i style="--i:${i}">&#9733;</i>`).join('')}</div>` : '';
     return `<div class="vx-ov reveal vx-fx k-${o.kind} ${TIER_CLS(c.tier)}" data-act="fxnext">
       <span class="vx-fx-flash"></span><span class="vx-fx-rays"></span><div class="vx-fx-bits">${bits}</div>
@@ -462,7 +462,7 @@
     return `<div class="vx-h"><h3><a href="#/vault/cards" class="vx-backlink">&#8592;</a> UPGRADE</h3><small>${fmt(st.wallet.coins)} COINS</small></div>
       <div class="vx-up">
         <div class="vx-cmp"><div>${cardHtml(c)}<small>NOW</small></div><i class="vx-arrow${pw > 0 ? ' on' : ''}">&#8594;</i><div>${cardHtml(after)}<small>AFTER</small></div></div>
-        <div class="vx-dl">${R.STATS.map(k => `<span><u>${R.STAT_LABEL[k]}</u>${fmt(c[k])}${d(k) ? ` <em>+${fmt(d(k))}</em>` : ''}</span>`).join('')}<span class="pw"><u>POWER</u>${fmt(R.strength(c))}${pw ? ` <em>+${fmt(pw)}</em>` : ''}</span></div>
+        <div class="vx-dl">${R.STATS.map(k => `<span><u>${R.STAT_LABEL[k]}</u>${R.disp(c[k])}${d(k) ? ` <em>+${R.dispD(d(k))}</em>` : ''}</span>`).join('')}<span class="pw"><u>POWER</u>${R.disp(R.strength(c))}${pw ? ` <em>+${R.dispD(pw)}</em>` : ''}</span></div>
       </div>
       <div class="vx-chips vx-up-tabs"><button type="button" class="vx-chip${tab === 'level' ? ' on' : ''}" data-act="uptab" data-tab="level">LEVEL UP</button><button type="button" class="vx-chip${tab === 'pro' ? ' on' : ''}" data-act="uptab" data-tab="pro">${c.pro ? 'STARS' : 'PRO'}${mates.length ? ' (' + mates.length + ')' : ''}</button></div>
       ${body}<div class="vx-up-go">${btn}</div>`;
@@ -502,8 +502,8 @@
     const m = S.st.match || S.lastMatch;
     if (!m) { S.view = 'home'; return home(); }
     const ot = m.status === 'live' && m.q === 4, q = m.status === 'live' ? (ot ? m.ot : m.quarters[m.q]) : null;
-    const board = [0, 1, 2, 3].map(i => { const l = m.log[i]; const qq = m.quarters[i]; return `<span class="vx-q${l ? ' ' + l.w : ''}${m.status === 'live' && m.q === i ? ' now' : ''}"${qq ? ` title="Q${i + 1}: ${quarterLabel(qq)}${l ? ' | ' + fmt(l.ms) + ' to ' + fmt(l.os) : ''}"` : ''}>Q${i + 1}${l ? '<small>' + fmt(l.ms) + '-' + fmt(l.os) + '</small>' : ''}</span>`; }).join('') +
-      (m.log.length === 5 || ot ? `<span class="vx-q${m.log[4] ? ' ' + m.log[4].w : ''}${ot ? ' now' : ''}">OT${m.log[4] ? '<small>' + fmt(m.log[4].ms) + '-' + fmt(m.log[4].os) + '</small>' : ''}</span>` : '');
+    const board = [0, 1, 2, 3].map(i => { const l = m.log[i]; const qq = m.quarters[i]; return `<span class="vx-q${l ? ' ' + l.w : ''}${m.status === 'live' && m.q === i ? ' now' : ''}"${qq ? ` title="Q${i + 1}: ${quarterLabel(qq)}${l ? ' | ' + fmt(R.pts(l.ms)) + ' to ' + fmt(R.pts(l.os)) : ''}"` : ''}>Q${i + 1}${l ? '<small>' + fmt(R.pts(l.ms)) + '-' + fmt(R.pts(l.os)) + '</small>' : ''}</span>`; }).join('') +
+      (m.log.length === 5 || ot ? `<span class="vx-q${m.log[4] ? ' ' + m.log[4].w : ''}${ot ? ' now' : ''}">OT${m.log[4] ? '<small>' + fmt(R.pts(m.log[4].ms)) + '-' + fmt(R.pts(m.log[4].os)) + '</small>' : ''}</span>` : '');
     const gp = q ? gameParts(m, q, ot) : null;
     if (q && !S.anim) { const key = m.id + ':' + m.q; if (S.dlKey !== key) { S.dlKey = key; S.deadline = Date.now() + (m.q_left != null ? m.q_left : R.PICK_SECS) * 1000; } }
     const left = q && S.deadline ? Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)) : 0;
@@ -550,11 +550,11 @@
       if (q.rule.t === 'lock' && !hit) tag = '<em class="gc-tag dn">-' + R.POS_LOCK + '%</em>';
     }
     const last = c.name.split(' ').slice(1).join(' ') || c.name;
-    return `<div class="gc ${TIER_CLS(c.tier)}${o.used ? ' used' : ''}${o.sel ? ' sel' : ''}" style="--c1:${esc(c.c1 || '#333')};--c2:${esc(c.c2 || '#999')}"${o.attr || ''} title="${esc(c.name)} | ${esc(R.TIERS[c.tier])} | OFF ${c.off} DEF ${c.def} REB ${c.reb} PM ${c.pm}">
+    return `<div class="gc ${TIER_CLS(c.tier)}${o.used ? ' used' : ''}${o.sel ? ' sel' : ''}" style="--c1:${esc(c.c1 || '#333')};--c2:${esc(c.c2 || '#999')}"${o.attr || ''} title="${esc(c.name)} | ${esc(R.TIERS[c.tier])} | OFF ${R.disp(c.off)} DEF ${R.disp(c.def)} REB ${R.disp(c.reb)} PM ${R.disp(c.pm)}">
       <span class="gc-top"><i>${esc(R.TIERS[c.tier])}</i><i>${esc(String(c.pos).split('-')[0])}</i></span>
       ${pic(c, 'gc-face')}${tag}
       <b class="gc-name">${esc(last)}</b>
-      <span class="gc-pts">${o.used ? 'PLAYED' : fmt(pts)}</span>
+      <span class="gc-pts">${o.used ? 'PLAYED' : fmt(R.pts(pts))}</span>
       <span class="gc-st">${R.STATS.map(s => `<i class="${q.stats.indexOf(s) >= 0 ? 'hi' : ''}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
     </div>`;
   }
@@ -578,8 +578,8 @@
     if (g) g.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
     // the two sides trade leads on the way up, then land on the real score
     const wob = t < 1 ? Math.sin(t * 9) * 0.06 : 0;
-    if (ms) ms.textContent = fmt(Math.round(a.l.ms * Math.min(1, e * (1 + wob))));
-    if (os) os.textContent = fmt(Math.round(a.l.os * Math.min(1, e * (1 - wob))));
+    if (ms) ms.textContent = fmt(R.pts(Math.round(a.l.ms * Math.min(1, e * (1 + wob)))));
+    if (os) os.textContent = fmt(R.pts(Math.round(a.l.os * Math.min(1, e * (1 - wob)))));
     if (t < 1) {
       if (window.SFX) { window.SFX.ambient(0.8); if (Math.random() < 0.06) snd(Math.random() < 0.6 ? 'dribble' : 'squeak'); }
       requestAnimationFrame(runAnim); return;
@@ -635,7 +635,7 @@
         <div class="vx-shield"><svg viewBox="0 0 64 74"><defs><linearGradient id="vxSg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--t1)"/><stop offset="1" stop-color="var(--t2)"/></linearGradient></defs><path d="M32 3 59 13v26c0 18-12 28-27 32C17 67 5 57 5 39V13z" fill="url(#vxSg)" stroke="var(--t1)" stroke-width="3"/><path d="M32 10 52 18v21c0 13-8 21-20 25-12-4-20-12-20-25V18z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/></svg><b>${['I', 'II', 'III'][sub]}</b></div>
         <div class="vx-rank-mid"><small>BOARD RANK</small><h3>${R.TIERS[bt]} ${sub + 1}</h3>
           <div class="vx-pips">${[0, 1, 2].map(i => `<i class="${i < sub ? 'done' : i === sub ? 'now' : ''}"></i>`).join('')}<span>${maxed ? 'TOP RANK' : R.stepName(nxt)}</span></div>
-          <div class="vx-pw"><i style="width:${pct}%"></i></div><small class="vx-pw-l">YOUR FIVE: <b>${fmt(pw)}</b> POWER${maxed ? '' : ' | NEXT: ' + R.stepName(nxt)}</small></div>
+          <div class="vx-pw"><i style="width:${pct}%"></i></div><small class="vx-pw-l">YOUR FIVE: <b>${R.disp1(pw)}</b> POWER${maxed ? '' : ' | NEXT: ' + R.stepName(nxt)}</small></div>
         <div class="vx-picks${picks ? ' has' : ''}"><b>${picks}</b><small>PICK${picks === 1 ? '' : 'S'}</small></div>
       </section>
       <div class="vx-ladder">${R.TIERS.map((n, i) => `<span class="vx-lt ${TIER_CLS(i)}${i < bt ? ' done' : i === bt ? ' now' : ''}" title="${n}"><svg viewBox="0 0 64 74"><path d="M32 4 58 14v25c0 17-11 27-26 31C17 66 6 56 6 39V14z"/></svg><small>${esc(n)}</small></span>`).join('')}</div>
