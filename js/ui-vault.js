@@ -511,7 +511,10 @@
           <small>${fmt(s.coins)} COINS | ${R.PACKS[s.pack].name} PACK | COLLECTOR CARD | BADGE</small>
           <button type="button" class="vx-btn vx-setview" data-set="${esc(s.id)}">${open ? 'HIDE SET' : 'VIEW SET'}</button>
           ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : `<span class="vx-lockb" title="Own every card to claim">${LOCK}</span>`}</div>
-          ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); return owns(have, s, id) ? cardHtml(c, { small: true }) : silhouette(c); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
+          ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); if (!owns(have, s, id)) return silhouette(c);
+          // show the version you actually own (his Gold starter, not the Amethyst the slot is named for)
+          const mine = S.st.cards.filter(x => x.card_id === id || (s.kind === 'current' && x.card_id.replace(/t\d+$/, '') === id)).sort((x, y) => y.tier - x.tier)[0];
+          return cardHtml(mine || c, { small: true }); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
             <div class="vx-reward"><small>REWARD</small>${cardHtml(catSnap(s.reward), { small: true })}</div></div>` : ''}</section>`;
       }).join('')}`;
   }
