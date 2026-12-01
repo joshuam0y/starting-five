@@ -185,12 +185,40 @@
         <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span><span class="vx-each">${fmt(Math.round(pr / bu.n))} a card</span>${save ? `<em>SAVE ${save}%</em>` : ''}</button>`; }).join('')}</div>
       <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
+  // reveals: one card at a time, worst to best, each face down and glowing in its tier's color until you tap it
   function revealHtml() {
-    const r = S.reveal;
-    return `<div class="vx-ov reveal"><div class="vx-rev"><h3>${esc(r.title)}</h3>${r.sub ? `<p>${esc(r.sub)}</p>` : ''}
-      <div class="vx-row">${r.cards.map((c, i) => `<div class="vx-flip${r.open[i] ? ' open' : ''}" data-flip="${i}"><div class="vx-flip-in"><div class="vx-back ${TIER_CLS(c.tier)}"><span class="vc-shine"></span><b>?</b></div><div class="vx-front">${cardHtml(c, { small: true })}</div></div></div>`).join('')}</div>
-      <button type="button" class="vx-btn gold big" data-act="${r.open.every(Boolean) ? 'revdone' : 'revall'}">${r.open.every(Boolean) ? 'DONE' : 'FLIP ALL'}</button></div></div>`;
+    const r = S.reveal, n = r.cards.length;
+    if (!r.ordered) { r.cards = r.cards.slice().sort((x, y) => x.tier - y.tier || R.strength(x) - R.strength(y)); r.ordered = true; r.i = 0; r.up = false; }
+    if (r.sum) {
+      const best = r.cards[n - 1];
+      return `<div class="vx-ov reveal vx-rv sum ${TIER_CLS(best.tier)}"><div class="vx-rev"><h3>${esc(r.title)}</h3>${r.sub ? `<p>${esc(r.sub)}</p>` : ''}
+        <div class="vx-rv-grid">${r.cards.slice().reverse().map(c => cardHtml(c, { small: true })).join('')}</div>
+        <button type="button" class="vx-btn gold big" data-act="revdone">DONE</button></div></div>`;
+    }
+    const c = r.cards[r.i], fx = c.tier >= 6 ? 'hi' : c.tier >= 3 ? 'mid' : 'lo', last = r.i === n - 1;
+    return `<div class="vx-ov reveal vx-rv ${TIER_CLS(c.tier)} fx-${fx}${r.up ? ' up' : ''}" data-act="revtap">
+      <div class="vx-rv-top"><b>${esc(r.title)}</b><small>${r.i + 1} / ${n}</small>${n > 1 ? '<button type="button" class="vx-chip" data-act="revskip">SKIP</button>' : ''}</div>
+      <div class="vx-rv-stage" data-k="${r.i}"><span class="vx-rays"></span>
+        <div class="vx-flip big${r.up ? ' open' : ''}"><div class="vx-flip-in"><div class="vx-back ${TIER_CLS(c.tier)}"><span class="vc-shine"></span><b>?</b></div><div class="vx-front">${cardHtml(c)}</div></div></div></div>
+      <div class="vx-rv-name">${r.up ? `<b>${esc(R.TIERS[c.tier])}</b> ${esc(c.kind)}${c.tier >= 3 ? ' | <em>RARE PULL</em>' : ''}` : (r.i === 0 && r.sub ? esc(r.sub) : 'TAP TO FLIP')}</div>
+      <div class="vx-rv-hint">${r.up ? (last ? (n > 1 ? 'TAP TO SEE THEM ALL' : 'TAP TO FINISH') : 'TAP FOR THE NEXT CARD') : ''}</div>
+      <div class="vx-rv-dots">${n > 1 ? r.cards.map((x, i) => `<i class="${i < r.i || (i === r.i && r.up) ? 'on ' + TIER_CLS(x.tier) : ''}${i === r.i ? ' now' : ''}"></i>`).join('') : ''}</div>
+    </div>`;
   }
+  function revTap() {
+    const r = S.reveal, n = r.cards.length;
+    if (!r || r.sum) return;
+    if (!r.up) {
+      const c = r.cards[r.i]; r.up = true; snd('flip');
+      if (c.tier >= 2) setTimeout(() => snd('sparkle'), 320);
+      if (c.tier >= 4) setTimeout(() => snd('land'), 520);
+      draw(); return;
+    }
+    r.i++; r.up = false;
+    if (r.i >= n) { if (n === 1) { revDone(); return; } r.sum = true; }
+    snd('tick'); draw();
+  }
+  function revDone() { S.reveal = null; if (S.afterReveal) { const v = S.afterReveal; S.afterReveal = null; S.view = v; location.hash = '#/vault/' + v; } draw(); }
 
   // ---------- cards ----------
   const SORTS = { power: (a, b) => R.strength(b) - R.strength(a), low: (a, b) => a.tier - b.tier || R.strength(a) - R.strength(b), newest: (a, b) => b.uid - a.uid, name: (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) };
@@ -537,11 +565,13 @@
       case 'forfeit': ask('FORFEIT?', 'It counts as a loss with no rewards.', 'FORFEIT', async () => { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; S.deadline = null; draw(); } }, true); break;
       case 'pack': {
         const p = +el.dataset.pack, r = await act('vault_buy_cards', { p_bundle: p });
-        if (r) { S.reveal = { title: r.cards.length + ' CARDS', cards: r.cards.slice().sort((a, b) => b.tier - a.tier), open: r.cards.map(() => false) }; draw(); }
+        if (r) { S.reveal = { title: r.cards.length + ' CARDS', cards: r.cards, open: r.cards.map(() => false) }; draw(); }
         break;
       }
       case 'revall': S.reveal.cards.forEach((c, k) => { if (!S.reveal.open[k]) setTimeout(() => snd('flip'), k * 90); }); if (S.reveal.cards.some((c, k) => !S.reveal.open[k] && c.tier >= 2)) setTimeout(() => snd('sparkle'), 500); S.reveal.open = S.reveal.open.map(() => true); draw(); break;
-      case 'revdone': S.reveal = null; if (S.afterReveal) { const v = S.afterReveal; S.afterReveal = null; S.view = v; location.hash = '#/vault/' + v; } draw(); break;
+      case 'revdone': revDone(); break;
+      case 'revtap': revTap(); break;
+      case 'revskip': if (S.reveal) { S.reveal.sum = true; snd('tick'); draw(); } break;
       case 'selmode': S.selMode = true; S.sel = []; draw(); break;
       case 'selcancel': S.selMode = false; S.feedFor = null; S.sel = []; draw(); break;
       case 'selldupes': { const d = dupes(); if (d.length) ask('SELL ' + d.length + (d.length === 1 ? ' DUPLICATE?' : ' DUPLICATES?'), 'You get ' + fmt(d.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins. Your best copy of each player stays.', 'SELL', () => act('vault_quick_sell', { p_cards: d.map(c => c.uid) }, r => UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins))), false, d); break; }
