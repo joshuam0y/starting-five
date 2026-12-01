@@ -293,9 +293,9 @@
     const base = R.storeBase(lad, bt), odds = R.storeOddsFor(lad, bt), room = R.CARD_LIMIT - S.st.cards.length;
     return `<div class="vx-store ${TIER_CLS(base)}"><div class="vx-pack-art big"><span class="vc-shine"></span><b>${R.TIERS[base]} PACK</b><small>MATCHES YOUR BOARD | ${esc(R.stepName(S.st.board.step))}</small></div>
       <ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
-      <div class="vx-bundles">${R.BUNDLES.map((bu, i) => { const pr = R.bundlePrice(base, i), save = Math.round(100 * (1 - bu.pay / bu.n)); return `<button type="button" class="vx-bundle" data-act="pack" data-pack="${i}"${w.coins < pr || room < bu.n ? ' disabled' : ''}>
+      <div class="vx-bundles">${R.BUNDLES.map((bu, i) => { const pr = R.bundlePrice(base, i), save = Math.round(100 * (1 - bu.pay / bu.n)); return `<button type="button" class="vx-bundle" data-act="packinfo" data-pack="${i}"${w.coins < pr || room < bu.n ? ' disabled' : ''}>
         <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span><span class="vx-each">${fmt(Math.round(pr / bu.n))} a card</span>${save ? `<em>SAVE ${save}%</em>` : ''}</button>`; }).join('')}</div>
-      <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="buyboost" data-boost-k="${k}"${w.coins < R.BOOST_PRICE ? ' disabled' : ''}>${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
+      <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="boostinfo" data-boost-k="${k}">${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
       <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
   // ---------- big moments: level up, Pro, stars, prestige ----------
@@ -672,12 +672,17 @@
   }
 
   // an on-screen yes or no, never the browser's box
-  function ask(title, text, yes, fn, danger, cards) { S.ask = { title, text, yes, fn, danger, cards: (cards || []).slice(0, 12), more: Math.max(0, (cards || []).length - 12) }; snd('tick'); draw(); }
+  function ask(title, text, yes, fn, danger, cards, html) { S.ask = { title, text, html, yes, fn, danger, cards: (cards || []).slice(0, 12), more: Math.max(0, (cards || []).length - 12) }; snd('tick'); draw(); }
   function askHtml() {
     const a = S.ask;
-    return `<div class="vx-ov reveal vx-ask-ov" data-act="askno"><div class="vx-ask" data-stop="1"><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p>
+    return `<div class="vx-ov reveal vx-ask-ov" data-act="askno"><div class="vx-ask" data-stop="1"><h3>${esc(a.title)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.html || ''}
       ${a.cards.length ? `<div class="vx-ask-cards">${a.cards.map(c => `<span class="vx-ask-c ${TIER_CLS(c.tier)}">${pic(c, 'vx-ask-pic')}<b>${esc(c.name.split(' ').slice(-1)[0])}</b><small>+${fmt(R.sellValue(c))}</small></span>`).join('')}${a.more ? `<span class="vx-ask-more">+${a.more}</span>` : ''}</div>` : ''}
       <div class="vx-ask-btns"><button type="button" class="vx-btn" data-act="askno">CANCEL</button><button type="button" class="vx-btn gold big${a.danger ? ' danger' : ''}" data-act="askyes">${esc(a.yes)}</button></div></div></div>`;
+  }
+
+  async function buyPack(p) {
+    const r = await act('vault_buy_cards', { p_bundle: p });
+    if (r) { S.reveal = { title: r.cards.length + ' CARDS', cards: r.cards, open: r.cards.map(() => false) }; draw(); }
   }
 
   // ---------- clicks ----------
@@ -769,10 +774,23 @@
       case 'sound': window.SFX.set(!window.SFX.on); draw(); break;
       case 'mockreset': ask('START OVER?', 'Your cards, coins and progress are wiped. You pick a team again.', 'WIPE IT', async () => { if (MOCK) window.VAULT_MOCK.reset(); else { try { await rpc('vault_reset_me'); } catch (e) { err(e); return; } } S.st = null; S.lastMatch = null; S.tour = null; S.pickTeam = null; location.hash = '#/vault'; location.reload(); }, true); break;
       case 'forfeit': ask('FORFEIT?', 'It counts as a loss with no rewards.', 'FORFEIT', async () => { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; S.deadline = null; draw(); } }, true); break;
-      case 'pack': {
-        const p = +el.dataset.pack, r = await act('vault_buy_cards', { p_bundle: p });
-        if (r) { S.reveal = { title: r.cards.length + ' CARDS', cards: r.cards, open: r.cards.map(() => false) }; draw(); }
-        break;
+      case 'pack': await buyPack(+el.dataset.pack); break;
+      case 'packinfo': {
+        const p = +el.dataset.pack, bu = R.BUNDLES[p], w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
+        const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
+        const base = R.storeBase(lad, bt), odds = R.storeOddsFor(lad, bt), pr = R.bundlePrice(base, p), room = R.CARD_LIMIT - S.st.cards.length, can = w.coins >= pr && room >= bu.n;
+        const html = `<div class="vx-info"><p><b>${bu.n} cards</b> from the ${R.TIERS[base]} pack. ${fmt(Math.round(pr / bu.n))} coins a card${bu.pay < bu.n ? ' | you pay for ' + bu.pay : ''}.</p>
+          <ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
+          <p class="vx-tip">Odds are per card. Recent players show up more often at low tiers. The pack moves up as your board rank does. Every card you pull can be played, fed, combined or sold.</p>
+          <p class="vx-tip">You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < bu.n ? ' <b>Make room first.</b>' : ''}</p></div>`;
+        ask(bu.n + ' CARD PACK', '', can ? 'BUY | ' + fmt(pr) : 'CLOSE', () => { if (can) buyPack(p); }, false, [], html); break;
+      }
+      case 'boostinfo': {
+        const k = el.dataset.boostK, b = R.BOOSTS[k], own = (S.st.wallet.boosts || {})[k] || 0, can = S.st.wallet.coins >= R.BOOST_PRICE;
+        const html = `<div class="vx-info"><div class="vx-info-i">${bIcon(k)}</div><p><b>${esc(b.text)}.</b></p>
+          <p class="vx-tip">Pick it before you lock a quarter in a game. It is used up when you lock.${b.q ? (b.ot ? ' It also works in overtime.' : '') : ' Only works in overtime.'}</p>
+          <p class="vx-tip">You own <b>${own}</b>. You have ${fmt(S.st.wallet.coins)} coins.${can ? '' : ' <b>Not enough coins.</b>'}</p></div>`;
+        ask(b.name, '', can ? 'BUY | ' + fmt(R.BOOST_PRICE) : 'CLOSE', () => { if (can) act('vault_buy_boost', { p_boost: k }, () => UI.toast(b.name + ' added.')); }, false, [], html); break;
       }
       case 'revall': S.reveal.cards.forEach((c, k) => { if (!S.reveal.open[k]) setTimeout(() => snd('flip'), k * 90); }); if (S.reveal.cards.some((c, k) => !S.reveal.open[k] && c.tier >= 2)) setTimeout(() => snd('sparkle'), 500); S.reveal.open = S.reveal.open.map(() => true); draw(); break;
       case 'revdone': revDone(); break;
