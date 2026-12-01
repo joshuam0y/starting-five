@@ -458,7 +458,7 @@
       after = previewCard(c, r.level, c.pro, c.pro_pct || 0, c.stars || 0);
       const nowPct = maxed ? 100 : Math.round(100 * (c.xp || 0) / need), gainPct = maxed ? 0 : r.level > c.level ? 100 - nowPct : Math.round(100 * gain / need);
       body = `<div class="vx-xpbar"><i style="width:${nowPct}%"></i><b style="left:${nowPct}%;width:${gainPct}%"></b><span>${maxed ? 'MAX LEVEL' : 'LV ' + c.level + (r.level > c.level ? ' &#8594; LV ' + r.level : '')}</span></div>
-        ${maxed ? `<p class="vx-tip">Level 10. Combine two copies to make a Pro.</p>` : `<div class="vx-up-tools"><button type="button" class="vx-chip" data-act="upauto">NEXT LEVEL</button><button type="button" class="vx-chip" data-act="upmax">TO LEVEL 10</button><button type="button" class="vx-chip" data-act="upclear">CLEAR</button><small>Same player gives double XP. Lineup cards are kept out.</small></div>
+        ${maxed ? `<p class="vx-tip">Max level. Combine two copies to make a Pro.</p>` : `<div class="vx-up-tools"><button type="button" class="vx-chip" data-act="upauto">NEXT LEVEL</button><button type="button" class="vx-chip" data-act="upmax">TO LEVEL 10</button><button type="button" class="vx-chip" data-act="upclear">CLEAR</button><small>Same player gives double XP. Lineup cards are kept out.</small></div>
         <div class="vx-grid up">${food.length ? food.map(f => `<div class="vx-sw${pick.indexOf(f.uid) >= 0 ? ' on' : ''}">${cardHtml(f, { small: true, sel: pick.indexOf(f.uid) >= 0, attr: ` data-upf="${f.uid}"` })}<span class="vx-delta up">+${fmt(xpOf(f, c))} XP${f.base === c.base ? ' x2' : ''}</span></div>`).join('') : '<p class="vx-tip">No spare cards. Buy a pack or flip the board.</p>'}</div>`}`;
       btn = maxed ? '' : `<button type="button" class="vx-btn gold big" data-act="upfeed"${pick.length && st.wallet.coins >= fee ? '' : ' disabled'}>${pick.length ? 'FEED ' + pick.length + ' | ' + fmt(fee) + ' COINS' : 'PICK CARDS TO FEED'}</button>`;
     } else {
@@ -833,14 +833,14 @@
       case 'upmax': upAuto(true); draw(); break;
       case 'upclear': S.upSel = []; draw(); break;
       case 'upfeed': { const c = S.st.cards.find(x => x.uid === S.up), ids = (S.upSel || []).slice(), rare = S.st.cards.filter(x => ids.indexOf(x.uid) >= 0 && x.tier > c.tier);
-        const go = () => act('vault_feed', { p_target: S.up, p_food: ids }, r => { S.upSel = []; const fx = fxFor(c, r.card); if (fx) queueFx(fx); else UI.toast('+' + fmt(r.xp) + ' XP'); });
+        const go = () => act('vault_feed', { p_target: S.up, p_food: ids }, r => { S.upSel = []; const fx = fxFor(c, r.card); if (fx) queueFx(fx);  });
         if (rare.length) ask('FEED ' + rare.length + ' BETTER CARD' + (rare.length === 1 ? '' : 'S') + '?', 'They are a higher tier than ' + c.name + '. They are gone for good.', 'FEED', go, true, rare); else go(); break; }
       case 'upcombine': { const c = S.st.cards.find(x => x.uid === S.up), m = S.st.cards.find(x => x.uid === S.upMate); if (!m) break;
         ask(c.pro ? 'ADD A STAR?' : 'MAKE PRO?', 'The two ' + c.name + ' cards become one. The other copy is gone.', c.pro ? 'ADD A STAR' : 'MAKE PRO', () => act('vault_combine', { p_a: c.uid, p_b: m.uid }, r => { S.up = r.card.uid; S.upMate = null; const fx = fxFor(c, r.card); if (fx) queueFx(fx); }), false, [m]); break; }
       case 'askyes': { const f = S.ask && S.ask.fn; S.ask = null; draw(); if (f) f(); break; }
       case 'sellone': { const id = S.detail; S.detail = null; act('vault_quick_sell', { p_cards: [id] }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break; }
       case 'feedfor': S.feedFor = S.detail; S.detail = null; S.sel = []; S.selMode = false; S.view = 'cards'; S.sort = 'low'; if (!/\/cards/.test(location.hash)) location.hash = '#/vault/cards'; else draw(); break;
-      case 'feed': { const b0 = S.st.cards.find(x => x.uid === S.feedFor); act('vault_feed', { p_target: S.feedFor, p_food: S.sel.slice() }, r => { const fx = fxFor(b0, r.card); if (fx) queueFx(fx); else UI.toast('+' + fmt(r.xp) + ' XP'); S.detail = S.feedFor; S.feedFor = null; S.sel = []; }); break; }
+      case 'feed': { const b0 = S.st.cards.find(x => x.uid === S.feedFor); act('vault_feed', { p_target: S.feedFor, p_food: S.sel.slice() }, r => { const fx = fxFor(b0, r.card); if (fx) queueFx(fx);  S.detail = S.feedFor; S.feedFor = null; S.sel = []; }); break; }
       case 'combine': { const b0 = S.st.cards.find(x => x.uid === S.detail); act('vault_combine', { p_a: S.detail, p_b: +el.dataset.b }, r => { S.detail = r.card.uid; const fx = fxFor(b0, r.card); if (fx) queueFx(fx); }); break; }
       case 'fxnext': fxNext(); break;
       case 'claimset': act('vault_claim_set', { p_set: el.dataset.id }, r => { S.reveal = { title: 'SET COMPLETE', sub: '+' + fmt(r.coins) + ' coins | badge | ' + r.pack_name + ' pack', cards: [r.card].concat(r.pack), open: [false, false, false, false] }; }); break;
