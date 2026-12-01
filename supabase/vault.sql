@@ -394,7 +394,7 @@ create or replace function public.vault_weekly_defs() returns jsonb language sql
   {"id":"w_pack3","key":"packs","goal":3,"coins":600},
   {"id":"w_sweep2","key":"sweeps","goal":2,"coins":900},
   {"id":"w_rank5","key":"ranked","goal":5,"coins":700}]'::jsonb $$;
-create or replace function public.vault_life_defs() returns jsonb language sql immutable as $ select '[
+create or replace function public.vault_life_defs() returns jsonb language sql immutable as $$ select '[
   {"id":"l_win5","key":"wins","goal":5,"coins":300},
   {"id":"l_win10","key":"wins","goal":10,"coins":500},
   {"id":"l_win25","key":"wins","goal":25,"coins":700},
@@ -451,7 +451,7 @@ create or replace function public.vault_life_defs() returns jsonb language sql i
   {"id":"l_rank4","key":"rank","goal":4,"coins":5000},
   {"id":"l_rank5","key":"rank","goal":5,"coins":7000},
   {"id":"l_rank6","key":"rank","goal":6,"coins":9000},
-  {"id":"l_rank7","key":"rank","goal":7,"coins":10000}]'::jsonb $;
+  {"id":"l_rank7","key":"rank","goal":7,"coins":10000}]'::jsonb $$;
 create or replace function public.vault_timed_defs() returns jsonb language sql immutable as $$ select '[
   {"id":"t_win3","key":"wins","goal":3,"coins":500},{"id":"t_play5","key":"games","goal":5,"coins":400},{"id":"t_pick8","key":"picks","goal":8,"coins":400},
   {"id":"t_feed10","key":"fed","goal":10,"coins":450},{"id":"t_pack1","key":"packs","goal":1,"coins":350},{"id":"t_sweep1","key":"sweeps","goal":1,"coins":600}]'::jsonb $$;
