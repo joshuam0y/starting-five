@@ -199,7 +199,7 @@
   // the top card resets the board: a player one tier above your rank (the top rank: Galaxy at a higher level), plus coins
   R.topCard = step => { const t = Math.floor(step / 3), s = step % 3; return t < R.TIERS.length - 1 ? [t + 1, [1, 3, 5][s]] : [t, [4, 7, 10][s]]; };
   R.topCoins = step => 100 * (Math.floor(step / 3) + 1);
-  R.boardCoins = bt => 150 + 25 * bt;   // a coin pile on the board, about 150 to 375 by rank
+  R.boardCoins = bt => 150 + 75 * bt;   // a coin pile on the board, about 150 to 825 by rank
   // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 24 one above
   R.boardTier = (k, ladder, bt, rnd) => {
     const base = Math.min(ladder, bt);

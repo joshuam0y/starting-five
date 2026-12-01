@@ -276,8 +276,8 @@ begin
     else x := random(); t := greatest(0, case when x < 0.5 then base when x < 0.85 then base - 1 else base - 2 end); end if;
     tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'card', 'card', vault_cat_snap(vault_rand_card(t), 1, 0, 0)));
   end loop;
-  -- two coin piles (150 + 25 per tier) and one boost (R.boardCoins)
-  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'coins', 'coins', 150 + 25 * bt), jsonb_build_object('k', 'coins', 'coins', 150 + 25 * bt),
+  -- two coin piles (150 + 75 per tier) and one boost (R.boardCoins)
+  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'coins', 'coins', 150 + 75 * bt), jsonb_build_object('k', 'coins', 'coins', 150 + 75 * bt),
     jsonb_build_object('k', 'boost', 'boost', (array['hot','clamp','pass','clutch'])[floor(random() * 4)::int + 1]));
   select jsonb_agg(e || '{"open":false}'::jsonb order by random()) into tiles from jsonb_array_elements(tiles) e;
   insert into vault_boards (user_id, step, tiles, updated_at) values (me, p_step, tiles, now())
