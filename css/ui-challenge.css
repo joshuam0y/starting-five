@@ -1648,3 +1648,12 @@ a.pr-i:hover { border-color: var(--gold); }
 .ss-head .ch-sim-rec { font-size: clamp(34px, 9vw, 56px); white-space: nowrap; }
 .ss-k { display: block; }
 .ss-champ .logo { display: flex; margin: 12px auto 0; }
+
+/* ranked boards: the record and rating never wrap or get cut off */
+.rk-tbl th:last-child, .rk-tbl td:last-child { white-space: nowrap; text-align: right; }
+.rk-tbl th:nth-last-child(2), .rk-tbl td:nth-last-child(2) { white-space: nowrap; }
+@media (max-width: 560px) { .rk-tbl { font-size: 13px; } .rk-tbl td:last-child, .rk-tbl th:last-child { padding-right: 2px; } }
+/* Season Mode: the line that takes you back to the season and team screen */
+.pk-league-link { display: block; margin: 14px 0 6px; padding: 11px 14px; border: 1px solid var(--line); background: var(--bg2); font-family: var(--display); font-size: 13px; letter-spacing: .08em; color: var(--text2); text-decoration: none; }
+.pk-league-link b { color: var(--text); }
+.pk-league-link span { float: right; color: var(--gold); }

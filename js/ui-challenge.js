@@ -109,6 +109,7 @@
       ensureData(CUR.cfg, app, () => (CUR.cfg.mode === 'alltime' ? drawDraft(app) : drawPick(app)));
       return;
     }
+    if (part[0] === 'setup') { drawAnySetup(app); return; }
     if (part[0] === 'any') { drawAny(app); return; }
     if (part[0] === 'custom') { drawSetup(app); return; }
     if (part[0] === 'sim') { drawSim(app); return; }
@@ -146,6 +147,45 @@
     ['ALL 7-FOOTERS', L => { const seen = {}; return L.filter(e => (e.p.ht || 0) >= 84 && !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 5).map(e => e.key); }],
     ['ALL GUARDS', L => { const seen = {}; return L.filter(e => /^(PG|SG|G)/.test(String(e.p.pos || '')) && !seen[e.p.id] && (seen[e.p.id] = 1)).slice(0, 5).map(e => e.key); }]
   ];
+  // the screen before the player list: the league season, your franchise and a few settings (QUICK takes the newest season and a random team)
+  function drawAnySetup(app) {
+    const ready = SEASONS_READY(), lastY = ready.length ? ready[ready.length - 1].year : 2013;
+    if (!ANY.year || !ready.some(x => x.year === ANY.year)) ANY.year = lastY;
+    ANY.set = Object.assign({ injuries: true, name: '' }, ANY.set || {});
+    if (!C.loaded(ANY.year)) {
+      app.innerHTML = '<section class="ch-load"><div class="ch-spin-ring"></div><div>LOADING THE LEAGUE...</div></section>';
+      C.load(ANY.year).then(() => { if (/^#\/challenge\/setup/.test(location.hash)) drawAnySetup(app); }).catch(e => UI.toast(e.message, 'error'));
+      return;
+    }
+    const teams = C.seasonData(ANY.year).teams.slice().sort((a, b) => tName(a).localeCompare(tName(b)));
+    if (!teams.some(t => t.abbr === ANY.team)) ANY.team = teams[Math.floor(Math.random() * teams.length)].abbr;
+    const decOf = y => (y - 1) - (y - 1) % 10, decs = [...new Set(ready.map(x => decOf(x.year)))];
+    const dec = decs.indexOf(+ANY.decade) >= 0 ? +ANY.decade : decOf(ANY.year);
+    const decBtns = decs.length > 1 ? `<div class="ch-chips ch-decades">${decs.map(d => `<button type="button" class="ch-chip sm${d === dec ? ' on' : ''}" data-decade="${d}">${d}s</button>`).join('')}</div>` : '';
+    const seasonBtns = ready.filter(x => decs.length < 2 || decOf(x.year) === dec).map(x => `<button type="button" class="ch-chip${ANY.year === x.year ? ' on' : ''}" data-year="${x.year}">${esc(x.label)}</button>`).join('');
+    app.innerHTML = `<div class="pk-head"><div><small>SEASON MODE</small><h1>SET UP</h1></div><a class="btn btn-small" href="#/challenge">BACK</a></div>
+      <div class="ch-setup">
+        <button type="button" class="sm-main" id="anyQuick"><small>FASTEST</small><b>QUICK PLAY</b><span>The newest season, a random team. Straight to your five.</span><em>GO &rsaquo;</em></button>
+        <div class="ch-step"><div class="ch-step-k">1 | LEAGUE SEASON</div>${decBtns}<div class="ch-chips ch-swipe">${seasonBtns}</div></div>
+        <div class="ch-step"><div class="ch-step-k">2 | YOUR TEAM</div><p class="muted ch-small">Its real roster leaves. Your five move in.</p>
+          <div class="ch-teams">${teams.map(t => `<button type="button" class="ch-team${ANY.team === t.abbr ? ' on' : ''}" data-team="${esc(t.abbr)}" style="--c1:${esc(t.colors[0])}">${logo(t, 34)}<span>${esc(t.name)}</span></button>`).join('')}</div></div>
+        <div class="ch-step"><div class="ch-step-k">3 | SETTINGS</div>
+          <div class="ch-row">
+            <div class="field"><span>INJURIES (OTHER TEAMS)</span><div class="ch-seg ch-seg-sm"><button type="button" class="ch-seg-b${ANY.set.injuries ? ' on' : ''}" data-inj="1"><b>ON</b></button><button type="button" class="ch-seg-b${!ANY.set.injuries ? ' on' : ''}" data-inj="0"><b>OFF</b></button></div></div>
+            <label class="field"><span>TEAM NAME (OPTIONAL)</span><input id="anyName" maxlength="32" placeholder="Keep the real name" value="${esc(ANY.set.name || '')}"></label>
+          </div></div>
+        <div class="ch-go"><button type="button" class="btn btn-gold btn-big" id="anyNext">CHOOSE YOUR FIVE</button></div>
+      </div>`;
+    UI.centerChips(app);
+    const redo = () => { anySave(); drawAnySetup(app); };
+    UI.$('#anyQuick', app).addEventListener('click', () => { ANY.year = lastY; ANY.team = ''; ANY.set.injuries = true; anySave(); C.load(lastY).then(() => { const ts = C.seasonData(lastY).teams; ANY.team = ts[Math.floor(Math.random() * ts.length)].abbr; anySave(); location.hash = '#/challenge/any'; }).catch(e => UI.toast(e.message, 'error')); });
+    app.querySelectorAll('[data-decade]').forEach(b => b.addEventListener('click', () => { ANY.decade = +b.dataset.decade; redo(); }));
+    app.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () => { ANY.year = +b.dataset.year; ANY.team = ''; redo(); }));
+    app.querySelectorAll('[data-team]').forEach(b => b.addEventListener('click', () => { ANY.team = b.dataset.team; redo(); }));
+    app.querySelectorAll('[data-inj]').forEach(b => b.addEventListener('click', () => { ANY.set.injuries = b.dataset.inj === '1'; redo(); }));
+    UI.$('#anyName', app).addEventListener('input', e => { ANY.set.name = e.target.value; anySave(); });
+    UI.$('#anyNext', app).addEventListener('click', () => { anySave(); location.hash = '#/challenge/any'; });
+  }
   function drawAny(app) {
     const ready = SEASONS_READY();
     const lastY = ready.length ? ready[ready.length - 1].year : 2013;
@@ -181,16 +221,13 @@
     const leagueOpts = ready.slice().reverse().map(x => `<option value="${x.year}"${ANY.year === x.year ? ' selected' : ''}>${esc(x.label)}</option>`).join('');
     const me = teams.find(t => t.abbr === ANY.team) || teams[0];
     app.innerHTML = `<section class="pk">
-      <div class="pk-head"><div><small>SEASON MODE</small><h1>PICK ANY FIVE</h1></div><a class="btn btn-small" href="#/challenge">BACK</a></div>
+      <div class="pk-head"><div><small>SEASON MODE</small><h1>PICK ANY FIVE</h1></div><a class="btn btn-small" href="#/challenge/setup">BACK</a></div>
       <div class="pk-slots">${slots}</div>
       ${n ? '<div class="pk-ideas"><button type="button" class="pk-clear" id="anyClear">CLEAR ALL</button></div>' : ''}
       <div class="pk-find"><input id="anyQ" type="search" placeholder="Search any player" value="${esc(ANY.q)}" autocomplete="off" autocorrect="off" spellcheck="false"><select id="anyFrom" aria-label="Players from">${seasonOpts}</select></div>
       <p class="pk-note">${q ? (nMatch ? nMatch + (nMatch === 1 ? ' player' : ' players') + (ANY.from === 'all' ? ', every season he played' : '') + '. Tap a season to add it.' : '') : ANY.from === 'all' ? 'Each player at his best season. Search a name to pick another season.' : ANY.from === 'pool' ? 'The best of every season.' : 'The whole league that season.'}</p>
       <ul class="pk-list">${hits.map(e => { const on = ANY.keys.filter(k => k === e.key).length; return `<li${on ? ' class="in"' : ''}><button type="button" data-add="${esc(e.key)}"${n >= 5 ? ' disabled' : ''}>${face(e.p, '#444', 'pk-hs')}<span class="pk-n"><b>${esc(e.p.name)}</b><small>${esc(lab(e.p.season))} ${esc(e.p.team || '')} | ${esc(String(e.p.pos || '').replace(/-/g, '/'))}${on ? ' | <em>ON YOUR TEAM' + (on > 1 ? ' x' + on : '') + '</em>' : ''}</small></span>${ovrSpan(e.p.ovr)}<i class="pk-plus" aria-hidden="true">+</i></button></li>`; }).join('') || `<li class="muted pk-none">No player by that name${ANY.from === 'all' ? '' : ' here. Try Every season'}.</li>`}</ul>
-      <details class="pk-league"><summary>PLAYING IN <b>${esc((ready.find(x => x.year === ANY.year) || {}).label || '')}</b> AS THE <b>${esc((me && me.name) || '')}</b> <span>CHANGE</span></summary>
-        <div class="pk-league-b"><label><span>LEAGUE SEASON</span><select id="anyYear">${leagueOpts}</select></label>
-        <label><span>YOUR FRANCHISE</span><select id="anyTeam">${teams.map(t => `<option value="${esc(t.abbr)}"${t.abbr === ANY.team ? ' selected' : ''}>${esc(tName(t))}</option>`).join('')}</select></label>
-        <p class="muted">Your five replace that team's roster. Everyone else is the real league of that season.</p></div></details>
+      <a class="pk-league-link" href="#/challenge/setup">PLAYING IN <b>${esc((ready.find(x => x.year === ANY.year) || {}).label || '')}</b> AS THE <b>${esc((me && me.name) || '')}</b> <span>CHANGE</span></a>
       <div class="pk-go"><div class="pk-go-n"><b>${n}/5</b><small>${n >= 5 ? 'Your five is set' : 'Pick ' + (5 - n) + ' more'}</small></div><button type="button" class="btn btn-gold btn-big" id="anyStart"${n >= 5 ? '' : ' disabled'}>SIM THE SEASON</button></div>
     </section>`;
     const redraw = () => { anySave(); drawAny(app); };
@@ -209,13 +246,11 @@
     app.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => { ANY.keys = ANY_IDEAS[+b.getAttribute('data-idea')][1](poolList()); redraw(); }));
     const clr = UI.$('#anyClear', app); if (clr) clr.addEventListener('click', () => { ANY.keys = []; redraw(); });
     UI.$('#anyFrom', app).addEventListener('change', e => { ANY.from = e.target.value === 'pool' || e.target.value === 'all' ? e.target.value : +e.target.value; redraw(); });
-    UI.$('#anyYear', app).addEventListener('change', e => { ANY.year = +e.target.value; redraw(); });
-    UI.$('#anyTeam', app).addEventListener('change', e => { ANY.team = e.target.value; anySave(); });
     UI.$('#anyStart', app).addEventListener('click', () => {
       if (ANY.keys.length < 5) return;
       const ys = [...new Set(ANY.keys.map(k => +k.split('@')[1]).filter(y => ANY.ext.indexOf(y) >= 0))];
-      const cfg = { mode: 'year', year: ANY.year, build: 'any', team: ANY.team, name: '', seed: Math.floor(Math.random() * 2147483646) + 1,
-        injuries: true, ratings: true, cap: 0, custom: ANY.keys.slice(0, 5), customYears: ys, picks: [] };
+      const cfg = { mode: 'year', year: ANY.year, build: 'any', team: ANY.team, name: ((ANY.set && ANY.set.name) || '').trim(), seed: Math.floor(Math.random() * 2147483646) + 1,
+        injuries: !(ANY.set && ANY.set.injuries === false), ratings: true, cap: 0, custom: ANY.keys.slice(0, 5), customYears: ys, picks: [] };
       CUR = { cfg, used: [], respins: 0, spin: null, dr: null };
       ensureData(cfg, app, () => startSim(app));
     });
@@ -229,7 +264,7 @@
     const past = results(), cur = ls.get(KEY_CUR);
     app.innerHTML = `<section class="sm-hero"><small>SEASON MODE</small><h1>PICK FIVE.<br>SIM A SEASON.</h1><p>Anyone who ever played. They play all 48 minutes, every night.</p></section>
       ${cur ? '<a class="sm-continue" href="#/challenge/pick"><span><small>IN PROGRESS</small><b>CONTINUE YOUR DRAFT</b></span><i aria-hidden="true">&rsaquo;</i></a>' : ''}
-      <a class="sm-main" href="#/challenge/any"><small>START HERE</small><b>PICK ANY FIVE</b><span>Search every player from every season and take any five. Your call.</span><em>PLAY &rsaquo;</em></a>
+      <a class="sm-main" href="#/challenge/setup"><small>START HERE</small><b>PICK ANY FIVE</b><span>Search every player from every season and take any five. Your call.</span><em>PLAY &rsaquo;</em></a>
       <div class="sm-cards">
         <button type="button" class="sm-card" id="smSpin"><b>SPIN THE WHEEL</b><span>Five spins, a random team each time. Take one player from each.</span></button>
         <a class="sm-card" href="#/challenge/vs"><b>HEAD TO HEAD</b><span>Draft against a friend or the CPU, then play a series.</span></a>
