@@ -159,7 +159,7 @@
 .vx-set-h small { color: var(--vx-muted); font-size: 12px; }
 .vx-set.claimed { opacity: .7; border-color: #2d5a3a; }
 .vx-reward { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--vx-line); width: 100%; }
-.vx-reward small { font: 600 12px Oswald, sans-serif; color: var(--vx-gold); }
+.vx-reward > small { font: 600 12px Oswald, sans-serif; color: var(--vx-gold); }
 
 /* game */
 .vx-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 10px; border-radius: 14px; background: linear-gradient(180deg, #1f1a10, #0d0b07); border: 1px solid var(--vx-gold); }
@@ -624,3 +624,8 @@
 }
 .vx-boosts { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 .vx-boost small { line-height: 1.3; }
+
+/* cards: the picture gives way so the name, team line and stats never overlap, on every card at every size */
+.vc-face { max-height: 40%; margin-top: 9%; }
+.vx .hs.vc-face { max-height: 40%; }
+.vc-in { overflow: hidden; }
