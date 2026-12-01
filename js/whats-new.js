@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 680, t: 'Vault: your starting five are now real cards, so they drop in packs, join sets and combine into Pros.' },
   { v: 678, t: 'Account panel: a red X in the corner closes it.' },
   { v: 676, t: 'Vault tour: bigger cards on desktop.' },
   { v: 674, t: 'Vault sets: MY SETS tab, search, and new CURRENT team sets. Card names are bigger on phones.' },

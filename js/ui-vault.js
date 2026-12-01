@@ -749,7 +749,7 @@
         const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
         const five = st.cards.slice(), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === S.pickTeam);
         S.tour = null; S.afterReveal = 'cards';
-        S.reveal = { title: tm ? (tm.city + ' ' + tm.name).toUpperCase() : 'YOUR TEAM', end: 'Your first five play. The other three are on the bench, ready to swap in.', cards: five, open: five.map(() => false) };
+        S.reveal = { title: tm ? '2026-27 ' + (tm.city + ' ' + tm.name).toUpperCase() : 'YOUR TEAM', end: 'Your first five play. The other three are on the bench, ready to swap in.', cards: five, open: five.map(() => false) };
         draw(); break;
       }
       case 'close': S.slot = null; S.detail = null; draw(); break;
