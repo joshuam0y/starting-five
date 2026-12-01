@@ -306,3 +306,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .vx .vc, .vx .vc:hover { transform: none !important; } .vx-clock.low { animation: none; } }
 .vx-top .vx-chip { padding: 4px 9px; font-size: 11px; order: 9; }
+/* reveals cover the whole screen: nothing from the page behind shows through */
+.vx-ov.reveal { background: radial-gradient(ellipse at 50% 35%, #2a2110 0%, var(--vx-bg) 65%); }
+.vx-ov.reveal.vx-po { background: radial-gradient(ellipse at 50% 35%, #1d1810 0%, #050402 70%); }
