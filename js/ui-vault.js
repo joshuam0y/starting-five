@@ -649,7 +649,7 @@
     if (t.k === 'card' || t.k === 'top') return `<span class="vx-tc ${TIER_CLS(t.card.tier)}${t.k === 'top' ? ' top' : ''}">${pic(t.card, 'vx-tc-pic')}<b>${esc(t.card.name.split(' ').pop())}</b><small>${esc(R.TIERS[t.card.tier])}</small></span>`;
     if (t.k === 'coins') return `<span class="vx-tx coin"><b>${fmt(t.coins)}</b><small>COINS</small></span>`;
     if (t.k === 'energy') return '<span class="vx-tx nrg"><b>FULL</b><small>ENERGY</small></span>';
-    return `<span class="vx-tx bst"><b>${esc(R.BOOSTS[t.boost].name)}</b><small>BOOST</small></span>`;
+    return `<span class="vx-tx bst">${bIcon(t.boost)}<b>1x ${esc(R.BOOSTS[t.boost].name)}</b><small>BOOST</small></span>`;
   }
 
   // ---------- ladder ----------
