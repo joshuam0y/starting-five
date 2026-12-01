@@ -510,3 +510,24 @@
 .vx-flip.big .vx-front .vc { --w: min(78vw, 300px); width: var(--w); }
 .vx-rv-stage { max-height: 62vh; width: min(78vw, 300px, calc(62vh * 5 / 7)); }
 .vx-flip.big .vx-front .vc { --w: min(78vw, 300px, calc(62vh * 5 / 7)); }
+
+/* boost art, status rows, locks */
+.vx-bi { flex: none; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--bi, #444); }
+.vx-bi svg { width: 18px; height: 18px; fill: #fff; }
+.b-hot { --bi: #e8590c; } .b-clamp { --bi: #3b6fd8; } .b-pass { --bi: #2f9e5b; } .b-clutch { --bi: #b8860b; }
+.vx-boost, .vx-bchip { display: flex; align-items: center; gap: 8px; }
+.vx-bchip.on .vx-bi { box-shadow: 0 0 10px var(--bi); }
+.vx-bchip.on { animation: vxBoostOn .35s ease-out; }
+@keyframes vxBoostOn { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.vx-st { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; margin: 6px 0; border-radius: 10px; background: var(--vx-bg2); border: 1px solid var(--vx-line); }
+.vx-st b { display: block; font: 600 14px Oswald, sans-serif; color: var(--vx-gold); }
+.vx-st small { color: var(--vx-muted); font-size: 12px; }
+.vx-st .vx-bar { flex: 0 0 90px; height: 10px; }
+.vx-st.locked { opacity: .7; }
+.vx-lock { flex: none; width: 20px; height: 20px; fill: var(--vx-muted); }
+.vx-store-boosts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.vx-store-boosts .vx-btn { display: flex; align-items: center; gap: 8px; text-align: left; }
+.vx-shield { position: relative; width: 64px; height: 74px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .5)); }
+.vx-shield svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vx-shield b { position: relative; z-index: 2; font: 700 22px Oswald, sans-serif; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); margin-top: -4px; }
+@media (max-width: 560px) { .vx-shield { width: 50px; height: 58px; } .vx-shield b { font-size: 17px; } }

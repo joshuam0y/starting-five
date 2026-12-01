@@ -23,15 +23,16 @@
   // a Pro's bonus: 10% plus the average level of the two copies (two level 10s make +20%, two level 1s +11%)
   R.proPct = (la, lb) => 10 + Math.floor((la + lb) / 2);
   // the big number: raw 0 to 99 (from the ratings, tools/build-vault-cards.js) times tier, level, Pro and stars
-  R.power = (raw, tier, level, pro, stars) =>
-    Math.floor((400 + 12 * raw) * R.TIER_MULT[tier] * (100 + R.LEVEL_PCT * (level - 1) + pro + R.STAR_PCT * stars) / 10000);
-  R.powers = c => { const o = {}; R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, c.level || 1, c.pro_pct || 0, c.stars || 0); }); return o; };
+  R.power = (raw, tier, level, pro, stars, pres) =>
+    Math.floor((400 + 12 * raw) * R.TIER_MULT[tier] * (100 + R.LEVEL_PCT * (level - 1) + pro + R.STAR_PCT * stars + R.PRESTIGE_PCT * (pres || 0)) / 10000);
+  R.powers = c => { const o = {}; R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, c.level || 1, c.pro_pct || 0, c.stars || 0, c.prestige || 0); }); return o; };
   R.strength = p => Math.floor((p.off + p.def + p.reb + p.pm) / 4);
 
   // ---------- levels ----------
   R.xpNeed = (level, tier) => level * (80 + 20 * tier);            // XP from this level to the next
   R.FEED_XP = [40, 60, 90, 130, 180, 250, 340, 460, 620, 850];      // XP a fed card gives, by its tier
-  R.feedXp = (food, target) => (R.FEED_XP[food.tier] + 10 * ((food.level || 1) - 1)) * (food.base === target.base ? 2 : 1);
+  // a fed card gives its tier's XP, +25% per level above 1, x3 for a Pro and +1 more per star; the same player gives double
+  R.feedXp = (food, target) => Math.floor(R.FEED_XP[food.tier] * (100 + 25 * ((food.level || 1) - 1)) / 100) * (food.pro ? 3 + (food.stars || 0) : 1) * (food.base === target.base ? 2 : 1);
   R.feeFor = (targetTier, n) => n * (10 + 10 * targetTier);           // coins per fed card
   R.addXp = (level, xp, tier, add) => {
     xp += add;
@@ -95,6 +96,7 @@
     clutch: { name: 'CLUTCH', text: 'Your card scores 30% more in overtime', pct: 30, ot: true, q: false }
   };
   R.BOOST_KEYS = ['hot', 'clamp', 'pass', 'clutch'];
+  R.BOOST_PRICE = 300;   // coins a boost in the store
 
   // ---------- games ----------
   R.POS_BONUS = 15;    // a quarter that favors a position: +15% for those cards
@@ -104,12 +106,17 @@
   R.POS_LOCK = 40;     // a quarter locked to a position: other cards lose 40%
   R.posGroup = pos => { const p = String(pos || '').split('-')[0]; return p === 'C' ? 'C' : (p === 'PG' || p === 'SG') ? 'G' : 'F'; };
   R.POS_NAME = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
-  // team chemistry: +4% for each other card from his team, +3% for each from his season, at most +12%
+  // team chemistry: +3% for each other card from his team, at most +12%
   R.chemPct = (c, five) => {
-    let t = 0, s = 0;
-    five.forEach(o => { if (o === c) return; if (o.team === c.team) t++; if (o.season === c.season) s++; });
-    return Math.min(12, 4 * t + 3 * s);
+    let t = 0;
+    five.forEach(o => { if (o !== c && o.team === c.team) t++; });
+    return Math.min(12, 3 * t);
   };
+  // prestige (Silver and up): games played with a card. Silver and Gold have 3 tiers, Emerald and up 5. Each gives +2% stats.
+  R.PRESTIGE_AT = [25, 75, 200, 400, 750];
+  R.PRESTIGE_PCT = 2;
+  R.prestigeMax = tier => (tier < 1 ? 0 : tier < 3 ? 3 : 5);
+  R.prestige = (tier, games) => { let n = 0; const m = R.prestigeMax(tier); for (let i = 0; i < m; i++) if (games >= R.PRESTIGE_AT[i]) n = i + 1; return n; };
   // four quarters, made by the server: one or two stats each, a position rule sometimes, one quarter takes two cards
   R.genQuarters = rnd => {
     const dbl = Math.floor(rnd() * 4), qs = [];
@@ -156,16 +163,16 @@
   };
   // ladder tier from your lineup's average strength: the highest tier whose floor (a 60 raw card at level 1) you reach
   R.tierFloor = t => R.power(60, t, 1, 0, 0);
-  // rank cutoffs: the typical (median) power of a level 1 card of each tier, so a five of Bronze cards is Bronze and leveling moves you up.
-  // Galaxy's band ends at 3,300. Same numbers as vault_rank_at in supabase/vault.sql.
-  R.RANK_AT = [1100, 1345, 1480, 1650, 1835, 2035, 2265, 2490, 2745, 3030, 3300];
+  // rank cutoffs: a tier's cutoff sits well above its level 1 median, so a fresh five stays Bronze 2 and leveling is what ranks you up.
+  // Galaxy's band ends at 3,900. Same numbers as vault_rank_at in supabase/vault.sql.
+  R.RANK_AT = [1100, 1700, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900];
   R.ladderTier = avg => { let t = 0; for (let i = 1; i < R.TIERS.length; i++) if (avg >= R.RANK_AT[i]) t = i; return t; };
   R.BOT_FACTOR = 96;   // a bot's average strength aims at 96% of yours (its level is set to get closest)
   R.BOT_NAMES = ['Night Shift', 'Glass Cleaners', 'Bench Mob', 'Iron Five', 'Fast Break Club', 'Paint Patrol', 'Corner Three', 'Full Court', 'Pick and Roll', 'Backdoor Bunch', 'Shot Clock', 'The Rim Rattlers'];
 
   // ---------- rewards ----------
   R.reward = (kind, won, tier) => ({
-    coins: kind === 'ranked' ? (won ? 80 : 20) : (won ? 40 + 10 * tier : 10),
+    coins: 0,
     picks: won ? 2 : 1
   });
   R.ELO_K = 32; R.RATING_START = 1000;
@@ -175,8 +182,8 @@
   R.weeklyPrize = rank => { for (const [r, c] of R.WEEKLY) if (rank <= r) return c; return 0; };
 
   // ---------- the board ----------
-  // 25 tiles, all players: the top card and 24 more
-  R.BOARD_CARDS = 24;
+  // 25 tiles: the top card, 21 more players, 2 coin piles and 1 boost
+  R.BOARD_CARDS = 21;   // the top card, 21 players, 2 coin piles and 1 boost
   R.topLevel = step => R.topCard(step)[1];
   // board rank comes from your five, like a deck tier: the tier of its average power, and a third of the way to the next tier per step
   R.rankBand = t => [R.RANK_AT[t], R.RANK_AT[t + 1]];
@@ -185,7 +192,7 @@
   // the top card resets the board: a player one tier above your rank (the top rank: Galaxy at a higher level), plus coins
   R.topCard = step => { const t = Math.floor(step / 3), s = step % 3; return t < R.TIERS.length - 1 ? [t + 1, [1, 3, 5][s]] : [t, [4, 7, 10][s]]; };
   R.topCoins = step => 100 * (Math.floor(step / 3) + 1);
-  R.boardCoins = (bt, roll3) => (30 + 20 * bt) * (1 + roll3);
+  R.boardCoins = bt => 150 + 25 * bt;   // a coin pile on the board, about 150 to 375 by rank
   // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 24 one above
   R.boardTier = (k, ladder, bt, rnd) => {
     const base = Math.min(ladder, bt);
