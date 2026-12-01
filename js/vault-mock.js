@@ -25,13 +25,13 @@
   const pickOne = a => a[Math.floor(rnd() * a.length)];
   const clone = x => JSON.parse(JSON.stringify(x));
 
-  function catSnap(id, level, pro, stars) {
+  function catSnap(id, level, pro, stars, games) {
     const c = CAT[id];
-    const o = { card_id: c.id, base: c.id.split('@')[0], name: c.name, season: c.season, team: c.team, pos: c.pos, tier: c.tier, kind: c.kind, num: c.num, c1: c.c1, c2: c.c2, ovr: c.ovr, level, pro_pct: pro, stars };
-    R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, level, pro, stars); });
+    const o = { card_id: c.id, base: c.id.split('@')[0], name: c.name, season: c.season, team: c.team, pos: c.pos, tier: c.tier, kind: c.kind, num: c.num, c1: c.c1, c2: c.c2, ovr: c.ovr, level, pro_pct: pro, stars, games: games || 0, prestige: R.prestige(c.tier, games || 0) };
+    R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, level, pro, stars, o.prestige); });
     return o;
   }
-  const snap = (d, o) => Object.assign(catSnap(o.card_id, o.level, o.pro_pct, o.stars), { uid: o.id, xp: o.xp, pro: o.pro });
+  const snap = (d, o) => Object.assign(catSnap(o.card_id, o.level, o.pro_pct, o.stars, o.games), { uid: o.id, xp: o.xp, pro: o.pro });
   const owned = (d, id) => d.cards.find(c => c.id === id);
   const withChem = cards => cards.map(c => Object.assign({}, c, { chem: R.chemPct(c, cards) }));
   const avg = cards => cards.length ? Math.floor(cards.reduce((t, c) => t + R.strength(c), 0) / cards.length) : 0;
@@ -53,7 +53,7 @@
   }
   function need() {
     cat(); const d = load(); if (!d) fail('Pick your team first.'); syncEnergy(d.wallet);
-    if (d.board && d.board.tiles.some(t => t.k !== 'card' && t.k !== 'top')) { newBoard(d, d.board.step); save(d); }   // an old board with coins on it
+    if (d.board && d.board.tiles.length === 25 && !d.board.tiles.some(t => t.k === 'boost')) { newBoard(d, d.board.step); save(d); }   // an old board without coin piles
     syncRank(d);
     return d;
   }
@@ -64,6 +64,8 @@
     const bt = Math.floor(step / 3), lad = R.ladderTier(avg(lineupCards(d))), tiles = [];
     const tc = R.topCard(step); tiles.push({ k: 'top', card: catSnap(randCard(tc[0]), tc[1], 0, 0) });
     for (let k = 0; k < R.BOARD_CARDS; k++) tiles.push({ k: 'card', card: catSnap(randCard(R.boardTier(k, lad, bt, rnd)), 1, 0, 0) });
+    for (let k = 0; k < 2; k++) tiles.push({ k: 'coins', coins: R.boardCoins(bt) });
+    tiles.push({ k: 'boost', boost: pickOne(R.BOOST_KEYS) });
     for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
     tiles.forEach(t => { t.open = false; });
     d.board = { step, tiles };
@@ -96,6 +98,7 @@
     let coins = rw.coins, picks = rw.picks, delta = null;
     if (forfeit) { coins = 0; picks = 0; }
     d.wallet.coins += coins; d.wallet.picks += picks;
+    if (!forfeit) (m.my_cards || []).forEach(c => { const o = owned(d, c.uid); if (o) o.games = (o.games || 0) + 1; });
     if (m.kind === 'ranked') {
       delta = R.elo(d.ladder.rating, m.opp_rating == null ? d.ladder.rating : m.opp_rating, won);
       d.ladder.rating = Math.max(0, d.ladder.rating + delta); d.ladder.games++; if (won) d.ladder.wins++; else d.ladder.losses++;
@@ -149,9 +152,18 @@
       const d = { next: 1, cards: [], lineup: [], matches: [], daily: {}, weeks: {}, claims: [], ladder: { rating: R.RATING_START, games: 0, wins: 0, losses: 0 },
         wallet: { coins: R.START_COINS, energy: R.ENERGY_MAX, energy_at: Date.now(), boosts: Object.assign({}, R.START_BOOSTS), picks: 0, streak: 0, last_login: null, ads_day: null, ads_used: 0, fav_team: String(p_team).toUpperCase() } };
       ids.forEach(id => { d.lineup.push(give(d, id, 1).id); });
+      const cur = BYTIER[0].filter(id => CAT[id].season === 2027), bench = [];
+      while (bench.length < 3 && cur.length) { const id = pickOne(cur), b = id.split('@')[0]; if (!bench.some(x => x.split('@')[0] === b) && ids.every(x => x.split('@')[0] !== b)) bench.push(id); }
+      bench.forEach(id => give(d, id, 1));
       newBoard(d, R.rankStep(avg(lineupCards(d))));
       save(d);
       return { ok: true };
+    },
+    vault_buy_boost({ p_boost }) {
+      const d = need(); if (R.BOOST_KEYS.indexOf(p_boost) < 0) fail('No such boost.');
+      if (d.wallet.coins < R.BOOST_PRICE) fail('Not enough coins.');
+      d.wallet.coins -= R.BOOST_PRICE; d.wallet.boosts[p_boost] = (d.wallet.boosts[p_boost] || 0) + 1; save(d);
+      return { boost: p_boost };
     },
     vault_set_lineup({ p_cards }) {
       const d = need(), ids = (p_cards || []).map(Number);
@@ -261,7 +273,7 @@
       if (d.wallet.coins < fee) fail('Not enough coins.');
       const tb = tg.card_id.split('@')[0];
       let gain = 0;
-      food.forEach(id => { const f = owned(d, id); gain += R.feedXp({ tier: CAT[f.card_id].tier, level: f.level, base: f.card_id.split('@')[0] }, { base: tb }); });
+      food.forEach(id => { const f = owned(d, id); gain += R.feedXp({ tier: CAT[f.card_id].tier, level: f.level, pro: f.pro, stars: f.stars, base: f.card_id.split('@')[0] }, { base: tb }); });
       const r = R.addXp(tg.level, tg.xp, tier, gain);
       d.cards = d.cards.filter(c => food.indexOf(c.id) < 0);
       tg.level = r.level; tg.xp = r.xp; d.wallet.coins -= fee;

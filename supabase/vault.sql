@@ -22,6 +22,7 @@ create table if not exists public.vault_cards (
   level int not null default 1, xp int not null default 0, pro boolean not null default false, pro_pct int not null default 0, stars int not null default 0,
   created_at timestamptz not null default now()
 );
+alter table public.vault_cards add column if not exists games int not null default 0;   -- games played with this card, for prestige
 create index if not exists vault_cards_user on public.vault_cards (user_id);
 create table if not exists public.vault_wallet (
   user_id uuid primary key, coins int not null default 0,
@@ -65,11 +66,20 @@ do $$ declare t text; begin
 end $$;
 
 -- ---------- rules (mirrors js/vault-rules.js) ----------
-create or replace function public.vault_pow(raw int, tier int, lvl int, pro int, stars int) returns int language sql immutable as $$
-  select ((400 + 12 * raw) * (array[100,108,116,125,135,146,158,171,185,200])[tier + 1] * (100 + 3 * (lvl - 1) + pro + 6 * stars)) / 10000
+drop function if exists public.vault_pow(int, int, int, int, int);
+create or replace function public.vault_pow(raw int, tier int, lvl int, pro int, stars int, pres int default 0) returns int language sql immutable as $$
+  select ((400 + 12 * raw) * (array[100,108,116,125,135,146,158,171,185,200])[tier + 1] * (100 + 3 * (lvl - 1) + pro + 6 * stars + 2 * pres)) / 10000
+$$;
+-- prestige tier from games played (R.prestige): Silver and Gold 3 tiers, Emerald and up 5, Bronze none
+create or replace function public.vault_prestige(tier int, games int) returns int language sql immutable as $$
+  select count(*)::int from unnest((array[25,75,200,400,750])[1:(case when tier < 1 then 0 when tier < 3 then 3 else 5 end)]) g where games >= g
 $$;
 create or replace function public.vault_xp_need(lvl int, tier int) returns int language sql immutable as $$ select lvl * (80 + 20 * tier) $$;
-create or replace function public.vault_feed_xp(tier int) returns int language sql immutable as $$ select (array[40,60,90,130,180,250,340,460,620,850])[tier + 1] $$;
+drop function if exists public.vault_feed_xp(int);
+-- a fed card's XP (R.feedXp without the same-player double): its tier's XP, +25% per level above 1, x3 for a Pro and +1 per star
+create or replace function public.vault_feed_xp(tier int, lvl int, pro boolean, stars int) returns int language sql immutable as $$
+  select (((array[40,60,90,130,180,250,340,460,620,850])[tier + 1] * (100 + 25 * (lvl - 1))) / 100) * (case when pro then 3 + stars else 1 end)
+$$;
 create or replace function public.vault_sell(tier int, pro boolean, stars int, lvl int) returns int language sql immutable as $$
   select (array[15,25,40,65,100,160,250,400,650,1000])[tier + 1] * (case when pro then 2 else 1 end) * (1 + stars) + 5 * (lvl - 1)
 $$;
@@ -101,8 +111,8 @@ $$;
 create or replace function public.vault_avg(cards jsonb) returns int language sql immutable as $$
   select coalesce(sum(public.vault_strength(c))::int / greatest(count(*), 1), 0)::int from jsonb_array_elements(cards) c
 $$;
--- rank cutoffs (R.RANK_AT): the median power of a level 1 card of each tier; Galaxy's band ends at 3,300
-create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1100, 1345, 1480, 1650, 1835, 2035, 2265, 2490, 2745, 3030, 3300])[t + 1] $$;
+-- rank cutoffs (R.RANK_AT): well above each tier's level 1 median, so a fresh five stays Bronze 2; Galaxy's band ends at 3,900
+create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1100, 1700, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900])[t + 1] $$;
 create or replace function public.vault_ladder_tier(avg int) returns int language sql immutable as $$
   select coalesce(max(t), 0) from generate_series(1, 9) t where avg >= public.vault_rank_at(t)
 $$;
@@ -163,22 +173,22 @@ begin
   return me;
 end $$;
 -- a catalog card at a level, with its power numbers
-create or replace function public.vault_cat_snap(p_card text, lvl int, pro int, stars int) returns jsonb language sql stable security definer set search_path = public as $$
+drop function if exists public.vault_cat_snap(text, int, int, int);
+create or replace function public.vault_cat_snap(p_card text, lvl int, pro int, stars int, games int default 0) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('card_id', c.id, 'base', split_part(c.id, '@', 1), 'name', c.name, 'season', c.season, 'team', c.team, 'pos', c.pos, 'tier', c.tier,
-    'kind', c.kind, 'num', c.num, 'c1', c.c1, 'c2', c.c2, 'ovr', c.ovr, 'level', lvl, 'pro_pct', pro, 'stars', stars,
-    'off', vault_pow(c.r_off, c.tier, lvl, pro, stars), 'def', vault_pow(c.r_def, c.tier, lvl, pro, stars),
-    'reb', vault_pow(c.r_reb, c.tier, lvl, pro, stars), 'pm', vault_pow(c.r_pm, c.tier, lvl, pro, stars))
+    'kind', c.kind, 'num', c.num, 'c1', c.c1, 'c2', c.c2, 'ovr', c.ovr, 'level', lvl, 'pro_pct', pro, 'stars', stars, 'games', games, 'prestige', vault_prestige(c.tier, games),
+    'off', vault_pow(c.r_off, c.tier, lvl, pro, stars, vault_prestige(c.tier, games)), 'def', vault_pow(c.r_def, c.tier, lvl, pro, stars, vault_prestige(c.tier, games)),
+    'reb', vault_pow(c.r_reb, c.tier, lvl, pro, stars, vault_prestige(c.tier, games)), 'pm', vault_pow(c.r_pm, c.tier, lvl, pro, stars, vault_prestige(c.tier, games)))
   from vault_catalog c where c.id = p_card
 $$;
 create or replace function public.vault_snap(p_id bigint) returns jsonb language sql stable security definer set search_path = public as $$
-  select vault_cat_snap(o.card_id, o.level, o.pro_pct, o.stars) || jsonb_build_object('uid', o.id, 'xp', o.xp, 'pro', o.pro)
+  select vault_cat_snap(o.card_id, o.level, o.pro_pct, o.stars, o.games) || jsonb_build_object('uid', o.id, 'xp', o.xp, 'pro', o.pro)
   from vault_cards o where o.id = p_id
 $$;
--- team and season chemistry for a five (see R.chemPct)
+-- team chemistry for a five (see R.chemPct): +3% per other card from his team, at most 12
 create or replace function public.vault_with_chem(cards jsonb) returns jsonb language sql immutable as $$
   select coalesce(jsonb_agg(c || jsonb_build_object('chem', least(12,
-    4 * (select count(*) from jsonb_array_elements(cards) with ordinality b(d, j) where j <> i and d->>'team' = c->>'team') +
-    3 * (select count(*) from jsonb_array_elements(cards) with ordinality b(d, j) where j <> i and d->>'season' = c->>'season'))) order by i), '[]'::jsonb)
+    3 * (select count(*) from jsonb_array_elements(cards) with ordinality b(d, j) where j <> i and d->>'team' = c->>'team'))) order by i), '[]'::jsonb)
   from jsonb_array_elements(cards) with ordinality a(c, i)
 $$;
 -- a random card of a tier: a recent one (2023-24 on) this often, by tier (R.RECENT_SHARE), a legend otherwise
@@ -243,11 +253,14 @@ begin
   tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'top', 'card', case when bt < 9
     then vault_cat_snap(vault_rand_card(bt + 1), (array[1,3,5])[p_step % 3 + 1], 0, 0)
     else vault_cat_snap(vault_rand_card(9), (array[4,7,10])[p_step % 3 + 1], 0, 0) end));
-  for k in 0..23 loop
+  for k in 0..20 loop
     if k < 2 then t := least(base + 1, bt);
     else x := random(); t := greatest(0, case when x < 0.5 then base when x < 0.85 then base - 1 else base - 2 end); end if;
     tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'card', 'card', vault_cat_snap(vault_rand_card(t), 1, 0, 0)));
   end loop;
+  -- two coin piles (150 + 25 per tier) and one boost (R.boardCoins)
+  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'coins', 'coins', 150 + 25 * bt), jsonb_build_object('k', 'coins', 'coins', 150 + 25 * bt),
+    jsonb_build_object('k', 'boost', 'boost', (array['hot','clamp','pass','clutch'])[floor(random() * 4)::int + 1]));
   select jsonb_agg(e || '{"open":false}'::jsonb order by random()) into tiles from jsonb_array_elements(tiles) e;
   insert into vault_boards (user_id, step, tiles, updated_at) values (me, p_step, tiles, now())
   on conflict (user_id) do update set step = excluded.step, tiles = excluded.tiles, updated_at = now();
@@ -260,7 +273,7 @@ begin
   if cur is null or r > cur then perform vault_new_board(me, r); end if;
 end $$;
 drop function if exists public.vault_init(uuid);
--- the first visit (vault_start): coins, energy, one of each boost, the picked team's starter five as the lineup, a Bronze 1 board
+-- the first visit (vault_start): coins, energy, one of each boost, the picked team's real top five as the lineup (1 Gold, 2 Silver, 2 Bronze) plus 3 random Bronze players on the bench, a Bronze 1 board
 create or replace function public.vault_init(me uuid, p_team text) returns void language plpgsql security definer set search_path = public as $$
 declare ids bigint[];
 begin
@@ -269,6 +282,12 @@ begin
   if not found then raise exception 'You already have your starter five.'; end if;
   with x as (insert into vault_cards (user_id, card_id) select me, id from vault_catalog where starter = p_team order by tier desc, ovr desc, id returning id)
   select array_agg(id order by id) into ids from x;
+  -- three random Bronze players from today's rosters sit on the bench
+  insert into vault_cards (user_id, card_id)
+    select me, id from (select distinct on (split_part(id, '@', 1)) id from vault_catalog
+      where tier = 0 and season = 2027 and starter is null and reward_of is null
+        and split_part(id, '@', 1) not in (select split_part(id, '@', 1) from vault_catalog where starter = p_team)
+      order by split_part(id, '@', 1), random()) z order by random() limit 3;
   insert into vault_lineups (user_id, cards) values (me, ids) on conflict (user_id) do update set cards = excluded.cards;
   insert into vault_ladder (user_id) values (me) on conflict do nothing;
   perform vault_save_five(me);
@@ -323,10 +342,11 @@ create or replace function public.vault_finish(me uuid, p_id bigint, won boolean
 declare m vault_matches; c_add int; p_add int; d int := null; r int; wk date := vault_week();
 begin
   select * into m from vault_matches where id = p_id;
-  if m.kind = 'ranked' then c_add := case when won then 80 else 20 end; else c_add := case when won then 40 + 10 * m.tier else 10 end; end if;
+  c_add := 0;   -- a game pays board picks only; coins come from quests, sets, selling and board coin piles
   p_add := case when won then 2 else 1 end;
   if forfeit then c_add := 0; p_add := 0; end if;
   update vault_wallet set coins = vault_wallet.coins + c_add, board_picks = vault_wallet.board_picks + p_add where user_id = me;
+  if not forfeit then update vault_cards set games = games + 1 where user_id = me and id in (select (c->>'uid')::bigint from jsonb_array_elements(m.my_cards) c); end if;
   if m.kind = 'ranked' then
     select rating into r from vault_ladder where user_id = me;
     d := round(32 * ((case when won then 1 else 0 end) - 1 / (1 + power(10, (coalesce(m.opp_rating, r) - r) / 400.0))));
@@ -419,6 +439,17 @@ begin
   end loop;
   perform vault_bump(me, 'packs', 1);
   return jsonb_build_object('cards', res, 'price', price);
+end $$;
+
+-- a boost for 300 coins, one use (R.BOOST_PRICE)
+create or replace function public.vault_buy_boost(p_boost text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); w vault_wallet;
+begin
+  if p_boost not in ('hot', 'clamp', 'pass', 'clutch') then raise exception 'No such boost.'; end if;
+  w := vault_wallet_lock(me);
+  if w.coins < 300 then raise exception 'Not enough coins.'; end if;
+  update vault_wallet set coins = coins - 300, boosts = boosts || jsonb_build_object(p_boost, coalesce((w.boosts->>p_boost)::int, 0) + 1) where user_id = me;
+  return jsonb_build_object('boost', p_boost);
 end $$;
 
 create or replace function public.vault_start_match(p_kind text) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -552,8 +583,8 @@ begin
   if exists (select 1 from vault_lineups where user_id = me and cards && p_food) then raise exception 'Take them out of the lineup first.'; end if;
   fee := n * (10 + 10 * tg.tier);
   if w.coins < fee then raise exception 'Not enough coins.'; end if;
-  for f in select o.level, o.card_id, c.tier from vault_cards o join vault_catalog c on c.id = o.card_id where o.id = any (p_food) loop
-    gain := gain + (vault_feed_xp(f.tier) + 10 * (f.level - 1)) * (case when split_part(f.card_id, '@', 1) = split_part(tg.card_id, '@', 1) then 2 else 1 end);
+  for f in select o.level, o.card_id, o.pro, o.stars, c.tier from vault_cards o join vault_catalog c on c.id = o.card_id where o.id = any (p_food) loop
+    gain := gain + vault_feed_xp(f.tier, f.level, f.pro, f.stars) * (case when split_part(f.card_id, '@', 1) = split_part(tg.card_id, '@', 1) then 2 else 1 end);
   end loop;
   lvl := tg.level; nxp := tg.xp + gain;
   while lvl < 10 and nxp >= vault_xp_need(lvl, tg.tier) loop nxp := nxp - vault_xp_need(lvl, tg.tier); lvl := lvl + 1; end loop;
@@ -579,9 +610,9 @@ begin
   keep := case when b.id = any (coalesce(lu, '{}')) then b.id else a.id end;
   gone := case when keep = a.id then b.id else a.id end;
   if not a.pro then
-    update vault_cards set pro = true, pro_pct = 10 + (a.level + b.level) / 2, level = greatest(a.level, b.level), xp = 0 where id = keep;
+    update vault_cards set pro = true, pro_pct = 10 + (a.level + b.level) / 2, level = greatest(a.level, b.level), xp = 0, games = a.games + b.games where id = keep;
   else
-    update vault_cards set stars = a.stars + 1, pro_pct = greatest(a.pro_pct, b.pro_pct), level = greatest(a.level, b.level), xp = 0 where id = keep;
+    update vault_cards set stars = a.stars + 1, pro_pct = greatest(a.pro_pct, b.pro_pct), level = greatest(a.level, b.level), xp = 0, games = a.games + b.games where id = keep;
   end if;
   delete from vault_cards where id = gone;
   if keep = any (coalesce(lu, '{}')) then perform vault_save_five(me); end if;
@@ -693,6 +724,7 @@ grant execute on function public.vault_start(text) to authenticated;
 grant execute on function public.vault_set_lineup(bigint[]) to authenticated;
 grant execute on function public.vault_buy_cards(int) to authenticated;
 grant execute on function public.vault_start_match(text) to authenticated;
+grant execute on function public.vault_buy_boost(text) to authenticated;
 grant execute on function public.vault_play_quarter(bigint, bigint[], text) to authenticated;
 grant execute on function public.vault_forfeit(bigint) to authenticated;
 grant execute on function public.vault_pick_board(int) to authenticated;

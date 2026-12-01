@@ -70,24 +70,20 @@ require('../data/today-2027.js');
 }
 rows.sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
 
-// Starter fives: one per team from the newest roster (data/start-2027.js), the same for everyone who picks that team.
-// The star (the team's best overall) is a Silver card, four role players are Bronze, covering guard, wing and big where
-// the roster allows. Role players: the team's second and third best are skipped, so every five is a star plus his
-// bench. Rosters follow the moves since opening night in data/today-2027.js. Ids end in '@2027s' so they never clash with his normal card; they never drop from packs or boards.
+// Starter cards: the team's real top five from the newest roster (data/start-2027.js), the same for everyone who picks that
+// team: 1 Gold (best overall), 2 Silver (next two), 2 Bronze (next two). vault_init adds 3 random Bronze current players as bench.
+// Rosters follow the moves since opening night in data/today-2027.js. Ids end in '@2027s' so they never clash with the normal
+// card; they never drop from packs or boards.
 const NOW = window.START_LEAGUES[2027], starters = {}, MOVES = ((window.TODAY_LEAGUES || {})[2027] || {}).moves || {};
 NOW.players.forEach(p => { if (MOVES[p.id]) p.team = MOVES[p.id]; });
 NOW.teams.forEach(t => {
   const ros = NOW.players.filter(p => p.team === t.abbr && p.attrs).sort((a, b) => b.ovr - a.ovr || (a.id < b.id ? -1 : 1));
   if (ros.length < 5) return;
-  const star = ros[0], rest = ros.length >= 9 ? ros.slice(3) : ros.slice(1), pick = [];
-  const have = () => [star].concat(pick).map(p => R.posGroup(p.pos));
-  ['G', 'F', 'C'].forEach(g => { if (have().indexOf(g) < 0) { const x = rest.find(p => R.posGroup(p.pos) === g && pick.indexOf(p) < 0); if (x) pick.push(x); } });
-  rest.forEach(p => { if (pick.length < 4 && pick.indexOf(p) < 0) pick.push(p); });
   const col = t.colors || ['#333333', '#bbbbbb'];
   starters[t.abbr] = [];
-  [star].concat(pick).forEach((p, i) => {
-    const [off, def, reb, pm] = raws(p), id = p.id + '@2027s';
-    rows.push([id, p.name, 2027, t.abbr, String(p.pos || 'SF'), i === 0 ? 1 : 0, 'STARTER', number(p.id, 2027, t.abbr), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr, t.abbr]);
+  ros.slice(0, 5).forEach((p, i) => {
+    const tier = i === 0 ? 2 : i < 3 ? 1 : 0, [off, def, reb, pm] = raws(p), id = p.id + '@2027s';
+    rows.push([id, p.name, 2027, t.abbr, String(p.pos || 'SF'), tier, 'STARTER', number(p.id, 2027, t.abbr), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr, t.abbr]);
     starters[t.abbr].push(id);
   });
 });
