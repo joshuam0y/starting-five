@@ -295,8 +295,19 @@
       <ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
       <div class="vx-bundles">${R.BUNDLES.map((bu, i) => { const pr = R.bundlePrice(base, i), save = Math.round(100 * (1 - bu.pay / bu.n)); return `<button type="button" class="vx-bundle" data-act="packinfo" data-pack="${i}"${w.coins < pr || room < bu.n ? ' disabled' : ''}>
         <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span><span class="vx-each">${fmt(Math.round(pr / bu.n))} a card</span>${save ? `<em>SAVE ${save}%</em>` : ''}</button>`; }).join('')}</div>
+      ${specialHtml(base, w, room)}
       <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="boostinfo" data-boost-k="${k}">${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
       <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
+  }
+  // daily team pack and weekly position packs: 5 cards, 25% over the normal per card price
+  const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 625 / 100);
+  const POSN = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
+  function specialHtml(base, w, room) {
+    const sp = S.st.special || { team_used: 0, pos_used: 0 }, pr = specialPrice(base), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team);
+    const teamLeft = sp.team_used < 1, posLeft = Math.max(0, 2 - (sp.pos_used || 0));
+    return `<h4 class="vx-sp-h">SPECIAL PACKS</h4><div class="vx-special">
+      <button type="button" class="vx-sp" data-act="specialinfo" data-kind="team"${teamLeft ? '' : ' disabled'}><b>${tm ? esc(tm.name.toUpperCase()) : 'TEAM'} PACK</b><small>5 CARDS FROM YOUR TEAM | ${teamLeft ? 'DAILY' : 'COME BACK TOMORROW'}</small><span class="vx-price">${fmt(pr)}</span></button>
+      <div class="vx-sp pos"><b>POSITION PACK</b><small>5 CARDS | ${posLeft} LEFT THIS WEEK</small><span class="vx-sp-pos">${['G', 'F', 'C'].map(k => `<button type="button" class="vx-btn" data-act="specialinfo" data-kind="pos" data-pos="${k}"${posLeft ? '' : ' disabled'}>${POSN[k]}</button>`).join('')}</span><span class="vx-price">${fmt(pr)}</span></div></div>`;
   }
   // ---------- big moments: level up, Pro, stars, prestige ----------
   // o: { kind: 'level'|'pro'|'star'|'prestige', before, after, title, sub }. Queued, shown one after another, tap to go on.
@@ -775,6 +786,16 @@
       case 'mockreset': ask('START OVER?', 'Your cards, coins and progress are wiped. You pick a team again.', 'WIPE IT', async () => { if (MOCK) window.VAULT_MOCK.reset(); else { try { await rpc('vault_reset_me'); } catch (e) { err(e); return; } } S.st = null; S.lastMatch = null; S.tour = null; S.pickTeam = null; location.hash = '#/vault'; location.reload(); }, true); break;
       case 'forfeit': ask('FORFEIT?', 'It counts as a loss with no rewards.', 'FORFEIT', async () => { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; S.deadline = null; draw(); } }, true); break;
       case 'pack': await buyPack(+el.dataset.pack); break;
+      case 'specialinfo': {
+        const kind = el.dataset.kind, pos = el.dataset.pos || null, w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
+        const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
+        const base = R.storeBase(lad, bt), pr = specialPrice(base), room = R.CARD_LIMIT - S.st.cards.length, can = w.coins >= pr && room >= 5;
+        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), name = kind === 'team' ? (tm ? tm.name.toUpperCase() : 'TEAM') + ' PACK' : POSN[pos] + ' PACK';
+        const html = `<div class="vx-info"><p><b>5 cards</b> ${kind === 'team' ? 'from the ' + esc(tm ? tm.city + ' ' + tm.name : 'your team') + ' 2026-27 roster' : 'who play ' + POSN[pos].toLowerCase()}, at your board tier (${R.TIERS[base]}).</p>
+          <p class="vx-tip">The first card is always a tier higher (${R.TIERS[Math.min(9, base + 1)]}). The rest follow the normal odds, and nobody repeats inside the pack. ${kind === 'team' ? 'Good for the CURRENT team sets.' : 'Good for a weak spot in your five.'}</p>
+          <p class="vx-tip">${kind === 'team' ? 'One a day.' : 'Two a week.'} You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < 5 ? ' <b>Make room first.</b>' : ''}</p></div>`;
+        ask(name, '', can ? 'BUY | ' + fmt(pr) : 'CLOSE', async () => { if (!can) return; const r = await act('vault_buy_special', { p_kind: kind, p_pos: pos }); if (r) { S.reveal = { title: name, cards: r.cards, open: r.cards.map(() => false) }; draw(); } }, false, [], html); break;
+      }
       case 'packinfo': {
         const p = +el.dataset.pack, bu = R.BUNDLES[p], w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
         const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
