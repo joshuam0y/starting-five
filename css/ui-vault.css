@@ -693,3 +693,13 @@
 
 /* big cards (detail sheet, reveals, effects, tour) use their full picture; only small cards cap it */
 .vx-sheet.detail .vc .vc-face, .vx-flip .vc .vc-face, .vx-fx-card .vc .vc-face, .vx-t-card .vc .vc-face, .vx-sheet.detail .vc .hs.vc-face, .vx-flip .vc .hs.vc-face, .vx .vx-fx-card .hs.vc-face, .vx .vx-t-card .hs.vc-face { max-height: none; margin-top: 12%; }
+
+/* prestige: chevrons down the left edge and a brighter frame at each rank */
+.vc-pres { position: absolute; left: 3px; top: 22%; z-index: 4; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+.vc-pres i { display: block; width: calc(var(--w) * .09); height: calc(var(--w) * .05); background: #ffd84a; clip-path: polygon(0 100%, 50% 0, 100% 100%, 100% 60%, 50% -40%, 0 60%); clip-path: polygon(50% 0, 100% 60%, 100% 100%, 50% 45%, 0 100%, 0 60%); filter: drop-shadow(0 0 3px rgba(255, 200, 0, .9)); }
+.vc.pr1 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .35), 0 0 6px rgba(255, 216, 74, .5); }
+.vc.pr2 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 2px rgba(255, 216, 74, .6), 0 0 10px rgba(255, 216, 74, .6); }
+.vc.pr3 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 2px rgba(255, 216, 74, .85), 0 0 14px rgba(255, 216, 74, .75); }
+.vc.pr4 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 3px #ffd84a, 0 0 18px rgba(255, 216, 74, .9); }
+.vc.pr5 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 3px #fff1b0, 0 0 24px #ffd84a, 0 0 40px rgba(255, 216, 74, .6); animation: vxPrGlow 2.4s ease-in-out infinite; }
+@keyframes vxPrGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
