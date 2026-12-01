@@ -70,19 +70,31 @@ require('../data/today-2027.js');
 }
 rows.sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
 
-// Starter cards: the team's real top five from the newest roster (data/start-2027.js), the same for everyone who picks that
-// team: 1 Gold (best overall), 2 Silver (next two), 2 Bronze (next two). vault_init adds 3 random Bronze current players as bench.
-// Rosters follow the moves since opening night in data/today-2027.js. Ids end in '@2027s' so they never clash with the normal
-// card; they never drop from packs or boards.
+// Starter cards: five per team from the newest roster (data/start-2027.js), the same for everyone who picks that team.
+// Picked by rating so every tier holds players of about the same level (the same bands the whole catalog uses):
+// 1 Gold (rated 80 to 82), 2 Silver (76 to 79), 2 Bronze (best under 76). Anyone rated higher stays out of the starter pack,
+// so a LeBron or an Embiid is something you pull later. If a team has nobody in a band, the nearest player below it
+// stands in, then anyone left. vault_init adds 3 random Bronze current players as bench.
+// Rosters follow the moves since opening night in data/today-2027.js. Ids end in '@2027s' so they never clash with the
+// normal card; they never drop from packs or boards.
 const NOW = window.START_LEAGUES[2027], starters = {}, MOVES = ((window.TODAY_LEAGUES || {})[2027] || {}).moves || {};
 NOW.players.forEach(p => { if (MOVES[p.id]) p.team = MOVES[p.id]; });
 NOW.teams.forEach(t => {
   const ros = NOW.players.filter(p => p.team === t.abbr && p.attrs).sort((a, b) => b.ovr - a.ovr || (a.id < b.id ? -1 : 1));
   if (ros.length < 5) return;
+  const left = ros.slice();
+  // n players rated at most hi, best first, preferring those rated at least lo; then the nearest below lo; then anyone left
+  const pick = (n, lo, hi) => {
+    const out = [];
+    const grab = ok => left.filter(ok).forEach(p => { if (out.length < n) { out.push(p); left.splice(left.indexOf(p), 1); } });
+    grab(p => p.ovr >= lo && p.ovr <= hi); grab(p => p.ovr < lo); grab(() => true);
+    return out;
+  };
+  const gold = pick(1, 80, 82), silver = pick(2, 76, 79), bronze = pick(2, 0, 75);
   const col = t.colors || ['#333333', '#bbbbbb'];
   starters[t.abbr] = [];
-  ros.slice(0, 5).forEach((p, i) => {
-    const tier = i === 0 ? 2 : i < 3 ? 1 : 0, [off, def, reb, pm] = raws(p), id = p.id + '@2027s';
+  gold.map(p => [p, 2]).concat(silver.map(p => [p, 1]), bronze.map(p => [p, 0])).forEach(([p, tier]) => {
+    const [off, def, reb, pm] = raws(p), id = p.id + '@2027s';
     rows.push([id, p.name, 2027, t.abbr, String(p.pos || 'SF'), tier, 'STARTER', number(p.id, 2027, t.abbr), off, def, reb, pm, col[0], col[1] || '#bbbbbb', p.ovr, t.abbr]);
     starters[t.abbr].push(id);
   });
@@ -166,7 +178,7 @@ for (let i = 0; i < sets.length; i += 50) {
     sets.slice(i, i + 50).map(x => '(' + [q(x.id), q(x.name), q(x.kind), 'array[' + x.cards.map(q).join(',') + ']', x.coins, q(x.reward), x.pack].join(',') + ')').join(',\n') +
     '\non conflict (id) do update set name = excluded.name, kind = excluded.kind, cards = excluded.cards, coins = excluded.coins, reward = excluded.reward, pack = excluded.pack;\n';
 }
-sql += 'delete from public.vault_catalog where starter is not null and id not in (' + rows.filter(r => r[15]).map(r => q(r[0])).join(',') + ');   -- starters from an older build\n';
+sql += "update public.vault_catalog set starter = 'OLD' where starter is not null and starter <> 'OLD' and id not in (" + rows.filter(r => r[15]).map(r => q(r[0])).join(',') + ');   -- starters from an older build stay for whoever owns them, but are no longer given out\n';
 sql += 'delete from public.vault_sets where id not in (' + sets.map(x => q(x.id)).join(',') + ');\n';
 fs.writeFileSync('supabase/vault-cards.sql', sql);
 const byTier = R.TIERS.map((n, i) => n + ' ' + rows.filter(r => r[5] === i).length).join(', ');
