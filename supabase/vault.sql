@@ -120,7 +120,7 @@ create or replace function public.vault_avg(cards jsonb) returns int language sq
   select coalesce(sum(public.vault_strength(c))::int / greatest(count(*), 1), 0)::int from jsonb_array_elements(cards) c
 $$;
 -- rank cutoffs (R.RANK_AT): well above each tier's level 1 median, so a fresh five stays Bronze 2; Galaxy's band ends at 3,900
-create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1100, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900])[t + 1] $$;
+create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1200, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900])[t + 1] $$;
 create or replace function public.vault_ladder_tier(avg int) returns int language sql immutable as $$
   select coalesce(max(t), 0) from generate_series(1, 9) t where avg >= public.vault_rank_at(t)
 $$;
@@ -394,19 +394,64 @@ create or replace function public.vault_weekly_defs() returns jsonb language sql
   {"id":"w_pack3","key":"packs","goal":3,"coins":600},
   {"id":"w_sweep2","key":"sweeps","goal":2,"coins":900},
   {"id":"w_rank5","key":"ranked","goal":5,"coins":700}]'::jsonb $$;
-create or replace function public.vault_life_defs() returns jsonb language sql immutable as $$ select '[
-  {"id":"l_win10","key":"wins","goal":10,"coins":500},{"id":"l_win50","key":"wins","goal":50,"coins":1000},{"id":"l_win100","key":"wins","goal":100,"coins":2000},
-  {"id":"l_win250","key":"wins","goal":250,"coins":4000},{"id":"l_win500","key":"wins","goal":500,"coins":8000},{"id":"l_win1000","key":"wins","goal":1000,"coins":10000},
-  {"id":"l_game25","key":"games","goal":25,"coins":500},{"id":"l_game250","key":"games","goal":250,"coins":2000},
-  {"id":"l_pick100","key":"picks","goal":100,"coins":500},{"id":"l_pick500","key":"picks","goal":500,"coins":1500},{"id":"l_pick2000","key":"picks","goal":2000,"coins":4000},
-  {"id":"l_pack10","key":"packs","goal":10,"coins":500},{"id":"l_pack50","key":"packs","goal":50,"coins":2000},
-  {"id":"l_feed50","key":"fed","goal":50,"coins":700},{"id":"l_sweep5","key":"sweeps","goal":5,"coins":1000},
-  {"id":"l_card50","key":"cards","goal":50,"coins":500},{"id":"l_card150","key":"cards","goal":150,"coins":2000},
-  {"id":"l_pro1","key":"pros","goal":1,"coins":500},{"id":"l_pro10","key":"pros","goal":10,"coins":2500},
-  {"id":"l_set1","key":"sets","goal":1,"coins":500},{"id":"l_set10","key":"sets","goal":10,"coins":3000},
-  {"id":"l_rank1","key":"rank","goal":1,"coins":1000},{"id":"l_rank2","key":"rank","goal":2,"coins":2000},{"id":"l_rank3","key":"rank","goal":3,"coins":3000},
-  {"id":"l_rank4","key":"rank","goal":4,"coins":5000},{"id":"l_rank5","key":"rank","goal":5,"coins":7000},{"id":"l_rank6","key":"rank","goal":6,"coins":9000},
-  {"id":"l_rank7","key":"rank","goal":7,"coins":10000}]'::jsonb $$;
+create or replace function public.vault_life_defs() returns jsonb language sql immutable as $ select '[
+  {"id":"l_win5","key":"wins","goal":5,"coins":300},
+  {"id":"l_win10","key":"wins","goal":10,"coins":500},
+  {"id":"l_win25","key":"wins","goal":25,"coins":700},
+  {"id":"l_win50","key":"wins","goal":50,"coins":1000},
+  {"id":"l_win100","key":"wins","goal":100,"coins":2000},
+  {"id":"l_win250","key":"wins","goal":250,"coins":4000},
+  {"id":"l_win500","key":"wins","goal":500,"coins":8000},
+  {"id":"l_win1000","key":"wins","goal":1000,"coins":10000},
+  {"id":"l_game10","key":"games","goal":10,"coins":300},
+  {"id":"l_game25","key":"games","goal":25,"coins":500},
+  {"id":"l_game50","key":"games","goal":50,"coins":700},
+  {"id":"l_game100","key":"games","goal":100,"coins":1000},
+  {"id":"l_game250","key":"games","goal":250,"coins":2000},
+  {"id":"l_game500","key":"games","goal":500,"coins":4000},
+  {"id":"l_game1000","key":"games","goal":1000,"coins":8000},
+  {"id":"l_pick25","key":"picks","goal":25,"coins":300},
+  {"id":"l_pick100","key":"picks","goal":100,"coins":500},
+  {"id":"l_pick250","key":"picks","goal":250,"coins":800},
+  {"id":"l_pick500","key":"picks","goal":500,"coins":1500},
+  {"id":"l_pick1000","key":"picks","goal":1000,"coins":2500},
+  {"id":"l_pick2000","key":"picks","goal":2000,"coins":4000},
+  {"id":"l_pack3","key":"packs","goal":3,"coins":300},
+  {"id":"l_pack10","key":"packs","goal":10,"coins":500},
+  {"id":"l_pack25","key":"packs","goal":25,"coins":1000},
+  {"id":"l_pack50","key":"packs","goal":50,"coins":2000},
+  {"id":"l_pack100","key":"packs","goal":100,"coins":4000},
+  {"id":"l_feed10","key":"fed","goal":10,"coins":300},
+  {"id":"l_feed25","key":"fed","goal":25,"coins":500},
+  {"id":"l_feed50","key":"fed","goal":50,"coins":700},
+  {"id":"l_feed100","key":"fed","goal":100,"coins":1200},
+  {"id":"l_feed250","key":"fed","goal":250,"coins":2500},
+  {"id":"l_sweep1","key":"sweeps","goal":1,"coins":300},
+  {"id":"l_sweep3","key":"sweeps","goal":3,"coins":600},
+  {"id":"l_sweep5","key":"sweeps","goal":5,"coins":1000},
+  {"id":"l_sweep10","key":"sweeps","goal":10,"coins":2000},
+  {"id":"l_sweep25","key":"sweeps","goal":25,"coins":4000},
+  {"id":"l_card25","key":"cards","goal":25,"coins":300},
+  {"id":"l_card50","key":"cards","goal":50,"coins":500},
+  {"id":"l_card100","key":"cards","goal":100,"coins":1000},
+  {"id":"l_card150","key":"cards","goal":150,"coins":2000},
+  {"id":"l_card250","key":"cards","goal":250,"coins":3500},
+  {"id":"l_pro1","key":"pros","goal":1,"coins":500},
+  {"id":"l_pro3","key":"pros","goal":3,"coins":1000},
+  {"id":"l_pro10","key":"pros","goal":10,"coins":2500},
+  {"id":"l_pro25","key":"pros","goal":25,"coins":5000},
+  {"id":"l_set1","key":"sets","goal":1,"coins":500},
+  {"id":"l_set3","key":"sets","goal":3,"coins":1000},
+  {"id":"l_set5","key":"sets","goal":5,"coins":1500},
+  {"id":"l_set10","key":"sets","goal":10,"coins":3000},
+  {"id":"l_set25","key":"sets","goal":25,"coins":6000},
+  {"id":"l_rank1","key":"rank","goal":1,"coins":1000},
+  {"id":"l_rank2","key":"rank","goal":2,"coins":2000},
+  {"id":"l_rank3","key":"rank","goal":3,"coins":3000},
+  {"id":"l_rank4","key":"rank","goal":4,"coins":5000},
+  {"id":"l_rank5","key":"rank","goal":5,"coins":7000},
+  {"id":"l_rank6","key":"rank","goal":6,"coins":9000},
+  {"id":"l_rank7","key":"rank","goal":7,"coins":10000}]'::jsonb $;
 create or replace function public.vault_timed_defs() returns jsonb language sql immutable as $$ select '[
   {"id":"t_win3","key":"wins","goal":3,"coins":500},{"id":"t_play5","key":"games","goal":5,"coins":400},{"id":"t_pick8","key":"picks","goal":8,"coins":400},
   {"id":"t_feed10","key":"fed","goal":10,"coins":450},{"id":"t_pack1","key":"packs","goal":1,"coins":350},{"id":"t_sweep1","key":"sweeps","goal":1,"coins":600}]'::jsonb $$;

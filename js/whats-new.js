@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 656, t: 'Vault: new starting fives, more milestones in groups, a real board in the tour, and rank badges.' },
   { v: 641, t: 'NEW: The Vault. Collect player cards, build your five, play four quarters, flip the board and climb. Free for everyone, find it under MODES.' },
   { v: 639, t: 'Season Mode: pick the season, your team and settings first, or hit QUICK PLAY. Ranked board records no longer get cut off.' },
   { v: 634, t: 'Association: the league may propose a bigger play-in (seeds 7 to 12). Online tournaments show the last SOLD card.' },
