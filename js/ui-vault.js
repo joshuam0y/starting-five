@@ -79,11 +79,22 @@
 
   // ---------- shell ----------
   let APP = null;
-  const TABS = [['home', 'HOME'], ['board', 'BOARD'], ['store', 'STORE'], ['cards', 'CARDS'], ['sets', 'SETS'], ['ladder', 'LADDER']];
+  const TABS = [['home', 'HOME'], ['board', 'BOARD'], ['store', 'STORE'], ['cards', 'CARDS'], ['sets', 'SETS'], ['quests', 'QUESTS']];
+  // your five's power and how far along the board rank it is (a bar, no numbers)
+  function rankInfo() {
+    const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
+    const five = (st.lineup || []).map(id => by[id]).filter(Boolean), pw = five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0;
+    const step = st.board ? st.board.step : 0, bt = Math.floor(step / 3), sub = step % 3, [f, n] = R.rankBand(bt);
+    const a = R.RANK_AT[bt] + (n - f) * sub / 3, z = sub < 2 ? R.RANK_AT[bt] + (n - f) * (sub + 1) / 3 : n;
+    return { five, pw, step, bt, sub, pct: step >= R.MAX_STEP ? 100 : Math.max(0, Math.min(100, Math.round(100 * (pw - a) / (z - a)))) };
+  }
   function topBar() {
-    const w = S.st.wallet, m = Math.floor(w.next_in / 60), s = w.next_in % 60;
-    return `<div class="vx-top"><b class="vx-brand">THE VAULT${MOCK ? ' <small>MOCK</small>' : ''}</b>${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835; ON' : '&#9835; OFF'}</button>` : ''}${MOCK ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}
-      <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span><span class="vx-pill pk">${w.picks} PICK${w.picks === 1 ? '' : 'S'}</span></div>
+    const w = S.st.wallet, m = Math.floor(w.next_in / 60), s = w.next_in % 60, ri = rankInfo();
+    return `<div class="vx-top"><div class="vx-picks-big${w.picks ? ' has' : ''}"><b>${w.picks}</b><small>PICK${w.picks === 1 ? '' : 'S'}</small></div>
+      <a class="vx-rankmini ${TIER_CLS(ri.bt)}" href="#/vault/board"><span class="vx-shield sm"><svg viewBox="0 0 64 74"><path d="M32 3 59 13v26c0 18-12 28-27 32C17 67 5 57 5 39V13z" fill="var(--t1)" stroke="var(--t2)" stroke-width="3"/></svg><b>${['I', 'II', 'III'][ri.sub]}</b></span>
+        <span class="vx-rm-t"><small>${R.TIERS[ri.bt]}</small><span class="vx-rm-bar"><i style="width:${ri.pct}%"></i></span></span></a>
+      <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span>
+      ${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835;' : '&#9835; OFF'}</button>` : ''}${MOCK ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}</div>
       <nav class="vx-tabs">${TABS.map(([k, l]) => `<a href="#/vault/${k}" class="${S.view === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   }
   function draw() {
@@ -91,7 +102,7 @@
     if (S.st.needs_team) { APP.innerHTML = `<div class="vx">${teamPicker()}</div>`; return; }
     const live = S.st.match;
     const v = S.view === 'game' || (live && S.view === 'home' && S.resume) ? 'game' : S.view;
-    const body = { home, board, store, cards, sets, ladder, game, upgrade }[v] || home;
+    const body = { home, board, store, cards, sets, quests, ladder, game, upgrade }[v] || home;
     APP.innerHTML = `<div class="vx${v === 'game' ? ' vx-g' : ''}">${v === 'game' ? topBar().split('<nav')[0] : topBar()}<div class="vx-body">${body()}</div>${S.anim ? animHtml() : ''}${S.ask ? askHtml() : ''}${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
   }
 
@@ -121,26 +132,50 @@
 
   // ---------- home ----------
   function home() {
-    const st = S.st, w = st.wallet, cards = st.cards, by = {}; cards.forEach(c => { by[c.uid] = c; });
-    const five = (st.lineup || []).map(id => by[id]).filter(Boolean), chem = five.map(c => R.chemPct(c, five));
-    const avg = five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0, tier = R.ladderTier(avg);
-    const live = st.match;
+    const st = S.st, w = st.wallet, ri = rankInfo(), five = ri.five, chem = five.map(c => R.chemPct(c, five));
+    const live = st.match, firstGame = ((st.life || []).find(q => q.id === 'l_game25') || {}).val === 0;
     return `${st.prize ? `<div class="vx-note gold">LAST WEEK: #${st.prize.rank} | ${fmt(st.prize.coins)} COINS <button type="button" class="vx-btn gold" data-act="weekly">CLAIM</button></div>` : ''}
       ${w.login_ready ? `<div class="vx-note">DAILY REWARD | DAY ${w.streak + 1 > 7 ? 7 : w.streak + 1} <button type="button" class="vx-btn gold" data-act="login">CLAIM</button></div>` : ''}
-      <section class="vx-card"><div class="vx-h"><h3>YOUR FIVE</h3><small>STRENGTH ${fmt(avg)} | ${R.TIERS[tier]} LADDER</small></div>
-        <div class="vx-row lineup">${five.map((c, i) => `<div class="vx-slot">${cardHtml(c, { small: true, attr: ` data-slot="${i}"` })}${chem[i] ? `<em class="vx-chem">+${chem[i]}% CHEM</em>` : ''}</div>`).join('')}</div>
-        <p class="vx-tip">Tap a card to swap it.</p></section>
-      <section class="vx-play">${live ? `<button type="button" class="vx-btn gold big" data-act="resume">BACK TO THE GAME</button>` : `
-        <button type="button" class="vx-btn gold big" data-act="play" data-kind="bot"${w.energy < 1 ? ' disabled' : ''}>PLAY ${R.TIERS[tier]} BOTS</button>
-        <button type="button" class="vx-btn big" data-act="play" data-kind="ranked"${w.energy < 1 ? ' disabled' : ''}>PLAY RANKED</button>`}
+      <section class="vx-card"><div class="vx-h"><h3>YOUR FIVE</h3><small>${fmt(ri.pw)} POWER</small></div>
+        <div class="vx-row lineup">${five.map((c, i) => `<div class="vx-slot">${cardHtml(c, { small: true, attr: ` data-slot="${i}"` })}${chem[i] ? `<em class="vx-chem">+${chem[i]}% TEAM</em>` : ''}</div>`).join('')}</div>
+        <p class="vx-tip">Tap a card to swap it. ${chem.some(x => x) ? '' : 'Cards from the same team give each other +3%.'}</p></section>
+      <section class="vx-play">${firstGame && !live ? '<div class="vx-note gold">YOUR FIRST GAME. TAP PLAY.</div>' : ''}${live ? `<button type="button" class="vx-btn gold big" data-act="resume">BACK TO THE GAME</button>` : `
+        <button type="button" class="vx-btn gold big vx-playbig${firstGame ? ' pulse' : ''}" data-act="play" data-kind="ranked"${w.energy < 1 ? ' disabled' : ''}>PLAY</button>`}
         ${w.energy < R.ENERGY_MAX ? `<div class="vx-refill"><button type="button" class="vx-btn" data-act="refill" data-how="coins">REFILL ${R.REFILL_COINS} COINS</button><button type="button" class="vx-btn" data-act="refill" data-how="ad"${w.ads_left ? '' : ' disabled'}>WATCH AD (${w.ads_left})</button></div>` : ''}
-        ${w.picks ? `<a class="vx-btn" href="#/vault/board">${w.picks} BOARD PICK${w.picks === 1 ? '' : 'S'} WAITING</a>` : ''}</section>
-      <section class="vx-card"><div class="vx-h"><h3>TODAY</h3></div>
-        ${(st.missions || []).map(m => `<div class="vx-mis"><span><b>${esc(m.label || R.MISSIONS.find(x => x.id === m.id).label)}</b><small>${fmt(m.coins)} COINS${m.boost ? ' + ' + R.BOOSTS[m.boost].name : ''}</small></span>
-          <span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * m.prog / m.goal))}%"></i><em>${Math.min(m.prog, m.goal)}/${m.goal}</em></span>
-          ${m.claimed ? '<span class="vx-done">DONE</span>' : `<button type="button" class="vx-btn${m.prog >= m.goal ? ' gold' : ''}" data-act="mission" data-id="${esc(m.id)}"${m.prog >= m.goal ? '' : ' disabled'}>CLAIM</button>`}</div>`).join('')}</section>
-      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3><small>USE ONE PER QUARTER IN A GAME</small></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost b-${k}">${bIcon(k)}<span><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span></span>`).join('')}</div></section>
-      ${badges()}`;
+        <div class="vx-play-links">${w.picks ? `<a class="vx-btn" href="#/vault/board">${w.picks} BOARD PICK${w.picks === 1 ? '' : 'S'}</a>` : ''}<a href="#/vault/ladder">SEE STANDINGS</a></div></section>
+      <section class="vx-card"><div class="vx-h"><h3>TODAY</h3><a href="#/vault/quests" class="vx-more">ALL QUESTS</a></div>
+        ${(st.missions || []).map(m => questRow(m.label || R.MISSIONS.find(x => x.id === m.id).label, m.coins + (m.boost ? '' : ''), m.prog, m.goal, m.claimed, 'mission', m.id, m.boost ? ' + ' + R.BOOSTS[m.boost].name : '')).join('')}</section>
+      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3><small>ONE PER QUARTER</small></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost b-${k}">${bIcon(k)}<span><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span></span>`).join('')}</div></section>`;
+  }
+  // one quest row: label, bar, claim
+  function questRow(label, coins, prog, goal, claimed, act, id, extra) {
+    const done = prog >= goal;
+    return `<div class="vx-mis"><span><b>${esc(label)}</b><small>${fmt(coins)} COINS${extra || ''}</small></span>
+      <span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * prog / goal))}%"></i><em>${Math.min(prog, goal)}/${goal}</em></span>
+      ${claimed ? '<span class="vx-done">DONE</span>' : `<button type="button" class="vx-btn${done ? ' gold' : ''}" data-act="${act}" data-id="${esc(id)}"${done ? '' : ' disabled'}>${done ? 'CLAIM' : LOCK}</button>`}</div>`;
+  }
+  // ---------- quests ----------
+  function quests() {
+    const st = S.st, wk = st.weekly, tm = st.timed, bt = Math.floor(st.board.step / 3), ch = {};
+    (st.chal || []).forEach(c => { ch[c.tier + ':' + c.idx] = c; });
+    const allDone = wk.quests.every(q => q.claimed);
+    const timed = tm.picked ? (() => { const q = R.TIMED.find(x => x.id === tm.picked), h = Math.floor((tm.left || 0) / 3600), m = Math.floor(((tm.left || 0) % 3600) / 60);
+        return `<div class="vx-h"><h3>24 HOUR QUEST</h3><small>${h}H ${m}M LEFT</small></div>${questRow(q.label, q.coins, tm.prog, q.goal, false, 'timedclaim', q.id)}`; })()
+      : `<div class="vx-h"><h3>PICK A 24 HOUR QUEST</h3><small>ONE OF THREE</small></div><div class="vx-offers">${tm.offers.map(id => { const q = R.TIMED.find(x => x.id === id);
+        return `<button type="button" class="vx-offer" data-act="timedpick" data-id="${id}"><b>${esc(q.label)}</b><small>${fmt(q.coins)} COINS</small></button>`; }).join('')}</div><p class="vx-tip">Start the clock when you pick. Miss it and it expires.</p>`;
+    const tiers = []; for (let t = 0; t <= Math.min(9, bt); t++) tiers.push(t);
+    return `<section class="vx-card"><div class="vx-h"><h3>WEEKLY</h3><small>RESETS MONDAY</small></div>
+        ${wk.quests.map(q => questRow(q.label || R.WEEKLY.find(x => x.id === q.id).label, q.coins, q.prog, q.goal, q.claimed, 'wq', q.id)).join('')}
+        <div class="vx-mis"><span><b>WEEKLY PACK</b><small>5 CARDS AT YOUR BOARD TIER | ALL THREE DONE</small></span><span></span>
+          ${wk.pack ? '<span class="vx-done">DONE</span>' : `<button type="button" class="vx-btn${allDone ? ' gold' : ''}" data-act="wpack"${allDone ? '' : ' disabled'}>${allDone ? 'OPEN' : LOCK}</button>`}</div></section>
+      <section class="vx-card">${timed}</section>
+      <section class="vx-card"><div class="vx-h"><h3>BOT CHALLENGES</h3><small>WIN ${R.CHAL_WINS} FOR A PACK | 1 ENERGY</small></div>
+        ${tiers.slice().reverse().map(t => `<div class="vx-chal-t ${TIER_CLS(t)}"><b>${R.TIERS[t]}</b><div class="vx-chals">${R.CHAL_RULES.map((nm, i) => { const c = ch[t + ':' + i] || { wins: 0 }, done = c.wins >= R.CHAL_WINS;
+          return `<div class="vx-chal${c.claimed ? ' claimed' : ''}"><b>${nm}</b><small>${R.CHAL_NOTE[i]}</small><span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * c.wins / R.CHAL_WINS))}%"></i><em>${Math.min(c.wins, R.CHAL_WINS)}/${R.CHAL_WINS}</em></span>
+            ${c.claimed ? '<span class="vx-done">DONE</span>' : done ? `<button type="button" class="vx-btn gold" data-act="chalclaim" data-tier="${t}" data-idx="${i}">OPEN PACK</button>` : `<button type="button" class="vx-btn" data-act="chalplay" data-tier="${t}" data-idx="${i}"${st.wallet.energy < 1 || st.match ? ' disabled' : ''}>PLAY</button>`}</div>`; }).join('')}</div></div>`).join('')}
+        <p class="vx-tip">Harder tiers unlock as your board rank climbs.</p></section>
+      <section class="vx-card"><div class="vx-h"><h3>MILESTONES</h3><small>PAID ONCE | BADGE</small></div>
+        ${st.life.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.val >= b.goal) - (a.val >= a.goal)) || (b.val / b.goal - a.val / a.goal)).map(q => questRow(q.label || R.LIFE.find(x => x.id === q.id).label, q.coins, q.val, q.goal, q.claimed, 'life', q.id)).join('')}</section>`;
   }
   function badges() {
     const sets = window.VAULT_CARDS.sets || [], got = (S.st.sets_claimed || []).map(id => sets.find(s => s.id === id)).filter(Boolean);
@@ -318,7 +353,7 @@
       const r = R.addXp(c.level, c.xp || 0, c.tier, gain), fee = R.feeFor(c.tier, pick.length), need = R.xpNeed(c.level, c.tier);
       after = previewCard(c, r.level, c.pro, c.pro_pct || 0, c.stars || 0);
       const nowPct = maxed ? 100 : Math.round(100 * (c.xp || 0) / need), gainPct = maxed ? 0 : r.level > c.level ? 100 - nowPct : Math.round(100 * gain / need);
-      body = `<div class="vx-xpbar"><i style="width:${nowPct}%"></i><b style="left:${nowPct}%;width:${gainPct}%"></b><span>${maxed ? 'MAX LEVEL' : 'LV ' + c.level + (r.level > c.level ? ' &#8594; LV ' + r.level : '') + ' | +' + fmt(gain) + ' XP'}</span></div>
+      body = `<div class="vx-xpbar"><i style="width:${nowPct}%"></i><b style="left:${nowPct}%;width:${gainPct}%"></b><span>${maxed ? 'MAX LEVEL' : 'LV ' + c.level + (r.level > c.level ? ' &#8594; LV ' + r.level : '')}</span></div>
         ${maxed ? `<p class="vx-tip">Level 10. Combine two copies to make a Pro.</p>` : `<div class="vx-up-tools"><button type="button" class="vx-chip" data-act="upauto">NEXT LEVEL</button><button type="button" class="vx-chip" data-act="upmax">TO LEVEL 10</button><button type="button" class="vx-chip" data-act="upclear">CLEAR</button><small>Same player gives double XP. Lineup cards are kept out.</small></div>
         <div class="vx-grid up">${food.length ? food.map(f => `<div class="vx-sw${pick.indexOf(f.uid) >= 0 ? ' on' : ''}">${cardHtml(f, { small: true, sel: pick.indexOf(f.uid) >= 0, attr: ` data-upf="${f.uid}"` })}<span class="vx-delta up">+${fmt(xpOf(f, c))} XP${f.base === c.base ? ' x2' : ''}</span></div>`).join('') : '<p class="vx-tip">No spare cards. Buy a pack or flip the board.</p>'}</div>`}`;
       btn = maxed ? '' : `<button type="button" class="vx-btn gold big" data-act="upfeed"${pick.length && st.wallet.coins >= fee ? '' : ' disabled'}>${pick.length ? 'FEED ' + pick.length + ' | ' + fmt(fee) + ' COINS' : 'PICK CARDS TO FEED'}</button>`;
@@ -505,8 +540,8 @@
     return `<section class="vx-rank ${TIER_CLS(bt)}">
         <div class="vx-shield"><svg viewBox="0 0 64 74"><defs><linearGradient id="vxSg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--t1)"/><stop offset="1" stop-color="var(--t2)"/></linearGradient></defs><path d="M32 3 59 13v26c0 18-12 28-27 32C17 67 5 57 5 39V13z" fill="url(#vxSg)" stroke="var(--t1)" stroke-width="3"/><path d="M32 10 52 18v21c0 13-8 21-20 25-12-4-20-12-20-25V18z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/></svg><b>${['I', 'II', 'III'][sub]}</b></div>
         <div class="vx-rank-mid"><small>BOARD RANK</small><h3>${R.TIERS[bt]} ${sub + 1}</h3>
-          <div class="vx-pips">${[0, 1, 2].map(i => `<i class="${i < sub ? 'done' : i === sub ? 'now' : ''}"></i>`).join('')}<span>${maxed ? 'TOP RANK' : R.stepName(nxt) + ' AT ' + fmt(need)}</span></div>
-          <div class="vx-pw"><i style="width:${pct}%"></i></div><small class="vx-pw-l">YOUR FIVE: <b>${fmt(pw)}</b> POWER${maxed ? '' : ' | ' + fmt(Math.max(0, need - pw)) + ' TO GO'}</small></div>
+          <div class="vx-pips">${[0, 1, 2].map(i => `<i class="${i < sub ? 'done' : i === sub ? 'now' : ''}"></i>`).join('')}<span>${maxed ? 'TOP RANK' : R.stepName(nxt)}</span></div>
+          <div class="vx-pw"><i style="width:${pct}%"></i></div><small class="vx-pw-l">YOUR FIVE: <b>${fmt(pw)}</b> POWER${maxed ? '' : ' | NEXT: ' + R.stepName(nxt)}</small></div>
         <div class="vx-picks${picks ? ' has' : ''}"><b>${picks}</b><small>PICK${picks === 1 ? '' : 'S'}</small></div>
       </section>
       <div class="vx-ladder">${R.TIERS.map((n, i) => `<span class="vx-lt ${TIER_CLS(i)}${i < bt ? ' done' : i === bt ? ' now' : ''}" title="${n}"><i></i><small>${n.split(' ').map(w => w[0]).join('')}</small></span>`).join('')}</div>
@@ -590,6 +625,13 @@
     switch (a) {
       case 'start': act('vault_start', { p_team: S.pickTeam }, () => { S.tour = 0; }); break;
       case 'buyboost': act('vault_buy_boost', { p_boost: el.dataset.boostK }, () => UI.toast(R.BOOSTS[el.dataset.boostK].name + ' added.')); break;
+      case 'wq': act('vault_claim_wq', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break;
+      case 'life': act('vault_claim_life', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins | badge')); break;
+      case 'timedpick': act('vault_timed_pick', { p_id: el.dataset.id }, () => UI.toast('24 hours. Go.')); break;
+      case 'timedclaim': act('vault_claim_timed', {}, r => UI.toast('+' + fmt(r.coins) + ' coins')); break;
+      case 'wpack': act('vault_claim_wpack', {}, r => { S.reveal = { title: 'WEEKLY PACK', sub: r.pack + ' tier', cards: r.cards, open: r.cards.map(() => false) }; }); break;
+      case 'chalclaim': act('vault_claim_chal', { p_tier: +el.dataset.tier, p_idx: +el.dataset.idx }, r => { S.reveal = { title: 'CHALLENGE PACK', sub: r.pack + ' tier', cards: r.cards, open: r.cards.map(() => false) }; }); break;
+      case 'chalplay': { const r = await act('vault_start_match', { p_kind: 'chal', p_tier: +el.dataset.tier, p_idx: +el.dataset.idx }); if (r) { S.sel = []; S.boost = null; S.lastLog = null; S.view = 'game'; location.hash = '#/vault/game'; draw(); } break; }
       case 'tournext': S.tour++; snd('tick'); draw(); break;
       case 'tourdone': {
         const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
@@ -663,13 +705,13 @@
     APP = app;
     document.body.classList.add('no-assoc-nav');
     const v = String(arg || 'home').split('/')[0];
-    S.view = TABS.some(t => t[0] === v) || v === 'game' || v === 'upgrade' ? v : 'home';
+    S.view = TABS.some(t => t[0] === v) || v === 'game' || v === 'upgrade' || v === 'ladder' ? v : 'home';
     if (S.view !== 'cards') { S.selMode = false; S.feedFor = null; S.sel = S.view === 'game' ? S.sel : []; }
     if (S.view === 'ladder') S.ladder = null;
     if (S.view === 'board') S.flipped = null;
     if (!P.vault.wired) { P.vault.wired = true; document.addEventListener('click', e => { if (APP && APP.isConnected && APP.querySelector('.vx')) onClick(e); }); document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.vx [data-sort]')) { S.sort = e.target.value; draw(); } }); }
     const no = () => { app.innerHTML = UI.empty('NOT AVAILABLE', '', '<a class="btn" href="#/home">HOME</a>'); };
-    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { no(); return; }
+    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { app.innerHTML = UI.empty('SIGN IN FOR THE VAULT', 'Your cards live on your account.', '<a class="btn btn-gold" href="#/me">SIGN IN</a>'); return; }
     if (!S.st) app.innerHTML = '<div class="loading">Opening the vault...</div>';
     else draw();
     loadData().then(refresh).then(st => {

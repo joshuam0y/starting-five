@@ -52,6 +52,14 @@ create table if not exists public.vault_matches (
 create index if not exists vault_matches_user on public.vault_matches (user_id, status);
 -- the pick clock: when the current quarter opened. 4 s for the last quarter's replay, then 15 s to pick, then 6 s for a slow phone.
 alter table public.vault_matches add column if not exists q_at timestamptz not null default now();
+-- quests: weekly (resets Monday), lifetime counters and milestone claims, the one timed 24 hour quest, bot challenges, who you played this week
+create table if not exists public.vault_weekly (user_id uuid not null, week date not null, counts jsonb not null default '{}'::jsonb, claimed text[] not null default '{}', primary key (user_id, week));
+create table if not exists public.vault_life (user_id uuid primary key, counts jsonb not null default '{}'::jsonb, claimed text[] not null default '{}');
+create table if not exists public.vault_timed (user_id uuid primary key, offers text[] not null, picked text, base jsonb, expires timestamptz);
+create table if not exists public.vault_chal (user_id uuid not null, tier int not null, idx int not null, wins int not null default 0, claimed boolean not null default false, primary key (user_id, tier, idx));
+create table if not exists public.vault_opps (user_id uuid not null, opp uuid not null, week date not null, primary key (user_id, opp, week));
+alter table public.vault_matches add column if not exists chal_tier int;
+alter table public.vault_matches add column if not exists chal_idx int;
 create table if not exists public.vault_ladder (user_id uuid primary key, rating int not null default 1000, games int not null default 0, wins int not null default 0, losses int not null default 0, updated_at timestamptz not null default now());
 create table if not exists public.vault_weeks (week date not null, user_id uuid not null, points int not null default 0, wins int not null default 0, games int not null default 0, claimed boolean not null default false, primary key (week, user_id));
 create table if not exists public.vault_sets (id text primary key, name text not null, kind text not null, cards text[] not null, coins int not null, reward text not null, pack int not null);
@@ -59,7 +67,7 @@ create table if not exists public.vault_set_claims (user_id uuid not null, set_i
 create table if not exists public.vault_daily (user_id uuid not null, day int not null, counts jsonb not null default '{}'::jsonb, claimed text[] not null default '{}', primary key (user_id, day));
 
 do $$ declare t text; begin
-  foreach t in array array['vault_testers','vault_catalog','vault_cards','vault_wallet','vault_boards','vault_lineups','vault_fives','vault_matches','vault_ladder','vault_weeks','vault_daily','vault_sets','vault_set_claims'] loop
+  foreach t in array array['vault_testers','vault_catalog','vault_cards','vault_wallet','vault_boards','vault_lineups','vault_fives','vault_matches','vault_ladder','vault_weeks','vault_daily','vault_sets','vault_set_claims','vault_weekly','vault_life','vault_timed','vault_chal','vault_opps'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -166,10 +174,14 @@ begin
 end $$;
 
 -- ---------- helpers (not callable from the app) ----------
+-- who may play: testers now. TO LAUNCH to every signed-in account, change the body to:  select me is not null
+create or replace function public.vault_can(me uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select me is not null and exists (select 1 from vault_testers where user_id = me)
+$$;
 create or replace function public.vault_uid() returns uuid language plpgsql stable security definer set search_path = public as $$
 declare me uuid := auth.uid();
 begin
-  if me is null or not exists (select 1 from vault_testers where user_id = me) then raise exception 'Not available'; end if;
+  if not vault_can(me) then raise exception 'Not available'; end if;
   return me;
 end $$;
 -- a catalog card at a level, with its power numbers
@@ -220,10 +232,16 @@ begin
   end loop;
   return res;
 end $$;
-create or replace function public.vault_bump(me uuid, k text, n int) returns void language sql security definer set search_path = public as $$
+drop function if exists public.vault_bump(uuid, text, int);
+create or replace function public.vault_bump(me uuid, k text, n int) returns void language plpgsql security definer set search_path = public as $$
+begin
   insert into vault_daily (user_id, day, counts) values (me, vault_day(), jsonb_build_object(k, n))
-  on conflict (user_id, day) do update set counts = vault_daily.counts || jsonb_build_object(k, coalesce((vault_daily.counts->>k)::int, 0) + n)
-$$;
+  on conflict (user_id, day) do update set counts = vault_daily.counts || jsonb_build_object(k, coalesce((vault_daily.counts->>k)::int, 0) + n);
+  insert into vault_weekly (user_id, week, counts) values (me, vault_week(), jsonb_build_object(k, n))
+  on conflict (user_id, week) do update set counts = vault_weekly.counts || jsonb_build_object(k, coalesce((vault_weekly.counts->>k)::int, 0) + n);
+  insert into vault_life (user_id, counts) values (me, jsonb_build_object(k, n))
+  on conflict (user_id) do update set counts = vault_life.counts || jsonb_build_object(k, coalesce((vault_life.counts->>k)::int, 0) + n);
+end $$;
 create or replace function public.vault_lineup_cards(me uuid) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(vault_with_chem(jsonb_agg(vault_snap(x) order by o)), '[]'::jsonb)
   from vault_lineups l, unnest(l.cards) with ordinality u(x, o)
@@ -347,12 +365,17 @@ begin
   if forfeit then c_add := 0; p_add := 0; end if;
   update vault_wallet set coins = vault_wallet.coins + c_add, board_picks = vault_wallet.board_picks + p_add where user_id = me;
   if not forfeit then update vault_cards set games = games + 1 where user_id = me and id in (select (c->>'uid')::bigint from jsonb_array_elements(m.my_cards) c); end if;
-  if m.kind = 'ranked' then
+  if m.kind = 'chal' and won and not forfeit then
+    insert into vault_chal (user_id, tier, idx, wins) values (me, m.chal_tier, m.chal_idx, 1) on conflict (user_id, tier, idx) do update set wins = vault_chal.wins + 1;
+  end if;
+  if m.kind = 'ranked' and m.opp_user is not null then
     select rating into r from vault_ladder where user_id = me;
     d := round(32 * ((case when won then 1 else 0 end) - 1 / (1 + power(10, (coalesce(m.opp_rating, r) - r) / 400.0))));
     update vault_ladder set rating = greatest(0, rating + d), games = games + 1, wins = wins + (case when won then 1 else 0 end), losses = losses + (case when won then 0 else 1 end), updated_at = now() where user_id = me;
     insert into vault_weeks (week, user_id, points, wins, games) values (wk, me, case when won then 3 else 1 end, case when won then 1 else 0 end, 1)
     on conflict (week, user_id) do update set points = vault_weeks.points + excluded.points, wins = vault_weeks.wins + excluded.wins, games = vault_weeks.games + 1;
+    perform vault_bump(me, 'ranked', 1);
+  elsif m.kind = 'ranked' then
     perform vault_bump(me, 'ranked', 1);
   end if;
   perform vault_bump(me, 'games', 1);
@@ -361,15 +384,213 @@ begin
   update vault_matches set status = case when won then 'won' else 'lost' end, reward = jsonb_build_object('coins', c_add, 'picks', p_add, 'rating', d, 'forfeit', forfeit) where id = p_id;
 end $$;
 
+
+-- ---------- quests and challenges (mirrors R.WEEKLY, R.LIFE, R.TIMED in js/vault-rules.js) ----------
+create or replace function public.vault_weekly_defs() returns jsonb language sql immutable as $$ select '[
+  {"id":"w_win10","key":"wins","goal":10,"coins":800},
+  {"id":"w_play20","key":"games","goal":20,"coins":700},
+  {"id":"w_pick25","key":"picks","goal":25,"coins":600},
+  {"id":"w_feed20","key":"fed","goal":20,"coins":600},
+  {"id":"w_pack3","key":"packs","goal":3,"coins":600},
+  {"id":"w_sweep2","key":"sweeps","goal":2,"coins":900},
+  {"id":"w_rank5","key":"ranked","goal":5,"coins":700}]'::jsonb $$;
+create or replace function public.vault_life_defs() returns jsonb language sql immutable as $$ select '[
+  {"id":"l_win10","key":"wins","goal":10,"coins":500},{"id":"l_win50","key":"wins","goal":50,"coins":1000},{"id":"l_win100","key":"wins","goal":100,"coins":2000},
+  {"id":"l_win250","key":"wins","goal":250,"coins":4000},{"id":"l_win500","key":"wins","goal":500,"coins":8000},{"id":"l_win1000","key":"wins","goal":1000,"coins":10000},
+  {"id":"l_game25","key":"games","goal":25,"coins":500},{"id":"l_game250","key":"games","goal":250,"coins":2000},
+  {"id":"l_pick100","key":"picks","goal":100,"coins":500},{"id":"l_pick500","key":"picks","goal":500,"coins":1500},{"id":"l_pick2000","key":"picks","goal":2000,"coins":4000},
+  {"id":"l_pack10","key":"packs","goal":10,"coins":500},{"id":"l_pack50","key":"packs","goal":50,"coins":2000},
+  {"id":"l_feed50","key":"fed","goal":50,"coins":700},{"id":"l_sweep5","key":"sweeps","goal":5,"coins":1000},
+  {"id":"l_card50","key":"cards","goal":50,"coins":500},{"id":"l_card150","key":"cards","goal":150,"coins":2000},
+  {"id":"l_pro1","key":"pros","goal":1,"coins":500},{"id":"l_pro10","key":"pros","goal":10,"coins":2500},
+  {"id":"l_set1","key":"sets","goal":1,"coins":500},{"id":"l_set10","key":"sets","goal":10,"coins":3000},
+  {"id":"l_rank1","key":"rank","goal":1,"coins":1000},{"id":"l_rank2","key":"rank","goal":2,"coins":2000},{"id":"l_rank3","key":"rank","goal":3,"coins":3000},
+  {"id":"l_rank4","key":"rank","goal":4,"coins":5000},{"id":"l_rank5","key":"rank","goal":5,"coins":7000},{"id":"l_rank6","key":"rank","goal":6,"coins":9000},
+  {"id":"l_rank7","key":"rank","goal":7,"coins":10000}]'::jsonb $$;
+create or replace function public.vault_timed_defs() returns jsonb language sql immutable as $$ select '[
+  {"id":"t_win3","key":"wins","goal":3,"coins":500},{"id":"t_play5","key":"games","goal":5,"coins":400},{"id":"t_pick8","key":"picks","goal":8,"coins":400},
+  {"id":"t_feed10","key":"fed","goal":10,"coins":450},{"id":"t_pack1","key":"packs","goal":1,"coins":350},{"id":"t_sweep1","key":"sweeps","goal":1,"coins":600}]'::jsonb $$;
+create or replace function public.vault_def(defs jsonb, p_id text) returns jsonb language sql immutable as $$
+  select d from jsonb_array_elements(defs) d where d->>'id' = p_id limit 1
+$$;
+-- this week's three (like the daily three): week number counts Mondays since 1970-01-05
+create or replace function public.vault_week_num() returns int language sql stable as $$ select ((vault_week() - date '1970-01-05') / 7)::int $$;
+-- a lifetime number: counters, or live counts for cards, rank, pros and sets
+create or replace function public.vault_life_val(me uuid, k text) returns int language sql stable security definer set search_path = public as $$
+  select case k
+    when 'cards' then (select count(*)::int from vault_cards where user_id = me)
+    when 'rank' then coalesce((select step / 3 from vault_boards where user_id = me), 0)
+    when 'pros' then (select count(*)::int from vault_cards where user_id = me and pro)
+    when 'sets' then (select count(*)::int from vault_set_claims where user_id = me)
+    else coalesce((select (counts->>k)::int from vault_life where user_id = me), 0) end
+$$;
+-- cards for a quest or challenge pack: n cards around a base tier (the store's odds), capped at a tier
+create or replace function public.vault_roll_base(me uuid, base int, n int, cap int) returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare res jsonb := '[]'::jsonb; i int; r int; t int; nid bigint;
+begin
+  if vault_room(me) < n then raise exception 'Make room for % cards first (250 max).', n; end if;
+  for i in 1..n loop
+    r := floor(random() * 100);
+    t := case when r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
+    t := greatest(0, least(t, cap, 9));
+    insert into vault_cards (user_id, card_id) values (me, vault_rand_card(t)) returning id into nid;
+    res := res || jsonb_build_array(vault_snap(nid));
+  end loop;
+  return res;
+end $$;
+-- the five of a bot challenge (R.CHAL_RULES): 0 all Pros, 1 one team, 2 all guards, 3 all bigs, 4 all legends; its level aims at your power
+create or replace function public.vault_chal_five(rule int, t int, my_avg int) returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare ids text[]; extra text[]; lvl int; best int := 1; gap int := null; cs jsonb; g int; pro int := case when rule = 0 then 15 else 0 end; tm text;
+begin
+  if rule = 1 then
+    select team into tm from vault_catalog where tier = t and starter is null and reward_of is null group by team having count(distinct split_part(id, '@', 1)) >= 5 order by random() limit 1;
+  end if;
+  select array_agg(id) into ids from (select distinct on (split_part(id, '@', 1)) id from vault_catalog
+    where tier = t and starter is null and reward_of is null
+      and (rule = 0 or (rule = 1 and team = tm) or (rule = 2 and (pos like 'PG%' or pos like 'SG%')) or (rule = 3 and (pos like 'C%' or pos like 'PF%')) or (rule = 4 and season < 2024))
+    order by split_part(id, '@', 1), random()) y;
+  ids := coalesce(ids, '{}');
+  if array_length(ids, 1) is null or array_length(ids, 1) < 5 then
+    select array_agg(id) into extra from (select distinct on (split_part(id, '@', 1)) id from vault_catalog where tier = t and starter is null and reward_of is null
+      and id <> all (ids) order by split_part(id, '@', 1), random()) z;
+    ids := ids || coalesce(extra, '{}');
+  end if;
+  ids := (select array_agg(x order by random()) from unnest(ids) x);
+  ids := ids[1:5];
+  for lvl in 1..10 loop
+    select vault_avg(jsonb_agg(vault_cat_snap(x, lvl, pro, 0))) into g from unnest(ids) x;
+    if gap is null or abs(g - my_avg) < gap then gap := abs(g - my_avg); best := lvl; end if;
+  end loop;
+  select jsonb_agg(vault_cat_snap(x, best, pro, 0) || jsonb_build_object('uid', o - 1) order by o) into cs from unnest(ids) with ordinality u(x, o);
+  return vault_with_chem(cs);
+end $$;
+-- a timed quest: the three offered, with progress since you picked
+create or replace function public.vault_timed_view(me uuid) returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare tr vault_timed; d jsonb; prog int := 0;
+begin
+  select * into tr from vault_timed where user_id = me;
+  if found and tr.picked is not null and now() > tr.expires then delete from vault_timed where user_id = me; tr := null; end if;
+  if tr.user_id is null then
+    insert into vault_timed (user_id, offers) values (me, (select array_agg(x->>'id') from (select x from jsonb_array_elements(vault_timed_defs()) x order by random() limit 3) z))
+    on conflict (user_id) do update set offers = excluded.offers, picked = null, base = null, expires = null returning * into tr;
+  end if;
+  if tr.picked is not null then
+    d := vault_def(vault_timed_defs(), tr.picked);
+    prog := greatest(0, vault_life_val(me, d->>'key') - coalesce((tr.base->>(d->>'key'))::int, 0));
+  end if;
+  return jsonb_build_object('offers', to_jsonb(tr.offers), 'picked', tr.picked, 'prog', prog, 'left', case when tr.picked is null then null else greatest(0, floor(extract(epoch from tr.expires - now()))::int) end);
+end $$;
+
+-- ---------- what the app calls: quests ----------
+create or replace function public.vault_claim_wq(p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); wk int := vault_week_num(); wr vault_weekly; d jsonb; ok boolean := false; k int;
+begin
+  perform vault_wallet_lock(me);
+  for k in 0..2 loop d := vault_weekly_defs()->((3 * wk + k) % 7); if d->>'id' = p_id then ok := true; exit; end if; end loop;
+  if not ok then raise exception 'Not one of this week''s quests.'; end if;
+  select * into wr from vault_weekly where user_id = me and week = vault_week() for update;
+  if not found or coalesce((wr.counts->>(d->>'key'))::int, 0) < (d->>'goal')::int then raise exception 'Not done yet.'; end if;
+  if p_id = any (wr.claimed) then raise exception 'Already claimed.'; end if;
+  update vault_weekly set claimed = claimed || p_id where user_id = me and week = vault_week();
+  update vault_wallet set coins = coins + (d->>'coins')::int where user_id = me;
+  return jsonb_build_object('coins', (d->>'coins')::int);
+end $$;
+-- all three weekly quests claimed: a 5 card pack at your store tier (the same tier as your board's cards)
+create or replace function public.vault_claim_wpack() returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); wr vault_weekly; wk int := vault_week_num(); k int; bt int; base int; cards jsonb;
+begin
+  perform vault_wallet_lock(me);
+  select * into wr from vault_weekly where user_id = me and week = vault_week() for update;
+  if not found then raise exception 'Finish the three quests first.'; end if;
+  if 'pack' = any (wr.claimed) then raise exception 'Already claimed.'; end if;
+  for k in 0..2 loop
+    if not ((vault_weekly_defs()->((3 * wk + k) % 7))->>'id' = any (wr.claimed)) then raise exception 'Claim all three quests first.'; end if;
+  end loop;
+  select step / 3 into bt from vault_boards where user_id = me;
+  base := least(vault_ladder_tier(vault_avg(vault_lineup_cards(me))), coalesce(bt, 0));
+  cards := vault_roll_base(me, base, 5, coalesce(bt, 0));
+  update vault_weekly set claimed = claimed || 'pack' where user_id = me and week = vault_week();
+  return jsonb_build_object('cards', cards, 'pack', vault_packs()->base->>'name');
+end $$;
+create or replace function public.vault_claim_life(p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); d jsonb := vault_def(vault_life_defs(), p_id); lf vault_life;
+begin
+  perform vault_wallet_lock(me);
+  if d is null then raise exception 'No such milestone.'; end if;
+  insert into vault_life (user_id) values (me) on conflict do nothing;
+  select * into lf from vault_life where user_id = me for update;
+  if p_id = any (lf.claimed) then raise exception 'Already claimed.'; end if;
+  if vault_life_val(me, d->>'key') < (d->>'goal')::int then raise exception 'Not done yet.'; end if;
+  update vault_life set claimed = claimed || p_id where user_id = me;
+  update vault_wallet set coins = coins + (d->>'coins')::int where user_id = me;
+  return jsonb_build_object('coins', (d->>'coins')::int);
+end $$;
+create or replace function public.vault_timed_pick(p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); tr vault_timed; v jsonb;
+begin
+  perform vault_wallet_lock(me);
+  v := vault_timed_view(me);
+  select * into tr from vault_timed where user_id = me for update;
+  if tr.picked is not null then raise exception 'You already picked one.'; end if;
+  if not (p_id = any (tr.offers)) then raise exception 'Not one of the three.'; end if;
+  insert into vault_life (user_id) values (me) on conflict do nothing;
+  update vault_timed set picked = p_id, expires = now() + interval '24 hours', base = (select counts from vault_life where user_id = me) where user_id = me;
+  return vault_timed_view(me);
+end $$;
+create or replace function public.vault_claim_timed() returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); tr vault_timed; d jsonb; v jsonb;
+begin
+  perform vault_wallet_lock(me);
+  v := vault_timed_view(me);
+  select * into tr from vault_timed where user_id = me for update;
+  if tr.picked is null then raise exception 'Pick a quest first.'; end if;
+  d := vault_def(vault_timed_defs(), tr.picked);
+  if (v->>'prog')::int < (d->>'goal')::int then raise exception 'Not done yet.'; end if;
+  delete from vault_timed where user_id = me;
+  update vault_wallet set coins = coins + (d->>'coins')::int where user_id = me;
+  return jsonb_build_object('coins', (d->>'coins')::int);
+end $$;
+-- a bot challenge: win 3 for a 5 card pack one tier above the challenge's tier
+create or replace function public.vault_claim_chal(p_tier int, p_idx int) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); c vault_chal; cards jsonb;
+begin
+  perform vault_wallet_lock(me);
+  select * into c from vault_chal where user_id = me and tier = p_tier and idx = p_idx for update;
+  if not found or c.wins < 3 then raise exception 'Win 3 first.'; end if;
+  if c.claimed then raise exception 'Already claimed.'; end if;
+  cards := vault_roll_base(me, least(9, p_tier + 1), 5, 9);
+  update vault_chal set claimed = true where user_id = me and tier = p_tier and idx = p_idx;
+  return jsonb_build_object('cards', cards, 'pack', vault_packs()->least(7, least(9, p_tier + 1))->>'name');
+end $$;
+-- a profile: the saved five, board rank, cards, sets and badges (anyone signed in can look at anyone who plays)
+drop function if exists public.vault_profile(uuid);
+create or replace function public.vault_profile(p_name text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare f vault_fives; w vault_wallet; l vault_ladder; p_user uuid;
+begin
+  if auth.uid() is null then return null; end if;
+  select id into p_user from profiles where lower(username) = lower(p_name) limit 1;
+  if p_user is null then return null; end if;
+  select * into w from vault_wallet where user_id = p_user;
+  if not found then return null; end if;
+  select * into f from vault_fives where user_id = p_user;
+  select * into l from vault_ladder where user_id = p_user;
+  return jsonb_build_object('five', f.cards, 'strength', f.strength, 'step', coalesce((select step from vault_boards where user_id = p_user), 0),
+    'cards', (select count(*) from vault_cards where user_id = p_user), 'rating', coalesce(l.rating, 1000), 'wins', coalesce(l.wins, 0), 'losses', coalesce(l.losses, 0),
+    'sets', coalesce((select jsonb_agg(set_id order by claimed_at) from vault_set_claims where user_id = p_user), '[]'::jsonb),
+    'badges', coalesce((select to_jsonb(claimed) from vault_life where user_id = p_user), '[]'::jsonb));
+end $$;
+
 -- ---------- what the app calls ----------
 create or replace function public.vault_state() returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid(); w vault_wallet; dn int := vault_day(); dd vault_daily; mid bigint; lad vault_ladder; wk vault_weeks; prize jsonb := null; rk int;
+declare me uuid := auth.uid(); w vault_wallet; dn int := vault_day(); dd vault_daily; wr vault_weekly; lf vault_life; mid bigint; lad vault_ladder; wk vault_weeks; prize jsonb := null; rk int;
 begin
-  if me is null or not exists (select 1 from vault_testers where user_id = me) then return jsonb_build_object('allowed', false); end if;
+  if not vault_can(me) then return jsonb_build_object('allowed', false); end if;
   if not exists (select 1 from vault_wallet where user_id = me) then return jsonb_build_object('allowed', true, 'needs_team', true); end if;
   w := vault_wallet_lock(me);
   perform vault_sync_board(me);
   select * into dd from vault_daily where user_id = me and vault_daily.day = dn;
+  select * into wr from vault_weekly where user_id = me and vault_weekly.week = vault_week();
+  select * into lf from vault_life where user_id = me;
   select * into lad from vault_ladder where user_id = me;
   select id into mid from vault_matches where user_id = me and status = 'live' order by id desc limit 1;
   select * into wk from vault_weeks where user_id = me and week = vault_week() - 7 and not claimed;
@@ -389,6 +610,12 @@ begin
     'ladder', jsonb_build_object('rating', lad.rating, 'games', lad.games, 'wins', lad.wins, 'losses', lad.losses,
       'week_points', coalesce((select points from vault_weeks where user_id = me and week = vault_week()), 0)),
     'sets_claimed', (select coalesce(jsonb_agg(set_id order by claimed_at), '[]'::jsonb) from vault_set_claims where user_id = me),
+    'weekly', (select jsonb_build_object('week', vault_week_num(), 'quests', jsonb_agg(m || jsonb_build_object('prog', coalesce((wr.counts->>(m->>'key'))::int, 0), 'claimed', coalesce(m->>'id' = any (wr.claimed), false)) order by k),
+        'pack', coalesce('pack' = any (wr.claimed), false))
+      from generate_series(0, 2) k, lateral (select vault_weekly_defs()->((3 * vault_week_num() + k) % 7) m) z),
+    'life', (select coalesce(jsonb_agg(d || jsonb_build_object('val', vault_life_val(me, d->>'key'), 'claimed', coalesce(d->>'id' = any (lf.claimed), false)) order by ord), '[]'::jsonb) from jsonb_array_elements(vault_life_defs()) with ordinality a(d, ord)),
+    'timed', vault_timed_view(me),
+    'chal', (select coalesce(jsonb_agg(jsonb_build_object('tier', tier, 'idx', idx, 'wins', wins, 'claimed', claimed)), '[]'::jsonb) from vault_chal where user_id = me),
     'limit', 250,
     'prize', prize,
     'match', case when mid is null then null else vault_match_view(mid) end);
@@ -452,10 +679,13 @@ begin
   return jsonb_build_object('boost', p_boost);
 end $$;
 
-create or replace function public.vault_start_match(p_kind text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := vault_uid(); w vault_wallet; mine jsonb; av int; t int; f vault_fives; myr int; oppc jsonb; oname text; ouser uuid := null; orat int := null; mid bigint;
+drop function if exists public.vault_start_match(text);
+-- PLAY ('ranked'): another player's saved five near your power, one you have not met this week; none left, a bot of equal power
+-- (a bot pays picks only, no rating or weekly points). 'chal': a bot challenge (p_tier, p_idx), a bot at your power with a rule.
+create or replace function public.vault_start_match(p_kind text, p_tier int default null, p_idx int default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); w vault_wallet; mine jsonb; av int; t int; f vault_fives; myr int; oppc jsonb; oname text; ouser uuid := null; orat int := null; mid bigint; bt int;
 begin
-  if p_kind not in ('bot', 'ranked') then raise exception 'No such game.'; end if;
+  if p_kind not in ('ranked', 'chal') then raise exception 'No such game.'; end if;
   w := vault_wallet_lock(me);
   select id into mid from vault_matches where user_id = me and status = 'live' order by id desc limit 1;
   if mid is not null then return vault_match_view(mid); end if;
@@ -466,19 +696,26 @@ begin
   if p_kind = 'ranked' then
     insert into vault_ladder (user_id) values (me) on conflict do nothing;
     select rating into myr from vault_ladder where user_id = me;
-    select fv.* into f from vault_fives fv left join vault_ladder l on l.user_id = fv.user_id
-      where fv.user_id <> me order by abs(coalesce(l.rating, 1000) - myr) + random() * 150 limit 1;
-    if found then oppc := f.cards; oname := f.name; ouser := f.user_id; select rating into orat from vault_ladder where user_id = f.user_id; orat := coalesce(orat, 1000);
-    else oppc := vault_bot_five(t, av); oname := 'Ghost Five'; orat := myr; end if;
+    select fv.* into f from vault_fives fv
+      where fv.user_id <> me and not exists (select 1 from vault_opps o where o.user_id = me and o.opp = fv.user_id and o.week = vault_week())
+      order by abs(fv.strength - av) + random() * 120 limit 1;
+    if found then
+      oppc := f.cards; oname := f.name; ouser := f.user_id;
+      select rating into orat from vault_ladder where user_id = f.user_id; orat := coalesce(orat, 1000);
+      insert into vault_opps (user_id, opp, week) values (me, f.user_id, vault_week()) on conflict do nothing;
+    else oname := (array['Night Shift','Glass Cleaners','Bench Mob','Iron Five','Fast Break Club','Paint Patrol','Corner Three','Full Court','Pick and Roll','Backdoor Bunch','Shot Clock','The Rim Rattlers'])[floor(random() * 12)::int + 1]; orat := myr;
+      oppc := vault_bot_five(t, av * 100 / 96); end if;
     -- a saved five is played with its own slot numbers
     select jsonb_agg(c || jsonb_build_object('uid', o - 1) order by o) into oppc from jsonb_array_elements(oppc) with ordinality a(c, o);
   else
-    oppc := vault_bot_five(t, av);
-    oname := (array['Night Shift','Glass Cleaners','Bench Mob','Iron Five','Fast Break Club','Paint Patrol','Corner Three','Full Court','Pick and Roll','Backdoor Bunch','Shot Clock','The Rim Rattlers'])[floor(random() * 12)::int + 1];
+    select step / 3 into bt from vault_boards where user_id = me;
+    if p_tier is null or p_idx is null or p_tier < 0 or p_tier > coalesce(bt, 0) or p_idx < 0 or p_idx > 4 then raise exception 'That challenge is locked.'; end if;
+    oppc := vault_chal_five(p_idx, p_tier, av);
+    oname := (array['ALL PROS','ONE TEAM','ALL GUARDS','ALL BIGS','ALL LEGENDS'])[p_idx + 1];
   end if;
   update vault_wallet set energy = energy - 1, energy_at = case when energy >= 10 then now() else energy_at end where user_id = me;
-  insert into vault_matches (user_id, kind, opp_name, opp_user, opp_rating, tier, my_cards, opp_cards, quarters, ot_q)
-    values (me, p_kind, oname, ouser, orat, t, mine, oppc, vault_gen_quarters(), jsonb_build_object('stats', jsonb_build_array((array['off','def','reb','pm'])[floor(random() * 4)::int + 1]), 'rule', 'null'::jsonb, 'n', 1))
+  insert into vault_matches (user_id, kind, opp_name, opp_user, opp_rating, tier, my_cards, opp_cards, quarters, ot_q, chal_tier, chal_idx)
+    values (me, p_kind, oname, ouser, orat, t, mine, oppc, vault_gen_quarters(), jsonb_build_object('stats', jsonb_build_array((array['off','def','reb','pm'])[floor(random() * 4)::int + 1]), 'rule', 'null'::jsonb, 'n', 1), p_tier, p_idx)
     returning id into mid;
   return vault_match_view(mid);
 end $$;
@@ -723,7 +960,14 @@ grant execute on function public.vault_state() to authenticated;
 grant execute on function public.vault_start(text) to authenticated;
 grant execute on function public.vault_set_lineup(bigint[]) to authenticated;
 grant execute on function public.vault_buy_cards(int) to authenticated;
-grant execute on function public.vault_start_match(text) to authenticated;
+grant execute on function public.vault_start_match(text, int, int) to authenticated;
+grant execute on function public.vault_claim_wq(text) to authenticated;
+grant execute on function public.vault_claim_wpack() to authenticated;
+grant execute on function public.vault_claim_life(text) to authenticated;
+grant execute on function public.vault_timed_pick(text) to authenticated;
+grant execute on function public.vault_claim_timed() to authenticated;
+grant execute on function public.vault_claim_chal(int, int) to authenticated;
+grant execute on function public.vault_profile(text) to authenticated;
 grant execute on function public.vault_buy_boost(text) to authenticated;
 grant execute on function public.vault_play_quarter(bigint, bigint[], text) to authenticated;
 grant execute on function public.vault_forfeit(bigint) to authenticated;

@@ -72,6 +72,7 @@
           ${UI.tile('#/daily', 'calendar', 'DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily', disabled: !engineOk, sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() })}
           ${UI.tile('#/ranked', 'league', 'RANKED', { cls: 'mt-hero mt-versus mt-ranked mt-hot', disabled: !engineOk, sub: 'FIND A MATCH, CLIMB THE LADDER' })}
           ${UI.tile('#/challenge/vs', 'trade', 'HEAD TO HEAD', { cls: 'mt-hero mt-versus mt-hot', disabled: !engineOk, sub: 'UNRANKED: A FRIEND, ONLINE OR ONE PHONE' })}
+          ${window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? UI.tile('#/vault', 'awards', 'THE VAULT', { cls: 'mt-hero mt-challenge mt-hot', sub: 'COLLECT CARDS, BUILD YOUR FIVE' }) : ''}
           ${UI.tile('#/challenge', 'roster', 'SEASON MODE', { cls: 'mt-hero mt-challenge mt-hot', disabled: !engineOk, sub: engineOk ? 'ANY TEAM, ANY ERA, SIM A SEASON' : 'SIM ENGINE NOT LOADED' })}
           ${UI.tile('#/new', 'ball', 'THE ASSOCIATION', { cls: 'mt-assoc', disabled: !engineOk, sub: 'A FULL FRANCHISE' })}
           ${cont}
@@ -95,6 +96,16 @@
     const thB = UI.$('#mmTheme', app);
     const thLabel = () => { if (thB) thB.textContent = 'LIGHT MODE: ' + (window.THEME.get() === 'light' ? 'ON' : 'OFF'); };
     if (thB) thB.addEventListener('click', () => { window.THEME.set(window.THEME.get() === 'light' ? 'dark' : 'light'); thLabel(); });
+    // one-time card for the Vault launch
+    if (UI.introCard && window.VAULT_RULES && window.VAULT_RULES.LAUNCHED) {
+      const vt = (l, gold) => `<span class="ic-tile${gold ? ' hot' : ''}"><b>${l}</b></span>`;
+      UI.introCard({
+        key: 'the-vault', kicker: 'NEW', title: 'THE VAULT',
+        text: 'Collect player cards, build your five, play four quarters, flip the board. Free, with a team to start.',
+        preview: `<div class="ic-mock">${vt('COLLECT', true)}${vt('BUILD')}${vt('PLAY')}</div>`,
+        primary: { label: 'OPEN THE VAULT', fn: () => { location.hash = '#/vault'; } }
+      });
+    }
     // one-time card for the light mode launch (skipped when already in light mode)
     if (thB && UI.introCard && window.THEME.get() !== 'light') {
       const tile = (l, gold) => `<span class="ic-tile${gold ? ' hot' : ''}"><b>${l}</b></span>`;
