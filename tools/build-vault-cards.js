@@ -119,13 +119,17 @@ const seasonLabel = y => (y - 1) + '-' + String(y).slice(2);
 const sets = [];
 function addSet(id, name, kind, cards) {
   cards = cards.slice().sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
-  if ((kind === 'team' || kind === 'current') && cards.length > 8) cards = cards.slice(0, 8);   // team seasons stay 4 to 8 cards
+  if (kind === 'team' && cards.length > 8) cards = cards.slice(0, 8);   // team seasons stay 4 to 8 cards
+  if (kind === 'current' && cards.length > 13) cards = cards.slice(0, 13);   // a current roster: up to 13
   if (cards.length < 3) return;
   const top = Math.max.apply(null, cards.map(r => r[5])), star = cards[0];
-  const coins = Math.max(300, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 3, 0) / 50) * 50);
+  let coins = Math.max(300, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 3, 0) / 50) * 50);
+  if (kind === 'current') coins = Math.min(2500, Math.max(300, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 3 * 0.6, 0) / 50) * 50));   // an easier set pays less
+  // a current roster pays by its middle card, not its star: a Collector one tier above the median (Emerald at most) and a pack at the median
+  const med = cards.map(r => r[5]).sort((a, b) => a - b)[cards.length >> 1], ct = kind === 'current' ? Math.min(3, med + 1) : Math.min(9, star[5] + 1), pk = kind === 'current' ? med : Math.min(R.PACKS.length - 1, top + 1);
   const rid = base(star) + '@' + star[2] + 'c-' + id;
-  rows.push([rid, star[1], star[2], star[3], star[4], Math.min(9, star[5] + 1), 'COLLECTOR', star[7], Math.min(99, star[8] + 3), Math.min(99, star[9] + 3), Math.min(99, star[10] + 3), Math.min(99, star[11] + 3), star[12], star[13], star[14], null, id]);
-  sets.push({ id, name, kind, cards: cards.map(r => r[0]), coins, reward: rid, pack: Math.min(R.PACKS.length - 1, top + 1) });
+  rows.push([rid, star[1], star[2], star[3], star[4], ct, 'COLLECTOR', star[7], Math.min(99, star[8] + 3), Math.min(99, star[9] + 3), Math.min(99, star[10] + 3), Math.min(99, star[11] + 3), star[12], star[13], star[14], null, id]);
+  sets.push({ id, name, kind, cards: cards.map(r => r[0]), coins, reward: rid, pack: pk });
 }
 // team-seasons with four or more cards, and every champion with three or more
 const champs = {}; (window.HISTORY_PRIOR.champions || []).forEach(c => { champs[c.year] = c.abbr; });

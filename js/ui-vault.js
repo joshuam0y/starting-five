@@ -299,14 +299,14 @@
       <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="boostinfo" data-boost-k="${k}">${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
       <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
-  // daily team pack and weekly position packs: 5 cards, 25% over the normal per card price
-  const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 625 / 100);
+  // team and position packs, two a week each: 5 cards, 40% over the normal per card price
+  const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 700 / 100);
   const POSN = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
   function specialHtml(base, w, room) {
     const sp = S.st.special || { team_used: 0, pos_used: 0 }, pr = specialPrice(base), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team);
-    const teamLeft = sp.team_used < 1, posLeft = Math.max(0, 2 - (sp.pos_used || 0));
+    const teamLeft = sp.team_used < 2, teamN = Math.max(0, 2 - (sp.team_used || 0)), posLeft = Math.max(0, 2 - (sp.pos_used || 0));
     return `<h4 class="vx-sp-h">SPECIAL PACKS</h4><div class="vx-special">
-      <button type="button" class="vx-sp" data-act="specialinfo" data-kind="team"${teamLeft ? '' : ' disabled'}><b>${tm ? esc(tm.name.toUpperCase()) : 'TEAM'} PACK</b><small>5 CARDS FROM YOUR TEAM | ${teamLeft ? 'DAILY' : 'COME BACK TOMORROW'}</small><span class="vx-price">${fmt(pr)}</span></button>
+      <button type="button" class="vx-sp" data-act="specialinfo" data-kind="team"${teamLeft ? '' : ' disabled'}><b>${tm ? esc(tm.name.toUpperCase()) : 'TEAM'} PACK</b><small>5 CARDS FROM YOUR TEAM | ${teamLeft ? teamN + ' LEFT THIS WEEK' : 'BACK NEXT WEEK'}</small><span class="vx-price">${fmt(pr)}</span></button>
       <div class="vx-sp pos"><b>POSITION PACK</b><small>5 CARDS | ${posLeft} LEFT THIS WEEK</small><span class="vx-sp-pos">${['G', 'F', 'C'].map(k => `<button type="button" class="vx-btn" data-act="specialinfo" data-kind="pos" data-pos="${k}"${posLeft ? '' : ' disabled'}>${POSN[k]}</button>`).join('')}</span><span class="vx-price">${fmt(pr)}</span></div></div>`;
   }
   // ---------- big moments: level up, Pro, stars, prestige ----------
@@ -490,15 +490,17 @@
   // ---------- sets ----------
   function sets() {
     const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || [];
-    S.st.cards.forEach(c => { have[c.card_id] = true; });
+    S.st.cards.forEach(c => { have[c.card_id] = true; have['K:' + c.card_id.replace(/t\d+$/, '')] = true; });
     const kinds = [['mine', 'MY SETS'], ['current', 'CURRENT'], ['team', 'TEAM SEASONS'], ['franchise', 'FRANCHISES'], ['theme', 'THEMES'], ['tier', 'TIERS']], q = (S.setQ || '').trim().toLowerCase();
-    const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => have[id]) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => have[id]).length }))
+    const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => owns(have, s, id)) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => owns(have, s, id)).length }))
       .sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1));
     return `<input type="search" class="vx-sf-q vx-setq" data-setq="1" placeholder="Search sets, like CURRENT CELTICS" value="${esc(S.setQ || '')}" autocomplete="off">
       <div class="vx-chips">${kinds.map(([k, l]) => `<button type="button" class="vx-chip${!q && S.setKind === k ? ' on' : ''}" data-kind-set="${k}">${l}</button>`).join('')}</div>
       <div id="vxSets">${setList(list, have, claimed)}</div>`;
   }
-  const paintSets = () => { const d = document.getElementById('vxSets'); if (d) { const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || []; S.st.cards.forEach(c => { have[c.card_id] = true; }); const q = (S.setQ || '').trim().toLowerCase(); const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => have[id]) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => have[id]).length })).sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1)); d.innerHTML = setList(list, have, claimed); document.querySelectorAll('.vx-chips [data-kind-set]').forEach(b => b.classList.toggle('on', !q && b.dataset.kindSet === S.setKind)); } };
+  // a current roster set takes any version of a player (his Gold starter version fills his slot)
+  const owns = (have, s, id) => have[id] || (s.kind === 'current' && have['K:' + id]);
+  const paintSets = () => { const d = document.getElementById('vxSets'); if (d) { const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || []; S.st.cards.forEach(c => { have[c.card_id] = true; have['K:' + c.card_id.replace(/t\d+$/, '')] = true; }); const q = (S.setQ || '').trim().toLowerCase(); const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => owns(have, s, id)) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => owns(have, s, id)).length })).sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1)); d.innerHTML = setList(list, have, claimed); document.querySelectorAll('.vx-chips [data-kind-set]').forEach(b => b.classList.toggle('on', !q && b.dataset.kindSet === S.setKind)); } };
   document.addEventListener('input', e => { if (e.target.matches && e.target.matches('.vx [data-setq]')) { S.setQ = e.target.value; paintSets(); } });
   function setList(list, have, claimed) {
     if (!list.length) return '<p class="vx-tip">' + (S.setQ ? 'No set matches.' : S.setKind === 'mine' ? 'Own a card from a set and it shows up here. Try CURRENT for your team.' : 'Nothing here.') + '</p>';
@@ -509,7 +511,7 @@
           <small>${fmt(s.coins)} COINS | ${R.PACKS[s.pack].name} PACK | COLLECTOR CARD | BADGE</small>
           <button type="button" class="vx-btn vx-setview" data-set="${esc(s.id)}">${open ? 'HIDE SET' : 'VIEW SET'}</button>
           ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : `<span class="vx-lockb" title="Own every card to claim">${LOCK}</span>`}</div>
-          ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); return have[id] ? cardHtml(c, { small: true }) : silhouette(c); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
+          ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); return owns(have, s, id) ? cardHtml(c, { small: true }) : silhouette(c); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
             <div class="vx-reward"><small>REWARD</small>${cardHtml(catSnap(s.reward), { small: true })}</div></div>` : ''}</section>`;
       }).join('')}`;
   }
@@ -793,7 +795,7 @@
         const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), name = kind === 'team' ? (tm ? tm.name.toUpperCase() : 'TEAM') + ' PACK' : POSN[pos] + ' PACK';
         const html = `<div class="vx-info"><p><b>5 cards</b> ${kind === 'team' ? 'from the ' + esc(tm ? tm.city + ' ' + tm.name : 'your team') + ' 2026-27 roster' : 'who play ' + POSN[pos].toLowerCase()}, at your board tier (${R.TIERS[base]}).</p>
           <p class="vx-tip">The first card is always a tier higher (${R.TIERS[Math.min(9, base + 1)]}). The rest follow the normal odds, and nobody repeats inside the pack. ${kind === 'team' ? 'Good for the CURRENT team sets.' : 'Good for a weak spot in your five.'}</p>
-          <p class="vx-tip">${kind === 'team' ? 'One a day.' : 'Two a week.'} You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < 5 ? ' <b>Make room first.</b>' : ''}</p></div>`;
+          <p class="vx-tip">Two a week. You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < 5 ? ' <b>Make room first.</b>' : ''}</p></div>`;
         ask(name, '', can ? 'BUY | ' + fmt(pr) : 'CLOSE', async () => { if (!can) return; const r = await act('vault_buy_special', { p_kind: kind, p_pos: pos }); if (r) { S.reveal = { title: name, cards: r.cards, open: r.cards.map(() => false) }; draw(); } }, false, [], html); break;
       }
       case 'packinfo': {
