@@ -703,3 +703,19 @@
 .vc.pr4 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 3px #ffd84a, 0 0 18px rgba(255, 216, 74, .9); }
 .vc.pr5 { box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 3px #fff1b0, 0 0 24px #ffd84a, 0 0 40px rgba(255, 216, 74, .6); animation: vxPrGlow 2.4s ease-in-out infinite; }
 @keyframes vxPrGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+
+/* tour: bigger on desktop */
+.vx-tour2 { max-width: 560px; }
+.vx-t-cards .vc { --w: clamp(84px, 17vw, 100px); }
+@media (min-width: 900px) {
+  .vx-tour2 { max-width: 960px; padding: 36px 24px; }
+  .vx-tour2 h3 { font-size: 48px; } .vx-tour2 > p { font-size: 18px; margin-bottom: 22px; }
+  .vx-t-cards { gap: 12px; } .vx-t-cards .vc { --w: 168px; }
+  .vx-t-stat { min-width: 96px; padding: 14px 18px; font-size: 24px; } .vx-t-help { font-size: 16px; margin: 14px 0; }
+  .vx-t-body { min-height: 420px; }
+  .vx-t-side .vc { --w: 190px; } .vx-t-q b { font-size: 38px; } .vx-t-n { font-size: 40px; } .vx-t-res { font-size: 34px; }
+  .vx-t-board { max-width: 480px; gap: 12px; } .vx-t-tile.open b { font-size: 16px; }
+  .vx-t-card .vc { --w: 200px; } .vx-t-lv { max-width: 340px; }
+  .vx-t-boost, .vx-t-pro { max-width: 520px; margin-left: auto; margin-right: auto; } .vx-t-boost b, .vx-t-pro b { font-size: 17px; }
+  .vx-tnav { max-width: 520px; margin: 22px auto 0; }
+}
