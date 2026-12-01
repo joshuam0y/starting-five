@@ -609,3 +609,10 @@
 @keyframes vxBlink { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 .vx-fx.k-prestige { --t1: #ffd84a; --t2: #8a5a00; }
 @media (prefers-reduced-motion: reduce) { .vx-fx-in, .vx-fx-rays, .vx-fx-flash { animation: none; } }
+
+/* room for the hover lift: cards no longer get clipped at the edge of their row or grid */
+.vx-row { padding: 16px 10px 14px; margin: -8px 0; }
+.vx-row.lineup { overflow: visible; flex-wrap: wrap; }
+.vx-grid { padding: 14px 10px; }
+.vx-slot { padding: 2px; }
+.vx-g .vx-row, .vx-vs .vx-row, .vx-rev .vx-row { padding: 6px 0; margin: 0; }
