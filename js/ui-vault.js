@@ -66,11 +66,12 @@
     const lvl = c.level || 1, need = R.xpNeed(lvl, c.tier), xp = lvl >= R.MAX_LEVEL ? 100 : Math.min(100, Math.round(100 * (c.xp || 0) / need));
     const stars = c.pro ? '<span class="vc-crown" title="Pro">&#9819;</span>' + '<span class="vc-star">&#9733;</span>'.repeat(c.stars || 0) : '';
     const season = /s$/.test(String(c.card_id || '')) ? '2026-27' : short(c.season);
-    return `<div class="vc ${TIER_CLS(c.tier)}${o.small ? ' sm' : ''}${o.sel ? ' sel' : ''}${o.used ? ' used' : ''}${o.lineup ? ' inl' : ''}" style="--c1:${esc(c.c1 || '#333')};--c2:${esc(c.c2 || '#999')}"${o.attr || ''}>
+    const pr = c.prestige || 0, prs = pr ? `<span class="vc-pres" title="Prestige ${pr}">${'<i></i>'.repeat(pr)}</span>` : '';
+    return `<div class="vc ${TIER_CLS(c.tier)}${pr ? ' pr' + pr : ''}${o.small ? ' sm' : ''}${o.sel ? ' sel' : ''}${o.used ? ' used' : ''}${o.lineup ? ' inl' : ''}" style="--c1:${esc(c.c1 || '#333')};--c2:${esc(c.c2 || '#999')}"${o.attr || ''}>
       <div class="vc-in"><span class="vc-num">${esc(c.num || '')}</span><span class="vc-shine"></span>
       <span class="vc-tier">${esc(R.TIERS[c.tier])}</span><span class="vc-kind k-${esc(String(c.kind).toLowerCase())}">${esc(c.kind)}</span>
       ${pic(c, 'vc-face')}
-      <span class="vc-pro">${stars}</span>
+      <span class="vc-pro">${stars}</span>${prs}
       <b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(season)} ${esc(c.team)} | ${esc(String(c.pos).split('-')[0])}</small>
       <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}" title="${R.STAT_NAME[s]}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
       <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}${o.pv != null ? `<span class="vc-pv">+${fmt(o.pv)}<small>THIS QUARTER</small></span>` : ''}</div></div>`;
