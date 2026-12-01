@@ -785,3 +785,12 @@
 .vx-lg-h b { font: 600 13px Oswald, sans-serif; letter-spacing: .14em; color: var(--vx-gold); } .vx-lg-h small { color: var(--vx-muted); font: 600 12px Oswald, sans-serif; }
 .vx-lg-done { padding: 6px 0; font: 600 12px Oswald, sans-serif; letter-spacing: .1em; color: #7fe0a0; }
 .vx-lg-more { display: block; color: var(--vx-muted); font-size: 11px; padding-top: 2px; }
+
+/* tour slide 2 and 4: smaller cards so nothing clips top or bottom */
+.vx-t-side .vc { --w: min(34vw, 190px, 16dvh); }
+.vx-t-card .vc { --w: min(34vw, 200px, 20dvh); }
+.vx-t-q { margin-bottom: 2px; } .vx-t-q b { font-size: clamp(20px, 3.6dvh, 34px); line-height: 1.1; }
+.vx-t-n { font-size: clamp(22px, 3.6dvh, 34px); } .vx-t-res { font-size: clamp(20px, 3.2dvh, 30px); }
+.vx-t-vs { gap: 8px; } .vx-t-side { gap: 2px; }
+.vx-t-boost { padding: 6px 12px; }
+.vx-t-body { overflow: visible; }
