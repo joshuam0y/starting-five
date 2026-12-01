@@ -297,7 +297,7 @@ create or replace function public.vault_init(me uuid, p_team text) returns void 
 declare ids bigint[];
 begin
   if (select count(*) from vault_start where team = p_team) <> 5 then raise exception 'Pick a team.'; end if;
-  insert into vault_wallet (user_id, coins, energy, energy_at, boosts, fav_team) values (me, 2000, 10, now(), '{"hot":1,"clamp":1,"pass":1,"clutch":1}'::jsonb, p_team) on conflict do nothing;
+  insert into vault_wallet (user_id, coins, energy, energy_at, boosts, fav_team) values (me, 1000, 10, now(), '{"hot":1,"clamp":1,"pass":1,"clutch":1}'::jsonb, p_team) on conflict do nothing;
   if not found then raise exception 'You already have your starter five.'; end if;
   with x as (insert into vault_cards (user_id, card_id) select me, c.id from vault_start s join vault_catalog c on c.id = s.card_id where s.team = p_team order by c.tier desc, c.ovr desc, c.id returning id)
   select array_agg(id order by id) into ids from x;
@@ -675,7 +675,7 @@ begin
     'chal', (select coalesce(jsonb_agg(jsonb_build_object('tier', tier, 'idx', idx, 'wins', wins, 'claimed', claimed)), '[]'::jsonb) from vault_chal where user_id = me),
     'limit', 250,
     'prize', prize,
-    'special', jsonb_build_object('team_used', coalesce((select n from vault_special where user_id = me and kind = 'team' and period = dn::text), 0), 'pos_used', coalesce((select sum(n) from vault_special where user_id = me and kind = 'pos' and period = vault_week()::text), 0)),
+    'special', jsonb_build_object('team_used', coalesce((select n from vault_special where user_id = me and kind = 'team' and period = vault_week()::text), 0), 'pos_used', coalesce((select sum(n) from vault_special where user_id = me and kind = 'pos' and period = vault_week()::text), 0)),
     'match', case when mid is null then null else vault_match_view(mid) end);
 end $$;
 
@@ -977,7 +977,8 @@ begin
   select * into st from vault_sets where id = p_set;
   if not found then raise exception 'No such set.'; end if;
   if exists (select 1 from vault_set_claims where user_id = me and set_id = p_set) then raise exception 'Already claimed.'; end if;
-  if exists (select x from unnest(st.cards) x except select card_id from vault_cards where user_id = me) then raise exception 'The set is not complete.'; end if;
+  -- a current roster set takes any version of each player
+  if exists (select 1 from unnest(st.cards) x where not exists (select 1 from vault_cards o where o.user_id = me and (o.card_id = x or (st.kind = 'current' and regexp_replace(o.card_id, 't[0-9]+$', '') = x)))) then raise exception 'The set is not complete.'; end if;
   if vault_room(me) < 4 then raise exception 'Make room for 4 cards first (250 max).'; end if;
   insert into vault_set_claims (user_id, set_id) values (me, p_set);
   update vault_wallet set coins = coins + st.coins where user_id = me;
@@ -1042,7 +1043,7 @@ grant execute on function public.vault_claim_set(text) to authenticated;
 grant execute on function public.vault_ladder_top() to authenticated;
 grant execute on function public.vault_claim_weekly() to authenticated;
 
--- ---------- special packs: a daily team pack and weekly position packs (5 cards, 25% over the normal per card price) ----------
+-- ---------- special packs: team and position packs, 2 a week each (5 cards, 40% over the normal per card price) ----------
 create table if not exists public.vault_special (user_id uuid not null, kind text not null, period text not null, n int not null default 0, primary key (user_id, kind, period));
 -- a random card of a tier from one team's 2026-27 roster and/or one position group; the nearest tier below, then above, if none
 create or replace function public.vault_rand_card_f(t int, tm text, pg text, skip text[]) returns text language plpgsql volatile security definer set search_path = public as $$
@@ -1064,15 +1065,15 @@ begin
   if p_kind not in ('team', 'pos') then raise exception 'No such pack.'; end if;
   if p_kind = 'pos' and coalesce(p_pos, '') not in ('G', 'F', 'C') then raise exception 'Pick a position.'; end if;
   w := vault_wallet_lock(me);
-  per := case when p_kind = 'team' then vault_day()::text else vault_week()::text end;
+  per := vault_week()::text;
   select coalesce(sum(n), 0) into used from vault_special where user_id = me and kind = p_kind and period = per;
-  if used >= (case when p_kind = 'team' then 1 else 2 end) then raise exception 'You bought all of these for now.'; end if;
+  if used >= 2 then raise exception 'You bought all of these for now.'; end if;
   if p_kind = 'team' and w.fav_team is null then raise exception 'Pick a team first.'; end if;
   select step / 3 into bt from vault_boards where user_id = me;
   bt := coalesce(bt, 0);
   lad := vault_ladder_tier(vault_avg(vault_lineup_cards(me)));
   base := least(lad, bt);
-  price := (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[base + 1] * 625 / 100;
+  price := (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[base + 1] * 700 / 100;
   if vault_room(me) < 5 then raise exception 'Make room for 5 cards first (250 max).'; end if;
   if w.coins < price then raise exception 'Not enough coins.'; end if;
   update vault_wallet set coins = coins - price where user_id = me;
