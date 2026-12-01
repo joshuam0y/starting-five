@@ -76,7 +76,7 @@ end $$;
 -- ---------- rules (mirrors js/vault-rules.js) ----------
 drop function if exists public.vault_pow(int, int, int, int, int);
 create or replace function public.vault_pow(raw int, tier int, lvl int, pro int, stars int, pres int default 0) returns int language sql immutable as $$
-  select ((400 + 12 * raw) * (array[100,108,116,125,135,146,158,171,185,200])[tier + 1] * (100 + 3 * (lvl - 1) + pro + 6 * stars + 2 * pres)) / 10000
+  select ((5 + raw) * (array[100,132,174,230,303,400,528,697,920,1214])[tier + 1] * (100 + 2 * (lvl - 1) + pro + 4 * stars)) / 10000
 $$;
 -- prestige tier from games played (R.prestige): Silver and Gold 3 tiers, Emerald and up 5, Bronze none
 create or replace function public.vault_prestige(tier int, games int) returns int language sql immutable as $$
@@ -120,7 +120,7 @@ create or replace function public.vault_avg(cards jsonb) returns int language sq
   select coalesce(sum(public.vault_strength(c))::int / greatest(count(*), 1), 0)::int from jsonb_array_elements(cards) c
 $$;
 -- rank cutoffs (R.RANK_AT): well above each tier's level 1 median, so a fresh five stays Bronze 2; Galaxy's band ends at 3,900
-create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[1200, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900])[t + 1] $$;
+create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[88, 115, 158, 219, 301, 411, 563, 757, 1025, 1391, 1950])[t + 1] $$;
 create or replace function public.vault_ladder_tier(avg int) returns int language sql immutable as $$
   select coalesce(max(t), 0) from generate_series(1, 9) t where avg >= public.vault_rank_at(t)
 $$;
@@ -349,7 +349,7 @@ begin
   select array_agg(id) into ids from (select distinct on (split_part(id, '@', 1)) id from (select id from vault_catalog where tier = t and starter is null and reward_of is null order by (case when season >= 2024 then 0 else 100 end) - vault_recent_share(t) + random() * 100 limit 40) r order by split_part(id, '@', 1), random()) y;
   ids := (select array_agg(x order by random()) from unnest(ids) x);
   ids := ids[1:5];
-  for lvl in 1..10 loop
+  for lvl in 1..(10 + t) loop
     select vault_avg(jsonb_agg(vault_cat_snap(x, lvl, 0, 0))) into g from unnest(ids) x;
     if gap is null or abs(g - my_avg * 96 / 100) < gap then gap := abs(g - my_avg * 96 / 100); best := lvl; end if;
   end loop;
@@ -755,7 +755,7 @@ begin
     select rating into myr from vault_ladder where user_id = me;
     select fv.* into f from vault_fives fv
       where fv.user_id <> me and not exists (select 1 from vault_opps o where o.user_id = me and o.opp = fv.user_id and o.week = vault_week())
-      order by abs(fv.strength - av) + random() * 120 limit 1;
+      order by abs(fv.strength - av) + random() * greatest(5, av * 8 / 100) limit 1;
     if found then
       oppc := f.cards; oname := f.name; ouser := f.user_id;
       select rating into orat from vault_ladder where user_id = f.user_id; orat := coalesce(orat, 1000);
@@ -871,7 +871,7 @@ begin
   w := vault_wallet_lock(me);
   select o.*, c.tier from vault_cards o join vault_catalog c on c.id = o.card_id where o.id = p_target and o.user_id = me into tg;
   if not found then raise exception 'That card is not yours.'; end if;
-  if tg.level >= 10 then raise exception 'Already level 10.'; end if;
+  if tg.level >= 10 + tg.tier then raise exception 'Already max level.'; end if;
   if n < 1 or (select count(distinct x) from unnest(p_food) x) <> n or p_target = any (p_food) then raise exception 'Pick cards to feed.'; end if;
   if (select count(*) from vault_cards where user_id = me and id = any (p_food)) <> n then raise exception 'Those cards are not yours.'; end if;
   if exists (select 1 from vault_lineups where user_id = me and cards && p_food) then raise exception 'Take them out of the lineup first.'; end if;
@@ -881,8 +881,8 @@ begin
     gain := gain + vault_feed_xp(f.tier, f.level, f.pro, f.stars) * (case when split_part(f.card_id, '@', 1) = split_part(tg.card_id, '@', 1) then 2 else 1 end);
   end loop;
   lvl := tg.level; nxp := tg.xp + gain;
-  while lvl < 10 and nxp >= vault_xp_need(lvl, tg.tier) loop nxp := nxp - vault_xp_need(lvl, tg.tier); lvl := lvl + 1; end loop;
-  if lvl >= 10 then nxp := 0; end if;
+  while lvl < 10 + tg.tier and nxp >= vault_xp_need(lvl, tg.tier) loop nxp := nxp - vault_xp_need(lvl, tg.tier); lvl := lvl + 1; end loop;
+  if lvl >= 10 + tg.tier then nxp := 0; end if;
   delete from vault_cards where user_id = me and id = any (p_food);
   update vault_cards set level = lvl, xp = nxp where id = p_target;
   update vault_wallet set coins = coins - fee where user_id = me;
@@ -904,7 +904,7 @@ begin
   keep := case when b.id = any (coalesce(lu, '{}')) then b.id else a.id end;
   gone := case when keep = a.id then b.id else a.id end;
   if not a.pro then
-    update vault_cards set pro = true, pro_pct = 10 + (a.level + b.level) / 2, level = greatest(a.level, b.level), xp = 0, games = a.games + b.games where id = keep;
+    update vault_cards set pro = true, pro_pct = 4 + (a.level + b.level) / 2, level = greatest(a.level, b.level), xp = 0, games = a.games + b.games where id = keep;
   else
     update vault_cards set stars = a.stars + 1, pro_pct = greatest(a.pro_pct, b.pro_pct), level = greatest(a.level, b.level), xp = 0, games = a.games + b.games where id = keep;
   end if;

@@ -63,7 +63,7 @@
   }
   function cardHtml(c, o) {
     o = o || {};
-    const lvl = c.level || 1, need = R.xpNeed(lvl, c.tier), xp = lvl >= R.MAX_LEVEL ? 100 : Math.min(100, Math.round(100 * (c.xp || 0) / need));
+    const lvl = c.level || 1, need = R.xpNeed(lvl, c.tier), xp = lvl >= R.maxLevel(c.tier) ? 100 : Math.min(100, Math.round(100 * (c.xp || 0) / need));
     const stars = c.pro ? '<span class="vc-crown" title="Pro">&#9819;</span>' + '<span class="vc-star">&#9733;</span>'.repeat(c.stars || 0) : '';
     const season = /s$/.test(String(c.card_id || '')) ? '2026-27' : short(c.season);
     const pr = c.prestige || 0, prs = pr ? `<span class="vc-pres" title="Prestige ${pr}">${'<i></i>'.repeat(pr)}</span>` : '';
@@ -330,7 +330,7 @@
     if (!before || !after) return null;
     if (!before.pro && after.pro) return { kind: 'pro', kicker: 'TWO BECOME ONE', title: 'PRO', sub: '+' + after.pro_pct + '% on every stat', before, after };
     if ((after.stars || 0) > (before.stars || 0)) return { kind: 'star', kicker: 'PRO', title: after.stars + (after.stars === 1 ? ' STAR' : ' STARS'), sub: '+' + R.STAR_PCT + '% more on every stat', before, after };
-    if ((after.level || 1) > (before.level || 1)) return { kind: 'level', kicker: after.level >= R.MAX_LEVEL ? 'MAXED OUT' : 'LEVEL UP', title: 'LV ' + before.level + ' > ' + after.level, sub: after.level >= R.MAX_LEVEL ? 'Combine two copies to make a Pro' : '', before, after };
+    if ((after.level || 1) > (before.level || 1)) return { kind: 'level', kicker: after.level >= R.maxLevel(after.tier) ? 'MAXED OUT' : 'LEVEL UP', title: 'LV ' + before.level + ' > ' + after.level, sub: (after.level || 1) >= R.maxLevel(after.tier) ? 'Combine two copies to make a Pro' : '', before, after };
     return null;
   };
   // reveals: one card at a time, worst to best, each face down and glowing in its tier's color until you tap it
@@ -396,7 +396,7 @@
   // level, Pro and prestige status for a card (bars without numbers; locks where a thing is not open)
   const LOCK = '<svg class="vx-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
   function statusHtml(c) {
-    const lvl = c.level || 1, maxed = lvl >= R.MAX_LEVEL, need = R.xpNeed(lvl, c.tier), xp = maxed ? 100 : Math.min(100, Math.round(100 * (c.xp || 0) / need));
+    const lvl = c.level || 1, maxed = lvl >= R.maxLevel(c.tier), need = R.xpNeed(lvl, c.tier), xp = maxed ? 100 : Math.min(100, Math.round(100 * (c.xp || 0) / need));
     const pm = R.prestigeMax(c.tier), pr = c.prestige || 0, g = c.games || 0;
     let pHtml;
     if (!pm) pHtml = `<div class="vx-st locked">${LOCK}<span><b>PRESTIGE</b><small>Bronze cards cannot prestige</small></span></div>`;
@@ -415,10 +415,10 @@
     const what = !c.pro ? 'MAKE PRO' : 'ADD A STAR';
     return `<div class="vx-ov" data-act="close"><div class="vx-sheet detail" data-stop="1">${cardHtml(c)}
       <div class="vx-dt">${statusHtml(c)}
-      <button type="button" class="vx-btn gold big" data-act="upopen" data-tab="${c.level >= R.MAX_LEVEL && canCombine ? 'pro' : 'level'}">UPGRADE${canCombine ? ' | ' + what + ' READY' : ''}</button>
+      <button type="button" class="vx-btn gold big" data-act="upopen" data-tab="${c.level >= R.maxLevel(c.tier) && canCombine ? 'pro' : 'level'}">UPGRADE${canCombine ? ' | ' + what + ' READY' : ''}</button>
       <button type="button" class="vx-btn" data-act="sellone"${inl ? ' disabled' : ''}>SELL ${fmt(R.sellValue(c))}</button>
       <button type="button" class="vx-btn" data-act="close">CLOSE</button>
-      ${!c.pro && mates.length ? '<p class="vx-tip">Two level 10 copies make the strongest Pro.</p>' : ''}</div></div></div>`;
+      ${!c.pro && mates.length ? '<p class="vx-tip">Two max level copies make the strongest Pro.</p>' : ''}</div></div></div>`;
   }
 
   // ---------- upgrade: feed for levels, combine copies for Pro and stars, with a before and after ----------
@@ -439,7 +439,7 @@
   function upgrade() {
     const st = S.st, c = st.cards.find(x => x.uid === S.up);
     if (!c) { S.view = 'cards'; return cards(); }
-    const tab = S.upTab || 'level', maxed = c.level >= R.MAX_LEVEL, mates = upMates(c), topStar = c.pro && (c.stars || 0) >= R.MAX_STARS;
+    const tab = S.upTab || 'level', maxed = c.level >= R.maxLevel(c.tier), mates = upMates(c), topStar = c.pro && (c.stars || 0) >= R.MAX_STARS;
     let after = c, body = '', btn = '';
     if (tab === 'level') {
       const food = upFood(c), pick = (S.upSel || []).filter(id => food.some(f => f.uid === id)), gain = pick.reduce((t, id) => t + xpOf(food.find(f => f.uid === id), c), 0);
@@ -470,7 +470,7 @@
   // feed the fewest, cheapest cards that reach the goal level
   function upAuto(toMax) {
     const c = S.st.cards.find(x => x.uid === S.up), food = upFood(c).slice().sort((a, b) => a.tier - b.tier || (a.base === c.base) - (b.base === c.base) || a.level - b.level), sel = [];
-    const goal = toMax ? R.MAX_LEVEL : c.level + 1;
+    const goal = toMax ? R.maxLevel(c.tier) : c.level + 1;
     let gain = 0;
     for (const f of food) { if (R.addXp(c.level, c.xp || 0, c.tier, gain).level >= goal) break; sel.push(f.uid); gain += xpOf(f, c); }
     S.upSel = sel;

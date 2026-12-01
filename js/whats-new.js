@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 666, t: 'Vault: new power scale. Bronze 50s and 60s up to Galaxy 1,000+. Rarer cards take more levels to max.' },
   { v: 664, t: 'Vault tour: nothing gets cut off at the top or bottom.' },
   { v: 662, t: 'Vault: every tier is now a clear band, Bronze 50s, Silver 70s, Gold 90s, then 100s and up to Galaxy.' },
   { v: 660, t: 'Vault: card ratings now read 50s to 60s at Bronze, 70s to 80s at Silver, 90s and up at Gold.' },

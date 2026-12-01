@@ -102,7 +102,7 @@
     const pool = BYTIER[t].map(id => [id, (CAT[id].season >= R.RECENT_FROM ? 0 : 100) - R.RECENT_SHARE[t] + rnd() * 100]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
     for (const id of pool) { const b = id.split('@')[0]; if (!seen[b]) { seen[b] = 1; ids.push(id); } if (ids.length === 5) break; }
     let best = 1, gap = null;
-    for (let l = 1; l <= R.MAX_LEVEL; l++) {
+    for (let l = 1; l <= R.maxLevel(t); l++) {
       const g = avg(ids.map(id => catSnap(id, l, 0, 0))), x = Math.abs(g - Math.floor(myAvg * R.BOT_FACTOR / 100));
       if (gap === null || x < gap) { gap = x; best = l; }
     }
@@ -336,7 +336,7 @@
     vault_feed({ p_target, p_food }) {
       const d = need(), tg = owned(d, p_target), food = (p_food || []).map(Number);
       if (!tg) fail('That card is not yours.');
-      if (tg.level >= R.MAX_LEVEL) fail('Already level 10.');
+      if (tg.level >= R.maxLevel(CAT[tg.card_id].tier)) fail('Already max level.');
       if (!food.length || new Set(food).size !== food.length || food.indexOf(p_target) >= 0) fail('Pick cards to feed.');
       if (food.some(id => !owned(d, id))) fail('Those cards are not yours.');
       if (food.some(id => d.lineup.indexOf(id) >= 0)) fail('Take them out of the lineup first.');
