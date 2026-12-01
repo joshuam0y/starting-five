@@ -531,3 +531,36 @@
 .vx-shield svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vx-shield b { position: relative; z-index: 2; font: 700 22px Oswald, sans-serif; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); margin-top: -4px; }
 @media (max-width: 560px) { .vx-shield { width: 50px; height: 58px; } .vx-shield b { font-size: 17px; } }
+
+/* top strip: picks, board rank with a thick bar, coins, energy */
+.vx-top { gap: 10px; }
+.vx-picks-big { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; padding: 4px 10px; border-radius: 12px; background: var(--vx-bg2); border: 1px solid var(--vx-line); line-height: 1; }
+.vx-picks-big b { font: 700 30px Oswald, sans-serif; color: var(--vx-muted); }
+.vx-picks-big small { font: 600 10px Oswald, sans-serif; letter-spacing: .12em; color: var(--vx-muted); }
+.vx-picks-big.has { border-color: var(--vx-gold); box-shadow: 0 0 12px rgba(212, 175, 55, .35); }
+.vx-picks-big.has b { color: var(--vx-gold); }
+.vx-rankmini { display: flex; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 130px; text-decoration: none; color: inherit; }
+.vx-shield.sm { width: 34px; height: 40px; flex: none; }
+.vx-shield.sm b { font-size: 13px; margin-top: -2px; }
+.vx-rm-t { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.vx-rm-t small { font: 700 12px Oswald, sans-serif; letter-spacing: .1em; color: var(--t1); }
+.vx-rm-bar { display: block; height: 14px; border-radius: 7px; background: #000; border: 1px solid var(--vx-line); overflow: hidden; }
+.vx-rm-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--t2), var(--t1)); border-radius: 7px; transition: width .4s; }
+/* home, quests */
+.vx-playbig { width: 100%; font-size: 26px; padding: 16px; letter-spacing: .14em; }
+.vx-playbig.pulse { animation: vxPulse 1.4s infinite; }
+@keyframes vxPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, .6); } 50% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); } }
+.vx-play-links { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.vx-play-links a:not(.vx-btn), .vx-more { color: var(--vx-muted); font: 600 12px Oswald, sans-serif; letter-spacing: .1em; text-decoration: none; }
+.vx-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.vx-offer { text-align: left; padding: 12px; border-radius: 12px; background: var(--vx-bg2); border: 1px solid var(--vx-gold); color: var(--vx-text); cursor: pointer; }
+.vx-offer b { display: block; font: 600 16px Oswald, sans-serif; color: var(--vx-gold); }
+.vx-offer small { color: var(--vx-muted); }
+.vx-chal-t { padding: 8px 0; border-top: 1px solid var(--vx-line); }
+.vx-chal-t > b { font: 700 14px Oswald, sans-serif; letter-spacing: .1em; color: var(--t1); }
+.vx-chals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
+.vx-chal { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--vx-bg2); border: 1px solid var(--vx-line); }
+.vx-chal b { font: 600 14px Oswald, sans-serif; color: var(--vx-gold); }
+.vx-chal small { color: var(--vx-muted); font-size: 11px; }
+.vx-chal.claimed { opacity: .55; }
+.vx-mis .vx-lock { width: 16px; height: 16px; }

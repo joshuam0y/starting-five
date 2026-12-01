@@ -43,7 +43,32 @@
     const recent = rnd() * 100 < R.RECENT_SHARE[t], pool = (recent ? NEWT : OLDT)[t];
     return pickOne(pool.length ? pool : BYTIER[t]);
   };
-  function bump(d, k, n) { const dd = d.daily[day()] = d.daily[day()] || { counts: {}, claimed: [] }; dd.counts[k] = (dd.counts[k] || 0) + n; }
+  function bump(d, k, n) {
+    const dd = d.daily[day()] = d.daily[day()] || { counts: {}, claimed: [] }; dd.counts[k] = (dd.counts[k] || 0) + n;
+    d.weekly = d.weekly || {}; const wk = d.weekly[R.weekNum(day())] = d.weekly[R.weekNum(day())] || { counts: {}, claimed: [] }; wk.counts[k] = (wk.counts[k] || 0) + n;
+    d.life = d.life || { counts: {}, claimed: [] }; d.life.counts[k] = (d.life.counts[k] || 0) + n;
+  }
+  function lifeVal(d, k) {
+    if (k === 'cards') return d.cards.length;
+    if (k === 'rank') return d.board ? Math.floor(d.board.step / 3) : 0;
+    if (k === 'pros') return d.cards.filter(c => c.pro).length;
+    if (k === 'sets') return d.claims.length;
+    return ((d.life || { counts: {} }).counts[k]) || 0;
+  }
+  function timedView(d) {
+    let t = d.timed;
+    if (t && t.picked && Date.now() > t.expires) t = d.timed = null;
+    if (!t) { const pool = R.TIMED.slice(), offers = []; while (offers.length < 3) offers.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0].id); t = d.timed = { offers, picked: null, base: null, expires: null }; }
+    let prog = 0;
+    if (t.picked) { const q = R.TIMED.find(x => x.id === t.picked); prog = Math.max(0, lifeVal(d, q.key) - ((t.base || {})[q.key] || 0)); }
+    return { offers: t.offers.slice(), picked: t.picked, prog, left: t.picked ? Math.max(0, Math.floor((t.expires - Date.now()) / 1000)) : null };
+  }
+  function rollBase(d, base, n, cap) {
+    if (room(d) < n) fail('Make room for ' + n + ' cards first (250 max).');
+    const out = [];
+    for (let i = 0; i < n; i++) { const r = Math.floor(rnd() * 100); let t = r < 8 ? base + 1 : r < 54 ? base : r < 86 ? base - 1 : base - 2; t = Math.max(0, Math.min(t, cap, 9)); out.push(snap(d, give(d, randCard(t), 1))); }
+    return out;
+  }
 
   function syncEnergy(w) {
     const now = Date.now();
@@ -99,13 +124,8 @@
     if (forfeit) { coins = 0; picks = 0; }
     d.wallet.coins += coins; d.wallet.picks += picks;
     if (!forfeit) (m.my_cards || []).forEach(c => { const o = owned(d, c.uid); if (o) o.games = (o.games || 0) + 1; });
-    if (m.kind === 'ranked') {
-      delta = R.elo(d.ladder.rating, m.opp_rating == null ? d.ladder.rating : m.opp_rating, won);
-      d.ladder.rating = Math.max(0, d.ladder.rating + delta); d.ladder.games++; if (won) d.ladder.wins++; else d.ladder.losses++;
-      const wk = d.weeks[week()] = d.weeks[week()] || { points: 0, wins: 0, games: 0, claimed: false };
-      wk.points += R.weekPoints(won); wk.wins += won ? 1 : 0; wk.games++;
-      bump(d, 'ranked', 1);
-    }
+    if (m.kind === 'chal' && won && !forfeit) { d.chal = d.chal || {}; const k = m.chal_tier + ':' + m.chal_idx; d.chal[k] = d.chal[k] || { wins: 0, claimed: false }; d.chal[k].wins++; }
+    if (m.kind === 'ranked') bump(d, 'ranked', 1);
     bump(d, 'games', 1);
     if (won) bump(d, 'wins', 1);
     if (won && m.my_wins === 4) bump(d, 'sweeps', 1);
@@ -132,7 +152,7 @@
       const lastWk = d.weeks[week() - 7];
       let prize = null;
       if (lastWk && !lastWk.claimed) prize = { rank: 1, coins: prizeOf(1) };
-      save(d);
+      timedView(d); save(d);
       return clone({
         allowed: true, day: dn,
         wallet: { coins: w.coins, energy: w.energy, next_in: w.energy >= R.ENERGY_MAX ? 0 : Math.max(0, R.ENERGY_SEC - Math.floor((Date.now() - w.energy_at) / 1000)),
@@ -140,6 +160,11 @@
         cards: d.cards.map(o => snap(d, o)), lineup: d.lineup, board: boardView(d),
         missions: R.missionsFor(dn).map(m => Object.assign({}, m, { prog: dd.counts[m.key] || 0, claimed: dd.claimed.indexOf(m.id) >= 0 })),
         ladder: { rating: d.ladder.rating, games: d.ladder.games, wins: d.ladder.wins, losses: d.ladder.losses, week_points: (d.weeks[week()] || {}).points || 0 },
+        weekly: (() => { const wn = R.weekNum(day()), wk = (d.weekly || {})[wn] || { counts: {}, claimed: [] };
+          return { week: wn, quests: R.weeklyFor(wn).map(q => Object.assign({}, q, { prog: wk.counts[q.key] || 0, claimed: wk.claimed.indexOf(q.id) >= 0 })), pack: wk.claimed.indexOf('pack') >= 0 }; })(),
+        life: R.LIFE.map(q => Object.assign({}, q, { val: lifeVal(d, q.key), claimed: ((d.life || {}).claimed || []).indexOf(q.id) >= 0 })),
+        timed: timedView(d),
+        chal: Object.keys(d.chal || {}).map(k => { const [tier, idx] = k.split(':').map(Number); return { tier, idx, wins: d.chal[k].wins, claimed: !!d.chal[k].claimed }; }),
         sets_claimed: d.claims, limit: R.CARD_LIMIT, prize,
         match: live ? matchView(live) : null
       });
@@ -185,24 +210,70 @@
       bump(d, 'packs', 1); save(d);
       return { cards };
     },
-    vault_start_match({ p_kind }) {
+    vault_start_match({ p_kind, p_tier, p_idx }) {
       const d = need();
-      if (p_kind !== 'bot' && p_kind !== 'ranked') fail('No such game.');
+      if (p_kind !== 'ranked' && p_kind !== 'chal') fail('No such game.');
       const live = d.matches.filter(m => m.status === 'live').pop();
       if (live) return matchView(live);
       if (d.wallet.energy < R.GAME_COST) fail('No energy left.');
       const mine = lineupCards(d);
       if (mine.length !== 5) fail('Set a lineup of five first.');
       const a = avg(mine), t = R.ladderTier(a);
-      const m = { id: d.matches.length + 1, kind: p_kind, tier: t, my_cards: mine, opp_cards: botFive(t, a), quarters: R.genQuarters(rnd), ot_q: R.genOt(rnd),
-        q: 0, q_at: Date.now(), log: [], my_used: [], opp_used: [], my_wins: 0, opp_wins: 0, status: 'live' };
-      if (p_kind === 'ranked') { m.opp_name = 'Ghost Five'; m.opp_rating = d.ladder.rating; } else { m.opp_name = pickOne(R.BOT_NAMES); m.opp_rating = null; }
+      const m = { id: d.matches.length + 1, kind: p_kind, tier: t, my_cards: mine, opp_cards: null, quarters: R.genQuarters(rnd), ot_q: R.genOt(rnd),
+        q: 0, q_at: Date.now(), log: [], my_used: [], opp_used: [], my_wins: 0, opp_wins: 0, status: 'live', opp_rating: null };
+      if (p_kind === 'chal') {
+        if (p_tier == null || p_idx == null || p_tier < 0 || p_tier > Math.floor(d.board.step / 3) || p_idx < 0 || p_idx > 4) fail('That challenge is locked.');
+        m.opp_cards = botFive(p_tier, Math.floor(a * 100 / R.BOT_FACTOR)); m.opp_name = R.CHAL_RULES[p_idx]; m.chal_tier = p_tier; m.chal_idx = p_idx;
+      } else { m.opp_cards = botFive(t, Math.floor(a * 100 / R.BOT_FACTOR)); m.opp_name = pickOne(R.BOT_NAMES); }
       if (d.wallet.energy >= R.ENERGY_MAX) d.wallet.energy_at = Date.now();
       d.wallet.energy -= R.GAME_COST;
-      d.matches.push(m); if (d.matches.length > 30) d.matches = d.matches.slice(-30).map((x, i) => x);
+      d.matches.push(m); if (d.matches.length > 30) d.matches = d.matches.slice(-30);
       save(d);
       return matchView(m);
     },
+    vault_claim_wq({ p_id }) {
+      const d = need(), wn = R.weekNum(day()), q = R.weeklyFor(wn).find(x => x.id === p_id);
+      if (!q) fail('Not one of this week\'s quests.');
+      d.weekly = d.weekly || {}; const wk = d.weekly[wn] = d.weekly[wn] || { counts: {}, claimed: [] };
+      if ((wk.counts[q.key] || 0) < q.goal) fail('Not done yet.');
+      if (wk.claimed.indexOf(p_id) >= 0) fail('Already claimed.');
+      wk.claimed.push(p_id); d.wallet.coins += q.coins; save(d); return { coins: q.coins };
+    },
+    vault_claim_wpack() {
+      const d = need(), wn = R.weekNum(day()), wk = (d.weekly || {})[wn];
+      if (!wk) fail('Finish the three quests first.');
+      if (wk.claimed.indexOf('pack') >= 0) fail('Already claimed.');
+      if (R.weeklyFor(wn).some(q => wk.claimed.indexOf(q.id) < 0)) fail('Claim all three quests first.');
+      const bt = Math.floor(d.board.step / 3), base = R.storeBase(R.ladderTier(avg(lineupCards(d))), bt);
+      const cards = rollBase(d, base, 5, bt); wk.claimed.push('pack'); save(d); return { cards, pack: R.TIERS[base] };
+    },
+    vault_claim_life({ p_id }) {
+      const d = need(), q = R.LIFE.find(x => x.id === p_id); if (!q) fail('No such milestone.');
+      d.life = d.life || { counts: {}, claimed: [] };
+      if (d.life.claimed.indexOf(p_id) >= 0) fail('Already claimed.');
+      if (lifeVal(d, q.key) < q.goal) fail('Not done yet.');
+      d.life.claimed.push(p_id); d.wallet.coins += q.coins; save(d); return { coins: q.coins };
+    },
+    vault_timed_pick({ p_id }) {
+      const d = need(); timedView(d);
+      if (d.timed.picked) fail('You already picked one.');
+      if (d.timed.offers.indexOf(p_id) < 0) fail('Not one of the three.');
+      d.timed.picked = p_id; d.timed.expires = Date.now() + R.TIMED_HOURS * 3600000; d.timed.base = Object.assign({}, (d.life || { counts: {} }).counts); save(d);
+      return timedView(d);
+    },
+    vault_claim_timed() {
+      const d = need(), v = timedView(d); if (!d.timed.picked) fail('Pick a quest first.');
+      const q = R.TIMED.find(x => x.id === d.timed.picked); if (v.prog < q.goal) fail('Not done yet.');
+      d.timed = null; d.wallet.coins += q.coins; save(d); return { coins: q.coins };
+    },
+    vault_claim_chal({ p_tier, p_idx }) {
+      const d = need(), c = (d.chal || {})[p_tier + ':' + p_idx];
+      if (!c || c.wins < R.CHAL_WINS) fail('Win 3 first.');
+      if (c.claimed) fail('Already claimed.');
+      const cards = rollBase(d, Math.min(9, p_tier + 1), 5, 9); c.claimed = true; save(d);
+      return { cards, pack: R.TIERS[Math.min(9, p_tier + 1)] };
+    },
+    vault_profile() { return null; },
     vault_play_quarter({ p_match, p_cards, p_boost }) {
       const d = need(), m = d.matches.find(x => x.id === p_match && x.status === 'live');
       if (!m) fail('That game is over.');

@@ -6,6 +6,9 @@
   const R = {};
 
   // ---------- tiers ----------
+  // the switch for the public launch: the menu tile, the menu link and the intro card show only when true.
+  // To launch, also set vault_can in supabase/vault.sql to "select me is not null", add a line to js/whats-new.js and bump sw.js.
+  R.LAUNCHED = false;
   R.TIERS = ['BRONZE', 'SILVER', 'GOLD', 'EMERALD', 'SAPPHIRE', 'RUBY', 'AMETHYST', 'DIAMOND', 'PINK DIAMOND', 'GALAXY'];
   R.TIER_OVR = [0, 76, 80, 83, 86, 89, 92, 95, 97, 99];        // base tier: the highest whose overall floor the season reaches
   R.TIER_MULT = [100, 108, 116, 125, 135, 146, 158, 171, 185, 200];   // percent on every power number
@@ -219,6 +222,41 @@
   // a card from a board, a pack or a bot five is a recent one (2023-24 on) this often, by tier; legends fill the rest
   R.RECENT_FROM = 2024;
   R.RECENT_SHARE = [100, 95, 85, 70, 60, 50, 40, 40, 40, 40];
+
+
+  // ---------- quests (mirrors vault_weekly_defs, vault_life_defs, vault_timed_defs in supabase/vault.sql) ----------
+  R.WEEKLY = [
+    { id: 'w_win10', label: 'Win 10 games', key: 'wins', goal: 10, coins: 800 }, { id: 'w_play20', label: 'Play 20 games', key: 'games', goal: 20, coins: 700 },
+    { id: 'w_pick25', label: 'Flip 25 board tiles', key: 'picks', goal: 25, coins: 600 }, { id: 'w_feed20', label: 'Feed 20 cards', key: 'fed', goal: 20, coins: 600 },
+    { id: 'w_pack3', label: 'Buy 3 packs', key: 'packs', goal: 3, coins: 600 }, { id: 'w_sweep2', label: 'Win 2 games 4-0', key: 'sweeps', goal: 2, coins: 900 },
+    { id: 'w_rank5', label: 'Play 5 games', key: 'ranked', goal: 5, coins: 700 }
+  ];
+  R.weekNum = day => { const mon = day - ((day + 3) % 7); return Math.round((mon - 4) / 7); };   // Mondays since 1970-01-05
+  R.weeklyFor = wk => [0, 1, 2].map(k => R.WEEKLY[(3 * wk + k) % R.WEEKLY.length]);
+  const L = (id, label, key, goal, coins) => ({ id, label, key, goal, coins });
+  R.LIFE = [
+    L('l_win10', 'Win 10 games', 'wins', 10, 500), L('l_win50', 'Win 50 games', 'wins', 50, 1000), L('l_win100', 'Win 100 games', 'wins', 100, 2000),
+    L('l_win250', 'Win 250 games', 'wins', 250, 4000), L('l_win500', 'Win 500 games', 'wins', 500, 8000), L('l_win1000', 'Win 1,000 games', 'wins', 1000, 10000),
+    L('l_game25', 'Play 25 games', 'games', 25, 500), L('l_game250', 'Play 250 games', 'games', 250, 2000),
+    L('l_pick100', 'Flip 100 tiles', 'picks', 100, 500), L('l_pick500', 'Flip 500 tiles', 'picks', 500, 1500), L('l_pick2000', 'Flip 2,000 tiles', 'picks', 2000, 4000),
+    L('l_pack10', 'Buy 10 packs', 'packs', 10, 500), L('l_pack50', 'Buy 50 packs', 'packs', 50, 2000),
+    L('l_feed50', 'Feed 50 cards', 'fed', 50, 700), L('l_sweep5', 'Win 5 games 4-0', 'sweeps', 5, 1000),
+    L('l_card50', 'Own 50 cards', 'cards', 50, 500), L('l_card150', 'Own 150 cards', 'cards', 150, 2000),
+    L('l_pro1', 'Make a Pro', 'pros', 1, 500), L('l_pro10', 'Own 10 Pros', 'pros', 10, 2500),
+    L('l_set1', 'Finish a set', 'sets', 1, 500), L('l_set10', 'Finish 10 sets', 'sets', 10, 3000),
+    L('l_rank1', 'Reach a SILVER board', 'rank', 1, 1000), L('l_rank2', 'Reach a GOLD board', 'rank', 2, 2000), L('l_rank3', 'Reach an EMERALD board', 'rank', 3, 3000),
+    L('l_rank4', 'Reach a SAPPHIRE board', 'rank', 4, 5000), L('l_rank5', 'Reach a RUBY board', 'rank', 5, 7000), L('l_rank6', 'Reach an AMETHYST board', 'rank', 6, 9000),
+    L('l_rank7', 'Reach a DIAMOND board', 'rank', 7, 10000)
+  ];
+  R.TIMED = [
+    L('t_win3', 'Win 3 games', 'wins', 3, 500), L('t_play5', 'Play 5 games', 'games', 5, 400), L('t_pick8', 'Flip 8 tiles', 'picks', 8, 400),
+    L('t_feed10', 'Feed 10 cards', 'fed', 10, 450), L('t_pack1', 'Buy a pack', 'packs', 1, 350), L('t_sweep1', 'Win a game 4-0', 'sweeps', 1, 600)
+  ];
+  R.TIMED_HOURS = 24;
+  // bot challenges, five rules for each board tier: win 3 for a 5 card pack one tier above (1 energy a game)
+  R.CHAL_RULES = ['ALL PROS', 'ONE TEAM', 'ALL GUARDS', 'ALL BIGS', 'ALL LEGENDS'];
+  R.CHAL_NOTE = ['Five Pros', 'Five players from one team', 'Five guards', 'Five big men', 'Five players from before 2024'];
+  R.CHAL_WINS = 3;
 
   root.VAULT_RULES = R;
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
