@@ -690,3 +690,6 @@
   .vx-chal:hover { border-color: var(--vx-gold); transform: translateY(-2px); }
   .vx-tile:not(.open):hover { transform: translateY(-3px) scale(1.04); }
 }
+
+/* big cards (detail sheet, reveals, effects, tour) use their full picture; only small cards cap it */
+.vx-sheet.detail .vc .vc-face, .vx-flip .vc .vc-face, .vx-fx-card .vc .vc-face, .vx-t-card .vc .vc-face, .vx-sheet.detail .vc .hs.vc-face, .vx-flip .vc .hs.vc-face, .vx .vx-fx-card .hs.vc-face, .vx .vx-t-card .hs.vc-face { max-height: none; margin-top: 12%; }
