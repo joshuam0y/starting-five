@@ -820,3 +820,8 @@
   .vx-t-card .vc { --w: min(280px, 25dvh); }
   .vx-t-cards .vc { --w: min(184px, 22dvh); }
 }
+
+/* store info sheet */
+.vx-info { text-align: left; margin-bottom: 12px; } .vx-info p { margin: 0 0 8px; }
+.vx-info .vx-odds { margin: 8px 0; }
+.vx-info-i { display: flex; justify-content: center; margin-bottom: 8px; } .vx-info-i .vx-bi { width: 56px; height: 56px; } .vx-info-i .vx-bi svg { width: 32px; height: 32px; }
