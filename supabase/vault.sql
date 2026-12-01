@@ -49,6 +49,8 @@ create table if not exists public.vault_matches (
   created_at timestamptz not null default now()
 );
 create index if not exists vault_matches_user on public.vault_matches (user_id, status);
+-- the pick clock: when the current quarter opened. 4 s for the last quarter's replay, then 15 s to pick, then 6 s for a slow phone.
+alter table public.vault_matches add column if not exists q_at timestamptz not null default now();
 create table if not exists public.vault_ladder (user_id uuid primary key, rating int not null default 1000, games int not null default 0, wins int not null default 0, losses int not null default 0, updated_at timestamptz not null default now());
 create table if not exists public.vault_weeks (week date not null, user_id uuid not null, points int not null default 0, wins int not null default 0, games int not null default 0, claimed boolean not null default false, primary key (week, user_id));
 create table if not exists public.vault_sets (id text primary key, name text not null, kind text not null, cards text[] not null, coins int not null, reward text not null, pack int not null);
@@ -222,14 +224,11 @@ begin
   lad := vault_ladder_tier(vault_avg(vault_lineup_cards(me)));
   base := least(lad, bt);
   tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'top', 'card', vault_cat_snap(vault_rand_card(bt), (array[1,4,7])[p_step % 3 + 1], 0, 0)));
-  for k in 0..16 loop
+  for k in 0..23 loop
     if k < 2 then t := least(base + 1, bt);
     else x := random(); t := greatest(0, case when x < 0.5 then base when x < 0.85 then base - 1 else base - 2 end); end if;
     tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'card', 'card', vault_cat_snap(vault_rand_card(t), 1, 0, 0)));
   end loop;
-  for k in 1..5 loop tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'coins', 'coins', (30 + 20 * bt) * (1 + floor(random() * 3)::int))); end loop;
-  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'energy'));
-  tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'boost', 'boost', (array['hot','clamp','pass','clutch'])[floor(random() * 4)::int + 1]));
   select jsonb_agg(e || '{"open":false}'::jsonb order by random()) into tiles from jsonb_array_elements(tiles) e;
   insert into vault_boards (user_id, step, tiles, updated_at) values (me, p_step, tiles, now())
   on conflict (user_id) do update set step = excluded.step, tiles = excluded.tiles, updated_at = now();
@@ -276,7 +275,8 @@ create or replace function public.vault_match_view(p_id bigint) returns jsonb la
     'mine', m.my_cards, 'opp', m.opp_cards, 'my_used', to_jsonb(m.my_used), 'opp_used', to_jsonb(m.opp_used),
     'quarters', (select jsonb_agg(e order by i) from jsonb_array_elements(m.quarters) with ordinality a(e, i) where m.status <> 'live' or i <= m.q + 1),
     'ot', case when (m.status = 'live' and m.q = 4) or jsonb_array_length(m.log) = 5 then m.ot_q else null end,
-    'q', m.q, 'log', m.log, 'my_wins', m.my_wins, 'opp_wins', m.opp_wins, 'status', m.status, 'reward', m.reward)
+    'q', m.q, 'log', m.log, 'my_wins', m.my_wins, 'opp_wins', m.opp_wins, 'status', m.status, 'reward', m.reward,
+    'q_left', greatest(0, least(15, ceil(19 - extract(epoch from now() - m.q_at))))::int)
   from vault_matches m where m.id = p_id
 $$;
 -- a bot five: five different players from the ladder tier, all at the level that brings their average closest to 96% of yours
@@ -412,13 +412,21 @@ begin
 end $$;
 
 create or replace function public.vault_play_quarter(p_match bigint, p_cards bigint[], p_boost text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me uuid := vault_uid(); m vault_matches; w vault_wallet; q jsonb; n int; mine jsonb; oppi int[]; oppc jsonb; ms int; os int; win text; bo text := nullif(p_boost, ''); ot boolean;
+declare me uuid := vault_uid(); m vault_matches; w vault_wallet; q jsonb; n int; mine jsonb; oppi int[]; oppc jsonb; ms int; os int; win text; bo text := nullif(p_boost, ''); ot boolean; late boolean; usedi int[]; autoi int[];
 begin
   select * into m from vault_matches where id = p_match and user_id = me for update;
   if not found or m.status <> 'live' then raise exception 'That game is over.'; end if;
   ot := m.q >= 4;
   q := case when ot then m.ot_q else m.quarters->m.q end;
   n := (q->>'n')::int;
+  -- past the pick clock: the server picks your best fit, no boost
+  late := now() > m.q_at + interval '25 seconds';
+  if late then
+    bo := null;
+    select coalesce(array_agg((o - 1)::int), '{}') into usedi from jsonb_array_elements(m.my_cards) with ordinality a(c, o) where (c->>'uid')::bigint = any (m.my_used);
+    autoi := case when ot then vault_bot_ot_pick(m.my_cards, q) else vault_bot_pick(m.my_cards, usedi, q) end;
+    p_cards := array(select (m.my_cards->x->>'uid')::bigint from unnest(autoi) with ordinality u(x, o) order by o);
+  end if;
   if coalesce(array_length(p_cards, 1), 0) <> n or (select count(distinct x) from unnest(p_cards) x) <> n then raise exception 'Pick % card(s).', n; end if;
   if (select count(*) from jsonb_array_elements(m.my_cards) c where (c->>'uid')::bigint = any (p_cards)) <> n then raise exception 'Those cards are not in this game.'; end if;
   if not ot and p_cards && m.my_used then raise exception 'A card plays one quarter.'; end if;
@@ -434,13 +442,13 @@ begin
   ms := vault_side_q(mine, q, bo, false);
   os := vault_side_q(oppc, q, null, bo = 'clamp');
   win := case when ms > os then 'me' when os > ms then 'opp' else 'tie' end;
-  m.log := m.log || jsonb_build_array(jsonb_build_object('q', m.q, 'my', to_jsonb(p_cards), 'opp', to_jsonb(oppi), 'ms', ms, 'os', os, 'boost', bo, 'w', win));
+  m.log := m.log || jsonb_build_array(jsonb_build_object('q', m.q, 'my', to_jsonb(p_cards), 'opp', to_jsonb(oppi), 'ms', ms, 'os', os, 'boost', bo, 'w', win, 'auto', late));
   if not ot then
     m.my_used := m.my_used || p_cards; m.opp_used := m.opp_used || oppi;
     if win = 'me' then m.my_wins := m.my_wins + 1; elsif win = 'opp' then m.opp_wins := m.opp_wins + 1; end if;
     m.q := m.q + 1;
   end if;
-  update vault_matches set log = m.log, my_used = m.my_used, opp_used = m.opp_used, my_wins = m.my_wins, opp_wins = m.opp_wins, q = m.q where id = m.id;
+  update vault_matches set log = m.log, my_used = m.my_used, opp_used = m.opp_used, my_wins = m.my_wins, opp_wins = m.opp_wins, q = m.q, q_at = now() where id = m.id;
   if ot then
     -- an overtime tie goes to the five with more total strength, then to you
     perform vault_finish(me, m.id, win = 'me' or (win = 'tie' and vault_avg(m.my_cards) >= vault_avg(m.opp_cards)), false);

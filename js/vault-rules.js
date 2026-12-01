@@ -16,6 +16,7 @@
   // ---------- card stats ----------
   R.STATS = ['off', 'def', 'reb', 'pm'];
   R.STAT_LABEL = { off: 'OFF', def: 'DEF', reb: 'REB', pm: 'PM' };
+  R.STAT_NAME = { off: 'Offense', def: 'Defense', reb: 'Rebounding', pm: 'Playmaking' };
   R.MAX_LEVEL = 10; R.MAX_STARS = 3;
   R.LEVEL_PCT = 3;     // +3% per level above 1
   R.STAR_PCT = 6;      // +6% per star
@@ -95,6 +96,9 @@
 
   // ---------- games ----------
   R.POS_BONUS = 15;    // a quarter that favors a position: +15% for those cards
+  R.PICK_SECS = 15;    // the pick clock each quarter
+  R.REPLAY_SECS = 4;   // the last quarter plays out first
+  R.PICK_HARD = 25;    // the server picks for you after this many seconds
   R.POS_LOCK = 40;     // a quarter locked to a position: other cards lose 40%
   R.posGroup = pos => { const p = String(pos || '').split('-')[0]; return p === 'C' ? 'C' : (p === 'PG' || p === 'SG') ? 'G' : 'F'; };
   R.POS_NAME = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
@@ -166,11 +170,11 @@
   R.weeklyPrize = rank => { for (const [r, c] of R.WEEKLY) if (rank <= r) return c; return 0; };
 
   // ---------- the board ----------
-  // 25 tiles: the top card, 17 cards, 5 coin piles, an energy refill and a boost
-  R.BOARD_CARDS = 17; R.BOARD_COINS = 5;
+  // 25 tiles, all players: the top card and 24 more
+  R.BOARD_CARDS = 24;
   R.topLevel = step => [1, 4, 7][step % 3];
   R.boardCoins = (bt, roll3) => (30 + 20 * bt) * (1 + roll3);
-  // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 17 one above
+  // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 24 one above
   R.boardTier = (k, ladder, bt, rnd) => {
     const base = Math.min(ladder, bt);
     if (k < 2) return Math.min(base + 1, bt);

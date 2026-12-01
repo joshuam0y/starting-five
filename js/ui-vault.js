@@ -46,8 +46,8 @@
       <img class="vc-face" src="${face(c)}" alt="">
       <span class="vc-pro">${stars}</span>
       <b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(season)} ${esc(c.team)} | ${esc(String(c.pos).split('-')[0])}</small>
-      <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
-      <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}</div></div>`;
+      <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}" title="${R.STAT_NAME[s]}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
+      <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}${o.pv != null ? `<span class="vc-pv">+${fmt(o.pv)}<small>THIS QUARTER</small></span>` : ''}</div></div>`;
   }
   const silhouette = c => `<div class="vc sm ghost ${TIER_CLS(c.tier)}"><div class="vc-in"><span class="vc-tier">${esc(R.TIERS[c.tier])}</span><span class="vc-ghost"></span><b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(short(c.season))} ${esc(c.team)}</small></div></div>`;
 
@@ -66,7 +66,7 @@
     const live = S.st.match;
     const v = S.view === 'game' || (live && S.view === 'home' && S.resume) ? 'game' : S.view;
     const body = { home, board, store, cards, sets, ladder, game }[v] || home;
-    APP.innerHTML = `<div class="vx">${topBar()}<div class="vx-body">${body()}</div>${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
+    APP.innerHTML = `<div class="vx${v === 'game' ? ' vx-g' : ''}">${v === 'game' ? topBar().split('<nav')[0] : topBar()}<div class="vx-body">${body()}</div>${S.anim ? animHtml() : ''}${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}</div>`;
   }
 
   // ---------- team pick ----------
@@ -210,31 +210,76 @@
     if (!m) { S.view = 'home'; return home(); }
     const ot = m.status === 'live' && m.q === 4, q = m.status === 'live' ? (ot ? m.ot : m.quarters[m.q]) : null;
     const used = m.my_used || [], oppUsed = m.opp_used || [], sel = S.sel;
-    const board = [0, 1, 2, 3].map(i => { const l = m.log[i]; return `<span class="vx-q${l ? ' ' + l.w : ''}${m.status === 'live' && m.q === i ? ' now' : ''}">Q${i + 1}${l ? '<small>' + fmt(l.ms) + '-' + fmt(l.os) + '</small>' : ''}</span>`; }).join('') +
+    const board = [0, 1, 2, 3].map(i => { const l = m.log[i]; const qq = m.quarters[i]; return `<span class="vx-q${l ? ' ' + l.w : ''}${m.status === 'live' && m.q === i ? ' now' : ''}"${qq ? ` title="Q${i + 1}: ${quarterLabel(qq)}${l ? ' | ' + fmt(l.ms) + ' to ' + fmt(l.os) : ''}"` : ''}>Q${i + 1}${l ? '<small>' + fmt(l.ms) + '-' + fmt(l.os) + '</small>' : ''}</span>`; }).join('') +
       (m.log.length === 5 || ot ? `<span class="vx-q${m.log[4] ? ' ' + m.log[4].w : ''}${ot ? ' now' : ''}">OT${m.log[4] ? '<small>' + fmt(m.log[4].ms) + '-' + fmt(m.log[4].os) + '</small>' : ''}</span>` : '');
     const boosts = S.st.wallet.boosts || {};
     const usable = q ? R.BOOST_KEYS.filter(k => (boosts[k] || 0) > 0 && (ot ? R.BOOSTS[k].ot : R.BOOSTS[k].q) && (k !== 'pass' || (q.rule && q.rule.t === 'lock'))) : [];
-    const last = S.lastLog;
-    return `<div class="vx-score"><span><b>YOU</b><big>${m.my_wins}</big></span><span class="vx-qs">${board}</span><span><b>${esc(m.opp_name.toUpperCase())}</b><big>${m.opp_wins}</big></span></div>
+    if (q && !S.anim) { const key = m.id + ':' + m.q; if (S.dlKey !== key) { S.dlKey = key; S.deadline = Date.now() + (m.q_left != null ? m.q_left : R.PICK_SECS) * 1000; } }
+    const left = q && S.deadline ? Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)) : 0;
+    return `<div class="vx-score"><span><b>YOU</b><big>${m.my_wins}</big></span><span class="vx-mid"><span class="vx-qs">${board}</span>${q ? `<span class="vx-clock${left <= 5 ? ' low' : ''}"><i id="vxBar" style="width:${Math.round(100 * left / R.PICK_SECS)}%"></i><b id="vxClk">0:${String(left).padStart(2, '0')}</b></span>` : ''}</span><span><b>${esc(m.opp_name.toUpperCase())}</b><big>${m.opp_wins}</big></span></div>
       <div class="vx-row opp">${m.opp.map((c, i) => cardHtml(c, { small: true, used: oppUsed.indexOf(i) >= 0 && !ot, hi: q ? q.stats : null })).join('')}</div>
-      ${last ? lastHtml(m, last) : ''}
       ${q ? `<div class="vx-qcard${q.n === 2 ? ' dbl' : ''}"><small>${ot ? 'OVERTIME' : 'QUARTER ' + (m.q + 1)}</small><b>${quarterLabel(q)}</b>
           <span>${q.n === 2 ? 'TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span></div>
-        <div class="vx-row mine">${m.mine.map(c => cardHtml(c, { small: true, used: !ot && used.indexOf(c.uid) >= 0, sel: sel.indexOf(c.uid) >= 0, hi: q.stats, attr: !ot && used.indexOf(c.uid) >= 0 ? '' : ` data-qpick="${c.uid}"` })).join('')}</div>
+        <div class="vx-row mine">${m.mine.map(c => cardHtml(c, { small: true, used: !ot && used.indexOf(c.uid) >= 0, sel: sel.indexOf(c.uid) >= 0, hi: q.stats, pv: !ot && used.indexOf(c.uid) >= 0 ? null : R.cardQ(c, q, S.boost === 'pass'), attr: !ot && used.indexOf(c.uid) >= 0 ? '' : ` data-qpick="${c.uid}"` })).join('')}</div>
         ${usable.length ? `<div class="vx-bh">BOOST <small>optional | used up when you lock</small></div><div class="vx-boosts pick">${usable.map(k => `<button type="button" class="vx-bchip${S.boost === k ? ' on' : ''}" data-boost="${k}"><b>${R.BOOSTS[k].name} <i>x${boosts[k]}</i></b><small>${R.BOOSTS[k].text}</small></button>`).join('')}</div>` : ''}
-        <div class="vx-play"><button type="button" class="vx-btn gold big" data-act="lock"${sel.length === q.n ? '' : ' disabled'}>LOCK ${sel.length}/${q.n}</button>
-          <button type="button" class="vx-btn" data-act="forfeit">FORFEIT</button></div>`
+        <div class="vx-play g"><button type="button" class="vx-btn" data-act="forfeit">FORFEIT</button><button type="button" class="vx-btn gold big" data-act="lock"${sel.length === q.n ? '' : ' disabled'}>LOCK ${sel.length}/${q.n}</button></div>`
       : `<div class="vx-end ${m.status}"><h2>${m.status === 'won' ? 'WIN' : 'LOSS'}</h2><p>${m.my_wins}-${m.opp_wins}${m.log.length === 5 ? ' | OT' : ''}</p>
           ${m.reward ? `<p>+${fmt(m.reward.coins)} COINS | ${m.reward.picks} BOARD PICK${m.reward.picks === 1 ? '' : 'S'}${m.reward.rating != null ? ' | ' + (m.reward.rating >= 0 ? '+' : '') + m.reward.rating + ' RATING' : ''}</p>` : ''}
           <a class="vx-btn gold big" href="#/vault/board">TO THE BOARD</a><a class="vx-btn" href="#/vault/home">HOME</a></div>`}`;
   }
-  function lastHtml(m, l) {
-    const q = l.q === 4 ? m.ot : m.quarters[l.q];
+  // the quarter plays out: a game clock runs down while both scores climb
+  function animHtml() {
+    const a = S.anim, m = a.m, l = a.l, q = l.q === 4 ? m.ot : m.quarters[l.q];
     const mine = l.my.map(id => m.mine.find(c => c.uid === id)), opp = l.opp.map(i => m.opp[i]);
-    return `<div class="vx-last ${l.w}"><small>${l.q === 4 ? 'OT' : 'Q' + (l.q + 1)} | ${quarterLabel(q)}${l.boost ? ' | ' + R.BOOSTS[l.boost].name : ''}</small>
-      <div class="vx-vs"><div class="vx-side"><div class="vx-row">${mine.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts">${fmt(l.ms)}</b></div><i>VS</i><div class="vx-side"><div class="vx-row">${opp.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts">${fmt(l.os)}</b></div></div>
-      <strong>${l.w === 'me' ? 'YOUR QUARTER' : l.w === 'opp' ? 'THEIR QUARTER' : 'TIED'}</strong></div>`;
+    return `<div class="vx-ov reveal vx-po" data-act="animskip"><div class="vx-po-in">
+      <small>${l.q === 4 ? 'OVERTIME' : 'QUARTER ' + (l.q + 1)} | ${quarterLabel(q)}${l.boost ? ' | ' + R.BOOSTS[l.boost].name : ''}</small>
+      ${l.auto ? '<em class="vx-po-auto">TIME RAN OUT. BEST CARD PICKED FOR YOU.</em>' : ''}
+      <b class="vx-gclk" id="vxG">${l.q === 4 ? '5:00' : '12:00'}</b>
+      <div class="vx-vs"><div class="vx-side"><small>YOU</small><div class="vx-row">${mine.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts" id="vxMs">0</b></div><i>VS</i>
+        <div class="vx-side"><small>${esc(m.opp_name.toUpperCase())}</small><div class="vx-row">${opp.map(c => cardHtml(c, { small: true, hi: q.stats })).join('')}</div><b class="vx-pts" id="vxOs">0</b></div></div>
+      <strong class="vx-po-w ${l.w}">${l.w === 'me' ? 'YOUR QUARTER' : l.w === 'opp' ? 'THEIR QUARTER' : 'TIED'}</strong><span class="vx-po-tap">TAP TO SKIP</span></div></div>`;
   }
+  const PLAY_MS = 3000;
+  function runAnim() {
+    const a = S.anim; if (!a) return;
+    const t = Math.min(1, (Date.now() - a.t0) / PLAY_MS), e = 1 - Math.pow(1 - t, 2), full = a.l.q === 4 ? 300 : 720, sec = Math.round(full * (1 - t));
+    const g = document.getElementById('vxG'), ms = document.getElementById('vxMs'), os = document.getElementById('vxOs');
+    if (g) g.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    // the two sides trade leads on the way up, then land on the real score
+    const wob = t < 1 ? Math.sin(t * 9) * 0.06 : 0;
+    if (ms) ms.textContent = fmt(Math.round(a.l.ms * Math.min(1, e * (1 + wob))));
+    if (os) os.textContent = fmt(Math.round(a.l.os * Math.min(1, e * (1 - wob))));
+    if (t < 1) { requestAnimationFrame(runAnim); return; }
+    const po = document.querySelector('.vx-po'); if (po) po.classList.add('done');
+    if (!a.end) a.end = setTimeout(endAnim, 1400);
+  }
+  function endAnim() {
+    const a = S.anim; if (!a) return;
+    clearTimeout(a.end); S.anim = null; S.dlKey = null; draw();
+  }
+  function lockNow(ids, boost) {
+    const m = S.st.match; if (!m || S.busy) return;
+    S.deadline = null;
+    act('vault_play_quarter', { p_match: m.id, p_cards: ids, p_boost: boost || null }, r => {
+      S.lastMatch = r; S.sel = []; S.boost = null;
+      S.anim = { m: r, l: r.log[r.log.length - 1], t0: Date.now() };
+    }).then(r => { if (r) requestAnimationFrame(runAnim); });
+  }
+  // the pick clock: at 0 your picks lock, or the best fit is picked for you
+  function autoPick() {
+    const m = S.st.match, ot = m.q === 4, q = ot ? m.ot : m.quarters[m.q];
+    if (S.sel.length === q.n) return lockNow(S.sel.slice(), S.boost);
+    const usedi = m.mine.map((c, i) => ((m.my_used || []).indexOf(c.uid) >= 0 ? i : -1)).filter(i => i >= 0);
+    lockNow((ot ? R.botOtPick(m.mine, q) : R.botPick(m.mine, usedi, q)).map(i => m.mine[i].uid), null);
+  }
+  setInterval(() => {
+    if (!S.st || !S.st.match || S.st.match.status !== 'live' || S.view !== 'game' || S.anim || S.busy || !S.deadline || !APP || !APP.isConnected) return;
+    const ms = S.deadline - Date.now(), left = Math.max(0, Math.ceil(ms / 1000));
+    const c = document.getElementById('vxClk'), b = document.getElementById('vxBar');
+    if (c) { c.textContent = '0:' + String(left).padStart(2, '0'); c.parentNode.classList.toggle('low', left <= 5); }
+    if (b) b.style.width = Math.max(0, Math.min(100, 100 * ms / (R.PICK_SECS * 1000))) + '%';
+    if (ms <= 0) autoPick();
+  }, 200);
 
   // ---------- board ----------
   function board() {
@@ -322,12 +367,8 @@
         if (r) { S.sel = []; S.boost = null; S.lastLog = null; S.view = 'game'; location.hash = '#/vault/game'; draw(); }
         break;
       }
-      case 'lock': {
-        const m = S.st.match;
-        const r = await act('vault_play_quarter', { p_match: m.id, p_cards: S.sel.slice(), p_boost: S.boost || null });
-        if (r) { S.lastLog = r.log[r.log.length - 1]; S.lastMatch = r; S.sel = []; S.boost = null; draw(); }
-        break;
-      }
+      case 'lock': lockNow(S.sel.slice(), S.boost); break;
+      case 'animskip': endAnim(); break;
       case 'forfeit': if (confirm('Forfeit? It counts as a loss with no rewards.')) { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; draw(); } } break;
       case 'pack': {
         const p = +el.dataset.pack, r = await act('vault_open_pack', { p_pack: p });
@@ -346,6 +387,17 @@
       case 'combine': act('vault_combine', { p_a: S.detail, p_b: +el.dataset.b }, r => { S.detail = r.card.uid; UI.toast(r.card.stars ? r.card.stars + ' STAR PRO' : 'PRO +' + r.card.pro_pct + '%'); }); break;
       case 'claimset': act('vault_claim_set', { p_set: el.dataset.id }, r => { S.reveal = { title: 'SET COMPLETE', sub: '+' + fmt(r.coins) + ' coins | badge | ' + r.pack_name + ' pack', cards: [r.card].concat(r.pack), open: [false, false, false, false] }; }); break;
     }
+  }
+
+  if (window.matchMedia && matchMedia('(hover: hover)').matches) {
+    document.addEventListener('mousemove', e => {
+      const c = e.target.closest && e.target.closest('.vx .vc');
+      if (!c) return;
+      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      c.style.setProperty('--ry', (x * 14).toFixed(1) + 'deg'); c.style.setProperty('--rx', (-y * 14).toFixed(1) + 'deg');
+      c.style.setProperty('--gx', Math.round((x + 0.5) * 100) + '%'); c.style.setProperty('--gy', Math.round((y + 0.5) * 100) + '%');
+    });
+    document.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('.vx .vc'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
   }
 
   P.vault = function (app, arg) {

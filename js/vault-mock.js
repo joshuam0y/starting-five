@@ -47,15 +47,16 @@
     const n = Math.floor((now - w.energy_at) / 1000 / R.ENERGY_SEC);
     if (n > 0) { w.energy = Math.min(R.ENERGY_MAX, w.energy + n); w.energy_at = w.energy >= R.ENERGY_MAX ? now : w.energy_at + n * R.ENERGY_SEC * 1000; }
   }
-  function need() { cat(); const d = load(); if (!d) fail('Pick your team first.'); syncEnergy(d.wallet); return d; }
+  function need() {
+    cat(); const d = load(); if (!d) fail('Pick your team first.'); syncEnergy(d.wallet);
+    if (d.board && d.board.tiles.some(t => t.k !== 'card' && t.k !== 'top')) { newBoard(d, d.board.step); save(d); }   // an old board with coins on it
+    return d;
+  }
 
   function newBoard(d, step) {
     const bt = Math.floor(step / 3), lad = R.ladderTier(avg(lineupCards(d))), tiles = [];
     tiles.push({ k: 'top', card: catSnap(randCard(bt), R.topLevel(step), 0, 0) });
     for (let k = 0; k < R.BOARD_CARDS; k++) tiles.push({ k: 'card', card: catSnap(randCard(R.boardTier(k, lad, bt, rnd)), 1, 0, 0) });
-    for (let k = 0; k < R.BOARD_COINS; k++) tiles.push({ k: 'coins', coins: R.boardCoins(bt, Math.floor(rnd() * 3)) });
-    tiles.push({ k: 'energy' });
-    tiles.push({ k: 'boost', boost: pickOne(R.BOOST_KEYS) });
     for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
     tiles.forEach(t => { t.open = false; });
     d.board = { step, tiles };
@@ -79,7 +80,8 @@
       my_used: m.my_used, opp_used: m.opp_used,
       quarters: m.quarters.filter((q, i) => m.status !== 'live' || i <= m.q),
       ot: (m.status === 'live' && m.q === 4) || m.log.length === 5 ? m.ot_q : null,
-      q: m.q, log: m.log, my_wins: m.my_wins, opp_wins: m.opp_wins, status: m.status, reward: m.reward || null
+      q: m.q, log: m.log, my_wins: m.my_wins, opp_wins: m.opp_wins, status: m.status, reward: m.reward || null,
+      q_left: Math.max(0, Math.min(R.PICK_SECS, Math.ceil(R.PICK_SECS + R.REPLAY_SECS - (Date.now() - (m.q_at || Date.now())) / 1000)))
     });
   }
   function finish(d, m, won, forfeit) {
@@ -172,7 +174,7 @@
       if (mine.length !== 5) fail('Set a lineup of five first.');
       const a = avg(mine), t = R.ladderTier(a);
       const m = { id: d.matches.length + 1, kind: p_kind, tier: t, my_cards: mine, opp_cards: botFive(t, a), quarters: R.genQuarters(rnd), ot_q: R.genOt(rnd),
-        q: 0, log: [], my_used: [], opp_used: [], my_wins: 0, opp_wins: 0, status: 'live' };
+        q: 0, q_at: Date.now(), log: [], my_used: [], opp_used: [], my_wins: 0, opp_wins: 0, status: 'live' };
       if (p_kind === 'ranked') { m.opp_name = 'Ghost Five'; m.opp_rating = d.ladder.rating; } else { m.opp_name = pickOne(R.BOT_NAMES); m.opp_rating = null; }
       if (d.wallet.energy >= R.ENERGY_MAX) d.wallet.energy_at = Date.now();
       d.wallet.energy -= R.GAME_COST;
@@ -183,7 +185,12 @@
     vault_play_quarter({ p_match, p_cards, p_boost }) {
       const d = need(), m = d.matches.find(x => x.id === p_match && x.status === 'live');
       if (!m) fail('That game is over.');
-      const ot = m.q >= 4, q = ot ? m.ot_q : m.quarters[m.q], ids = (p_cards || []).map(Number), bo = p_boost || null;
+      const ot = m.q >= 4, q = ot ? m.ot_q : m.quarters[m.q], late = Date.now() > (m.q_at || 0) + R.PICK_HARD * 1000;
+      let ids = (p_cards || []).map(Number), bo = late ? null : p_boost || null;
+      if (late) {
+        const usedi = m.my_cards.map((c, i) => (m.my_used.indexOf(c.uid) >= 0 ? i : -1)).filter(i => i >= 0);
+        ids = (ot ? R.botOtPick(m.my_cards, q) : R.botPick(m.my_cards, usedi, q)).map(i => m.my_cards[i].uid);
+      }
       if (ids.length !== q.n || new Set(ids).size !== q.n) fail('Pick ' + q.n + ' card(s).');
       if (ids.some(id => !m.my_cards.some(c => c.uid === id))) fail('Those cards are not in this game.');
       if (!ot && ids.some(id => m.my_used.indexOf(id) >= 0)) fail('A card plays one quarter.');
@@ -197,7 +204,8 @@
       const oppi = ot ? R.botOtPick(m.opp_cards, q) : R.botPick(m.opp_cards, m.opp_used, q);
       const ms = R.sideQ(mine, q, bo, false), os = R.sideQ(oppi.map(i => m.opp_cards[i]), q, null, bo === 'clamp');
       const win = ms > os ? 'me' : os > ms ? 'opp' : 'tie';
-      m.log.push({ q: m.q, my: ids, opp: oppi, ms, os, boost: bo, w: win });
+      m.log.push({ q: m.q, my: ids, opp: oppi, ms, os, boost: bo, w: win, auto: late });
+      m.q_at = Date.now();
       if (!ot) {
         m.my_used = m.my_used.concat(ids); m.opp_used = m.opp_used.concat(oppi);
         if (win === 'me') m.my_wins++; else if (win === 'opp') m.opp_wins++;
