@@ -260,6 +260,8 @@
 
   // ---------- the panel ----------
   const field = (id, label, type, attrs) => `<label class="field"><span>${label}</span><input id="${id}" type="${type}" ${attrs || ''} autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
+  const keepRet = () => { try { if (!/^#\/me/.test(location.hash) && location.hash) sessionStorage.setItem('sfRet', location.hash); } catch (e) { } };
+  keepRet(); window.addEventListener('hashchange', keepRet);
   function openPanel(view) {
     let el = document.getElementById('pfPanel');
     if (el) el.remove();
@@ -275,7 +277,10 @@
     el.addEventListener('click', e => { if (e.target === el && down === el) close(); down = null; });
     const say = (t, bad) => { const m = el.querySelector('#pfMsg'); if (m) { m.textContent = t; m.className = 'pf-msg' + (bad ? ' bad' : ''); } };
     const busy = (b, on) => { if (b) b.disabled = !!on; };
-    const card = html => { el.innerHTML = `<div class="pf-card">${html}<small class="pf-msg" id="pfMsg"></small></div>`; };
+    // a big way out: back to wherever they came from (the Vault, Ranked...) or the main menu
+    const ret = (() => { let h = ''; try { h = sessionStorage.getItem('sfRet') || ''; } catch (e) { } return /^#\/(vault|ranked|challenge|versus|season|tournament|daily|play)/.test(h) ? h : '#/'; })();
+    const retName = /^#\/vault/.test(ret) ? 'THE VAULT' : /^#\/ranked/.test(ret) ? 'RANKED' : /^#\/challenge|^#\/versus/.test(ret) ? 'HEAD TO HEAD' : ret === '#/' ? 'MAIN MENU' : 'WHERE YOU WERE';
+    const card = html => { el.innerHTML = `<div class="pf-card">${html}<a class="btn pf-ret" href="${ret}" id="pfRet">BACK TO ${retName}</a><small class="pf-msg" id="pfMsg"></small></div>`; const r = el.querySelector('#pfRet'); if (r) r.addEventListener('click', () => { close(); }); };
     const closeBtn = '<button type="button" class="btn" id="pfClose">CLOSE</button>';
     const wireClose = () => { const c = el.querySelector('#pfClose'); if (c) c.addEventListener('click', close); };
 
