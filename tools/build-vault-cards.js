@@ -148,9 +148,13 @@ Object.keys(classes).sort().forEach(y => {
 });
 addSet('th-icons', 'THE ICONS', 'theme', bestPer(regular.filter(r => r[6] === 'ICON')));
 
+// NBA headshot ids by player (client only, for the pictures)
+const nba = {};
+POOL.players.forEach(p => { if (p.nbaId) nba[p.id] = p.nbaId; });
+window.START_LEAGUES[2027].players.forEach(p => { if (p.nbaId) nba[p.id] = p.nbaId; });
 const fields = ['id', 'name', 'season', 'team', 'pos', 'tier', 'kind', 'num', 'off', 'def', 'reb', 'pm', 'c1', 'c2', 'ovr', 'starter', 'reward_of'];
 fs.writeFileSync('data/vault-cards.js', '/* The Vault card catalog, built by tools/build-vault-cards.js from data/challenge-pool.js. Same rows as supabase/vault-cards.sql. */\n' +
-  'window.VAULT_CARDS = ' + JSON.stringify({ fields, rows, starters, sets, teams: NOW.teams.map(t => ({ abbr: t.abbr, city: t.city, name: t.name, colors: t.colors, logo: t.logo })) }) + ';\n');
+  'window.VAULT_CARDS = ' + JSON.stringify({ fields, rows, starters, sets, nba, teams: NOW.teams.map(t => ({ abbr: t.abbr, city: t.city, name: t.name, colors: t.colors, logo: t.logo })) }) + ';\n');
 
 const q = s => "'" + String(s).replace(/'/g, "''") + "'";
 let sql = '-- The Vault card catalog, built by tools/build-vault-cards.js. Paste after supabase/vault.sql. Safe to run twice.\n';
