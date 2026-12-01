@@ -80,7 +80,7 @@
   function teamPicker() {
     const V = window.VAULT_CARDS, teams = (V.teams || []).filter(t => V.starters[t.abbr]).sort((a, b) => (a.city + a.name < b.city + b.name ? -1 : 1));
     const t = S.pickTeam && teams.find(x => x.abbr === S.pickTeam);
-    return `<div class="vx-hero"><h2>PICK YOUR TEAM</h2><p>Your starter five comes from their roster. You see them after the tour.</p></div>
+    return `<div class="vx-hero"><h2>PICK YOUR TEAM</h2><p>Your first five come from their roster. Meet them after the tour.</p></div>
       <div class="vx-teams">${teams.map(x => `<button type="button" class="vx-team${S.pickTeam === x.abbr ? ' on' : ''}" data-team="${esc(x.abbr)}" style="--c1:${esc(x.colors[0])};--c2:${esc(x.colors[1] || '#fff')}">
         ${x.logo && !UI.noArt() ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : `<b class="vx-tl">${esc(x.abbr)}</b>`}<small>${esc(x.name.toUpperCase())}</small></button>`).join('')}</div>
       ${t ? `<div class="vx-five"><h3>${esc((t.city + ' ' + t.name).toUpperCase())}</h3>
@@ -191,7 +191,8 @@
     if (!r.ordered) { r.cards = r.cards.slice().sort((x, y) => x.tier - y.tier || R.strength(x) - R.strength(y)); r.ordered = true; r.i = 0; r.up = false; }
     if (r.sum) {
       const best = r.cards[n - 1];
-      return `<div class="vx-ov reveal vx-rv sum ${TIER_CLS(best.tier)}"><div class="vx-rev"><h3>${esc(r.title)}</h3>${r.sub ? `<p>${esc(r.sub)}</p>` : ''}
+      const line = r.end || r.sub;
+      return `<div class="vx-ov reveal vx-rv sum ${TIER_CLS(best.tier)}"><div class="vx-rev"><h3>${esc(r.title)}</h3>${line ? `<p>${esc(line)}</p>` : ''}
         <div class="vx-rv-grid">${r.cards.slice().reverse().map(c => cardHtml(c, { small: true })).join('')}</div>
         <button type="button" class="vx-btn gold big" data-act="revdone">DONE</button></div></div>`;
     }
@@ -543,7 +544,7 @@
         const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
         const five = (st.lineup || []).map(id => by[id]).filter(Boolean), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === S.pickTeam);
         S.tour = null; S.afterReveal = 'cards';
-        S.reveal = { title: tm ? (tm.city + ' ' + tm.name).toUpperCase() : 'YOUR TEAM', sub: 'Your starter five. Tap to flip.', cards: five, open: five.map(() => false) };
+        S.reveal = { title: tm ? (tm.city + ' ' + tm.name).toUpperCase() : 'YOUR TEAM', end: 'Your first five. Level them up or swap them out as you go.', cards: five, open: five.map(() => false) };
         draw(); break;
       }
       case 'close': S.slot = null; S.detail = null; draw(); break;
