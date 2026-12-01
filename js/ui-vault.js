@@ -119,17 +119,52 @@
         <button type="button" class="vx-btn gold big" data-act="start">START WITH THE ${esc(t.name.toUpperCase())}</button></div>` : ''}`;
   }
 
-  // ---------- first-time tour ----------
+  // ---------- first-time tour: four short screens you play with, using your own cards ----------
   const TOUR = [
-    ['YOUR FIVE', 'Five cards play every game. Each has OFF, DEF, REB and PM.'],
-    ['FOUR QUARTERS', 'Each quarter picks a stat. You pick a card, the higher number wins. One quarter needs 2 cards. Win 3 quarters to win. Boosts give one quarter an edge.'],
-    ['THE BOARD', 'After every game, flip cards on the board. Win: 2 picks. Loss: 1. Your five sets your board rank. Find the top card for a better player.'],
-    ['GET BETTER', 'Feed cards to level up. Two copies make a Pro. Finish collections for coins and packs.']
+    ['YOUR FIVE', 'Five cards play every game. Tap a stat to see what it does.'],
+    ['FOUR QUARTERS', 'Each quarter picks a stat. Tap your card to play it. The bigger number wins.'],
+    ['THE BOARD', 'After every game you flip tiles on the board. Tap a few.'],
+    ['GET BETTER', 'Feed spare cards to level one up. Tap FEED.']
   ];
+  const STAT_HELP = { off: 'OFFENSE: scoring. Shooters and finishers have it.', def: 'DEFENSE: stopping the other side. Big for stoppers.', reb: 'REBOUNDING: the boards. Bigs live here.', pm: 'PLAYMAKING: passing and handle. Guards shine.' };
+  const tourFive = () => { const by = {}; S.st.cards.forEach(c => { by[c.uid] = c; }); return (S.st.lineup || []).map(id => by[id]).filter(Boolean); };
+  function tourBody(i, d) {
+    const five = tourFive();
+    if (i === 0) {
+      return `<div class="vx-t-cards">${five.map(c => cardHtml(c, { small: true, hi: d.stat ? [d.stat] : [] })).join('')}</div>
+        <div class="vx-t-stats">${R.STATS.map(k => `<button type="button" class="vx-t-stat${d.stat === k ? ' on' : ''}" data-act="tourdemo" data-k="stat" data-v="${k}"><b>${R.STAT_LABEL[k]}</b></button>`).join('')}</div>
+        <p class="vx-t-help">${d.stat ? STAT_HELP[d.stat] : 'TAP OFF, DEF, REB OR PM'}</p>`;
+    }
+    if (i === 1) {
+      const me = five[0], V = window.VAULT_CARDS, ids = Object.keys(V.starters).map(k => V.starters[k][4]).filter(Boolean), opp = catSnap(ids[3] || ids[0]);
+      const st = 'off', mine = me[st] * (d.hot ? 1.2 : 1), theirs = opp[st];
+      const won = mine >= theirs;
+      return `<div class="vx-t-q"><small>QUARTER 1</small><b>OFFENSE</b></div>
+        <div class="vx-t-vs"><div class="vx-t-side"><small>THEM</small>${cardHtml(opp, { small: true, hi: [st] })}${d.played ? `<strong class="vx-t-n">${fmt(theirs)}</strong>` : ''}</div>
+          <i>VS</i><div class="vx-t-side"><small>YOU</small><div class="vx-t-tap${d.played ? '' : ' pulse'}" data-act="tourdemo" data-k="play">${cardHtml(me, { small: true, hi: [st] })}</div>${d.played ? `<strong class="vx-t-n">${fmt(Math.round(mine))}</strong>` : ''}</div></div>
+        ${d.played ? `<div class="vx-t-res ${won ? 'win' : 'lose'}">${won ? 'YOU WIN THE QUARTER' : 'THEY WIN THE QUARTER'}</div><p class="vx-t-help">Win 3 of 4 quarters to win the game. A card plays one quarter only.</p>`
+          : `<p class="vx-t-help">TAP YOUR CARD</p>`}
+        <button type="button" class="vx-t-boost${d.hot ? ' on' : ''}" data-act="tourdemo" data-k="hot">${bIcon('hot')}<span><b>HOT HAND</b><small>${d.hot ? 'ON: your cards score 20% more' : 'Tap to try a boost'}</small></span></button>`;
+    }
+    if (i === 2) {
+      const T = [['card', 'A PLAYER'], ['coins', '+250 COINS'], ['card', 'A PLAYER'], ['boost', 'A BOOST'], ['card', 'A PLAYER'], ['top', 'TOP CARD!'], ['coins', '+250 COINS'], ['card', 'A PLAYER'], ['card', 'A PLAYER']];
+      const n = Object.keys(d.b || {}).length;
+      return `<div class="vx-t-board">${T.map(([k, l], j) => `<button type="button" class="vx-t-tile${(d.b || {})[j] ? ' open k-' + k : ''}" data-act="tourdemo" data-k="tile" data-v="${j}"><span class="f">${(d.b || {})[j] ? `<b>${l}</b>` : '?'}</span></button>`).join('')}</div>
+        <p class="vx-t-help">${(d.b || {})[5] ? 'THE TOP CARD: a better player and a fresh board.' : n ? 'Players, coins and boosts hide on the board. Keep flipping.' : 'TAP A TILE'}</p>
+        <div class="vx-t-note">A win gives 2 picks. A loss gives 1. Your five sets your board rank.</div>`;
+    }
+    const c = five[four(five)] || five[0], lv = d.fed ? 2 : 1, a = (k, l) => R.power(rawOf(c.card_id)[k], c.tier, l, 0, 0, 0);
+    return `<div class="vx-t-up"><div class="vx-t-card${d.fed ? ' pop' : ''}">${cardHtml(Object.assign({}, c, d.fed ? { level: 2, off: a('off', 2), def: a('def', 2), reb: a('reb', 2), pm: a('pm', 2) } : {}), {})}</div>
+      <div class="vx-t-lv"><div class="vx-xpbar"><i style="width:${d.fed ? 100 : 18}%"></i><span>${d.fed ? 'LV 1 &#8594; LV 2' : 'LV 1'}</span></div>
+        <button type="button" class="vx-btn gold big" data-act="tourdemo" data-k="feed"${d.fed ? ' disabled' : ''}>${d.fed ? 'LEVELED UP' : 'FEED A SPARE CARD'}</button></div></div>
+      <div class="vx-t-pro"><span class="vx-t-crown">&#9819;</span><span><b>TWO COPIES MAKE A PRO</b><small>Then two Pros add stars. Finish collections for coins and packs.</small></span></div>`;
+  }
+  const four = f => f.length - 1;
   function tourHtml() {
-    const i = S.tour, last = i >= TOUR.length - 1, t = TOUR[i];
-    return `<div class="vx-ov reveal"><div class="vx-rev vx-tour"><small>${i + 1} / ${TOUR.length}</small><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
-      <button type="button" class="vx-btn gold big" data-act="${last ? 'tourdone' : 'tournext'}">${last ? 'OPEN YOUR TEAM' : 'NEXT'}</button></div></div>`;
+    const i = S.tour, last = i >= TOUR.length - 1, t = TOUR[i], d = S.tourD = S.tourD || {};
+    return `<div class="vx-ov reveal"><div class="vx-rev vx-tour vx-tour2"><div class="vx-tdots">${TOUR.map((x, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</div>
+      <h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><div class="vx-t-body" key="${i}">${tourBody(i, d)}</div>
+      <div class="vx-tnav">${i ? '<button type="button" class="vx-btn" data-act="tourback">BACK</button>' : '<span></span>'}<button type="button" class="vx-btn gold big" data-act="${last ? 'tourdone' : 'tournext'}">${last ? 'OPEN YOUR TEAM' : 'NEXT'}</button></div></div></div>`;
   }
 
   // ---------- home ----------
@@ -662,7 +697,7 @@
       draw(); return;
     }
     switch (a) {
-      case 'start': act('vault_start', { p_team: S.pickTeam }, () => { S.tour = 0; }); break;
+      case 'start': act('vault_start', { p_team: S.pickTeam }, () => { S.tour = 0; S.tourD = {}; }); break;
       case 'buyboost': act('vault_buy_boost', { p_boost: el.dataset.boostK }, () => UI.toast(R.BOOSTS[el.dataset.boostK].name + ' added.')); break;
       case 'wq': act('vault_claim_wq', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break;
       case 'life': act('vault_claim_life', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins | badge')); break;
@@ -672,6 +707,16 @@
       case 'chalclaim': act('vault_claim_chal', { p_tier: +el.dataset.tier, p_idx: +el.dataset.idx }, r => { S.reveal = { title: 'CHALLENGE PACK', sub: r.pack + ' tier', cards: r.cards, open: r.cards.map(() => false) }; }); break;
       case 'chalplay': { const r = await act('vault_start_match', { p_kind: 'chal', p_tier: +el.dataset.tier, p_idx: +el.dataset.idx }); if (r) { S.sel = []; S.boost = null; S.lastLog = null; S.view = 'game'; location.hash = '#/vault/game'; draw(); } break; }
       case 'tournext': S.tour++; snd('tick'); draw(); break;
+      case 'tourback': S.tour = Math.max(0, S.tour - 1); snd('tick'); draw(); break;
+      case 'tourdemo': {
+        const d = S.tourD = S.tourD || {}, k = el.dataset.k, v = el.dataset.v;
+        if (k === 'stat') { d.stat = v; snd('tick'); }
+        else if (k === 'play') { if (!d.played) { d.played = true; snd('lock'); setTimeout(() => snd('swish'), 250); } }
+        else if (k === 'hot') { d.hot = !d.hot; snd('chime'); }
+        else if (k === 'tile') { d.b = d.b || {}; if (!d.b[+v]) { d.b[+v] = true; snd('flip'); if (+v === 5) setTimeout(() => snd('land'), 200); } }
+        else if (k === 'feed') { if (!d.fed) { d.fed = true; snd('land'); setTimeout(() => snd('chime'), 300); } }
+        draw(); break;
+      }
       case 'tourdone': {
         const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
         const five = st.cards.slice(), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === S.pickTeam);
@@ -746,6 +791,7 @@
     document.body.classList.add('no-assoc-nav');
     const v = String(arg || 'home').split('/')[0];
     S.view = TABS.some(t => t[0] === v) || v === 'game' || v === 'upgrade' || v === 'ladder' ? v : 'home';
+    if (S.shownView !== S.view) { S.shownView = S.view; try { window.scrollTo(0, 0); } catch (e) { /* no scroll */ } }   // a new screen opens at the top, not under the site bar
     if (S.view !== 'cards') { S.selMode = false; S.feedFor = null; S.sel = S.view === 'game' ? S.sel : []; }
     if (S.view === 'ladder') S.ladder = null;
     if (S.view === 'board') S.flipped = null;
