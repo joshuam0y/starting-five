@@ -128,7 +128,16 @@
     ['GET BETTER', 'Feed spare cards to level one up. Tap FEED.']
   ];
   const STAT_HELP = { off: 'OFFENSE: scoring. Shooters and finishers have it.', def: 'DEFENSE: stopping the other side. Big for stoppers.', reb: 'REBOUNDING: the boards. Bigs live here.', pm: 'PLAYMAKING: passing and handle. Guards shine.' };
-  const tourFive = () => { const by = {}; S.st.cards.forEach(c => { by[c.uid] = c; }); return (S.st.lineup || []).map(id => by[id]).filter(Boolean); };
+  // the tour shows five of the best cards in the game (not your team), so you see what is possible
+  let SHOW = null;
+  const tourFive = () => {
+    if (!SHOW) {
+      const V = window.VAULT_CARDS, f = V.fields, seen = {}, rows = V.rows.map(r => { const o = {}; f.forEach((k, i) => { o[k] = r[i]; }); return o; })
+        .filter(o => !o.starter && !o.reward_of && o.tier >= 7).sort((a, b) => b.tier - a.tier || b.ovr - a.ovr);
+      SHOW = rows.filter(o => { const b = o.id.split('@')[0]; if (seen[b]) return false; seen[b] = 1; return true; }).slice(0, 5).map(o => Object.assign(catSnap(o.id), { card_id: o.id }));
+    }
+    return SHOW;
+  };
   function tourBody(i, d) {
     const five = tourFive();
     if (i === 0) {
@@ -137,7 +146,7 @@
         <p class="vx-t-help">${d.stat ? STAT_HELP[d.stat] : 'TAP OFF, DEF, REB OR PM'}</p>`;
     }
     if (i === 1) {
-      const me = five[0], V = window.VAULT_CARDS, ids = Object.keys(V.starters).map(k => V.starters[k][4]).filter(Boolean), opp = catSnap(ids[3] || ids[0]);
+      const me = five[0], V = window.VAULT_CARDS, ids = Object.keys(V.starters).map(k => V.starters[k][3]).filter(Boolean), opp = Object.assign(catSnap(ids[3] || ids[0]), { card_id: ids[3] || ids[0] });
       const st = 'off', mine = me[st] * (d.hot ? 1.2 : 1), theirs = opp[st];
       const won = mine >= theirs;
       return `<div class="vx-t-q"><small>QUARTER 1</small><b>OFFENSE</b></div>
