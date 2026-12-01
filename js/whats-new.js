@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 696, t: 'Vault: the Team pack is once a week. Position packs stay at two a week.' },
   { v: 694, t: 'Vault upgrades: no more exact XP numbers, same player still counts double.' },
   { v: 692, t: 'Vault: the XP pop-up after feeding a card is gone.' },
   { v: 690, t: 'Vault sets: a filled slot now shows the version of the player you own.' },

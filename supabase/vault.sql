@@ -1043,7 +1043,7 @@ grant execute on function public.vault_claim_set(text) to authenticated;
 grant execute on function public.vault_ladder_top() to authenticated;
 grant execute on function public.vault_claim_weekly() to authenticated;
 
--- ---------- special packs: team and position packs, 2 a week each (5 cards, 40% over the normal per card price) ----------
+-- ---------- special packs: team pack 1 a week, position packs 2 a week (5 cards, 40% over the normal per card price) ----------
 create table if not exists public.vault_special (user_id uuid not null, kind text not null, period text not null, n int not null default 0, primary key (user_id, kind, period));
 -- a random card of a tier from one team's 2026-27 roster and/or one position group; the nearest tier below, then above, if none
 create or replace function public.vault_rand_card_f(t int, tm text, pg text, skip text[]) returns text language plpgsql volatile security definer set search_path = public as $$
@@ -1067,7 +1067,7 @@ begin
   w := vault_wallet_lock(me);
   per := vault_week()::text;
   select coalesce(sum(n), 0) into used from vault_special where user_id = me and kind = p_kind and period = per;
-  if used >= 2 then raise exception 'You bought all of these for now.'; end if;
+  if used >= (case when p_kind = 'team' then 1 else 2 end) then raise exception 'You bought all of these for now.'; end if;
   if p_kind = 'team' and w.fav_team is null then raise exception 'Pick a team first.'; end if;
   select step / 3 into bt from vault_boards where user_id = me;
   bt := coalesce(bt, 0);
