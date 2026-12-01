@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 672, t: 'Vault sets: a VIEW SET button opens the cards you have and the ones you need.' },
   { v: 670, t: 'Vault boards: boost tiles now show a logo and "1x" with the boost name.' },
   { v: 668, t: 'Account panel has a big BACK button to the Vault, Ranked or the main menu.' },
   { v: 666, t: 'Vault: new power scale. Bronze 50s and 60s up to Galaxy 1,000+. Rarer cards take more levels to max.' },
