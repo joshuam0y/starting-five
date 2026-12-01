@@ -562,6 +562,18 @@ begin
   update vault_chal set claimed = true where user_id = me and tier = p_tier and idx = p_idx;
   return jsonb_build_object('cards', cards, 'pack', vault_packs()->least(7, least(9, p_tier + 1))->>'name');
 end $$;
+-- start over (testers only): wipes your own Vault progress so you can pick a team again
+create or replace function public.vault_reset_me() returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or not exists (select 1 from vault_testers where user_id = me) then raise exception 'Not available'; end if;
+  delete from vault_cards where user_id = me; delete from vault_wallet where user_id = me; delete from vault_boards where user_id = me;
+  delete from vault_lineups where user_id = me; delete from vault_fives where user_id = me; delete from vault_matches where user_id = me;
+  delete from vault_ladder where user_id = me; delete from vault_weeks where user_id = me; delete from vault_set_claims where user_id = me;
+  delete from vault_daily where user_id = me; delete from vault_weekly where user_id = me; delete from vault_life where user_id = me;
+  delete from vault_timed where user_id = me; delete from vault_chal where user_id = me; delete from vault_opps where user_id = me;
+  return jsonb_build_object('ok', true);
+end $$;
 -- a profile: the saved five, board rank, cards, sets and badges (anyone signed in can look at anyone who plays)
 drop function if exists public.vault_profile(uuid);
 create or replace function public.vault_profile(p_name text) returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -598,7 +610,7 @@ begin
     select count(*) + 1 into rk from vault_weeks x where x.week = wk.week and (x.points > wk.points or (x.points = wk.points and x.wins > wk.wins));
     prize := jsonb_build_object('rank', rk, 'coins', case when rk <= 1 then 5000 when rk <= 3 then 3000 when rk <= 10 then 1500 when rk <= 50 then 700 when rk <= 100 then 300 else 0 end);
   end if;
-  return jsonb_build_object('allowed', true, 'day', dn,
+  return jsonb_build_object('allowed', true, 'day', dn, 'tester', exists (select 1 from vault_testers where user_id = me),
     'wallet', jsonb_build_object('coins', w.coins, 'energy', w.energy, 'next_in', case when w.energy >= 10 then 0 else greatest(0, 1800 - floor(extract(epoch from now() - w.energy_at))::int) end,
       'boosts', w.boosts, 'picks', w.board_picks, 'streak', w.streak, 'login_ready', w.last_login is distinct from dn,
       'fav_team', w.fav_team, 'ads_left', case when w.ads_day = dn then greatest(0, 3 - w.ads_used) else 3 end),
@@ -704,7 +716,7 @@ begin
       select rating into orat from vault_ladder where user_id = f.user_id; orat := coalesce(orat, 1000);
       insert into vault_opps (user_id, opp, week) values (me, f.user_id, vault_week()) on conflict do nothing;
     else oname := (array['Night Shift','Glass Cleaners','Bench Mob','Iron Five','Fast Break Club','Paint Patrol','Corner Three','Full Court','Pick and Roll','Backdoor Bunch','Shot Clock','The Rim Rattlers'])[floor(random() * 12)::int + 1]; orat := myr;
-      oppc := vault_bot_five(t, av * 100 / 96); end if;
+      oppc := vault_bot_five(t, case when vault_life_val(me, 'games') = 0 then av * 80 / 96 else av * 100 / 96 end); end if;   -- the first game is easier
     -- a saved five is played with its own slot numbers
     select jsonb_agg(c || jsonb_build_object('uid', o - 1) order by o) into oppc from jsonb_array_elements(oppc) with ordinality a(c, o);
   else
@@ -968,6 +980,7 @@ grant execute on function public.vault_timed_pick(text) to authenticated;
 grant execute on function public.vault_claim_timed() to authenticated;
 grant execute on function public.vault_claim_chal(int, int) to authenticated;
 grant execute on function public.vault_profile(text) to authenticated;
+grant execute on function public.vault_reset_me() to authenticated;
 grant execute on function public.vault_buy_boost(text) to authenticated;
 grant execute on function public.vault_play_quarter(bigint, bigint[], text) to authenticated;
 grant execute on function public.vault_forfeit(bigint) to authenticated;
