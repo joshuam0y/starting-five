@@ -259,7 +259,7 @@
   function swapGrid() {
     const st = S.st, cur = st.cards.find(c => c.uid === st.lineup[S.slot]), cp = cur ? R.strength(cur) : 0, list = swapList();
     return `<p class="vx-sf-n">${list.length} CARD${list.length === 1 ? '' : 'S'}</p><div class="vx-grid">${list.length ? list.map(c => { const d = R.strength(c) - cp;
-      return `<div class="vx-sw">${cardHtml(c, { small: true, attr: ` data-swap="${c.uid}"` })}<span class="vx-delta ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${R.dispD(d)}</span></div>`; }).join('')
+      return `<div class="vx-sw">${cardHtml(c, { small: true, attr: ` data-swap="${c.uid}"` })}<span class="vx-delta ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${R.dispD(d, cp)}</span></div>`; }).join('')
       : `<p class="vx-tip">${swapPool().length ? 'Nothing matches. <a href="#" data-act="sfclear">Clear filters</a>' : 'No other players. Buy a pack in the store.'}</p>`}</div>`;
   }
   function slotPicker() {
@@ -303,7 +303,7 @@
   function queueFx(o) { (S.fxq = S.fxq || []).push(o); }
   function fxHtml() {
     const o = S.fx, c = o.after, bits = Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * 360 + (i % 3) * 7, d = 120 + (i * 37) % 130; return `<i style="--a:${a.toFixed(0)}deg;--d:${d}px;--t:${(0.5 + (i % 5) * 0.12).toFixed(2)}s"></i>`; }).join('');
-    const rows = R.STATS.map(k => { const d = (o.after[k] || 0) - (o.before[k] || 0); return `<span><u>${R.STAT_LABEL[k]}</u><b class="vx-fx-n" data-from="${R.disp(o.before[k] || 0)}" data-to="${R.disp(o.after[k] || 0)}">${R.disp(o.before[k] || 0)}</b>${d > 0 ? `<em>+${R.dispD(d)}</em>` : ''}</span>`; }).join('');
+    const rows = R.STATS.map(k => { const d = (o.after[k] || 0) - (o.before[k] || 0); return `<span><u>${R.STAT_LABEL[k]}</u><b class="vx-fx-n" data-from="${R.disp(o.before[k] || 0)}" data-to="${R.disp(o.after[k] || 0)}">${R.disp(o.before[k] || 0)}</b>${d > 0 ? `<em>+${R.dispD(d, o.before[k] || 0)}</em>` : ''}</span>`; }).join('');
     const stars = o.kind === 'star' || (o.kind === 'pro' && c.stars) ? `<div class="vx-fx-stars">${Array.from({ length: c.stars || 0 }, (_, i) => `<i style="--i:${i}">&#9733;</i>`).join('')}</div>` : '';
     return `<div class="vx-ov reveal vx-fx k-${o.kind} ${TIER_CLS(c.tier)}" data-act="fxnext">
       <span class="vx-fx-flash"></span><span class="vx-fx-rays"></span><div class="vx-fx-bits">${bits}</div>
@@ -462,7 +462,7 @@
     return `<div class="vx-h"><h3><a href="#/vault/cards" class="vx-backlink">&#8592;</a> UPGRADE</h3><small>${fmt(st.wallet.coins)} COINS</small></div>
       <div class="vx-up">
         <div class="vx-cmp"><div>${cardHtml(c)}<small>NOW</small></div><i class="vx-arrow${pw > 0 ? ' on' : ''}">&#8594;</i><div>${cardHtml(after)}<small>AFTER</small></div></div>
-        <div class="vx-dl">${R.STATS.map(k => `<span><u>${R.STAT_LABEL[k]}</u>${R.disp(c[k])}${d(k) ? ` <em>+${R.dispD(d(k))}</em>` : ''}</span>`).join('')}<span class="pw"><u>POWER</u>${R.disp(R.strength(c))}${pw ? ` <em>+${R.dispD(pw)}</em>` : ''}</span></div>
+        <div class="vx-dl">${R.STATS.map(k => `<span><u>${R.STAT_LABEL[k]}</u>${R.disp(c[k])}${d(k) ? ` <em>+${R.dispD(d(k), c[k])}</em>` : ''}</span>`).join('')}<span class="pw"><u>POWER</u>${R.disp(R.strength(c))}${pw ? ` <em>+${R.dispD(pw, R.strength(c))}</em>` : ''}</span></div>
       </div>
       <div class="vx-chips vx-up-tabs"><button type="button" class="vx-chip${tab === 'level' ? ' on' : ''}" data-act="uptab" data-tab="level">LEVEL UP</button><button type="button" class="vx-chip${tab === 'pro' ? ' on' : ''}" data-act="uptab" data-tab="pro">${c.pro ? 'STARS' : 'PRO'}${mates.length ? ' (' + mates.length + ')' : ''}</button></div>
       ${body}<div class="vx-up-go">${btn}</div>`;
