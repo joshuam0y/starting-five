@@ -134,10 +134,11 @@
     if (!SHOW) {
       const V = window.VAULT_CARDS, f = V.fields, seen = {}, rows = V.rows.map(r => { const o = {}; f.forEach((k, i) => { o[k] = r[i]; }); return o; })
         .filter(o => !o.starter && !o.reward_of && o.tier >= 7).sort((a, b) => b.tier - a.tier || b.ovr - a.ovr);
-      SHOW = rows.filter(o => { const b = o.id.split('@')[0]; if (seen[b]) return false; seen[b] = 1; return true; }).slice(0, 5).map(o => Object.assign(catSnap(o.id), { card_id: o.id }));
+      SHOW = rows.filter(o => { const b = o.id.split('@')[0]; if (seen[b]) return false; seen[b] = 1; return true; }).slice(0, 21).map(o => Object.assign(catSnap(o.id), { card_id: o.id }));
     }
-    return SHOW;
+    return SHOW.slice(0, 5);
   };
+  const tourAll = () => { tourFive(); return SHOW; };
   function tourBody(i, d) {
     const five = tourFive();
     if (i === 0) {
@@ -157,16 +158,12 @@
         <button type="button" class="vx-t-boost${d.hot ? ' on' : ''}" data-act="tourdemo" data-k="hot">${bIcon('hot')}<span><b>HOT HAND</b><small>${d.hot ? 'ON: your cards score 20% more' : 'Tap to try a boost'}</small></span></button>`;
     }
     if (i === 2) {
-      const sh = tourFive(), T = [['card', 1], ['coins', 250], ['card', 2], ['boost', 'clamp'], ['card', 3], ['top', 0], ['coins', 250], ['card', 4], ['boost', 'hot']];
+      const all = tourAll(), top = all[0], pl = all.slice(1), T = [];
+      for (let j = 0, q = 0; j < 25; j++) T.push(j === 12 ? { k: 'top', card: top } : j === 3 || j === 19 ? { k: 'coins', coins: 250 } : j === 8 ? { k: 'boost', boost: 'hot' } : { k: 'card', card: pl[q++ % pl.length] });
       const b = d.b || {}, n = Object.keys(b).length;
-      const face = ([k, v]) => k === 'card' ? `<span class="vx-t-mc ${TIER_CLS(sh[v].tier)}">${pic(sh[v], 'vx-t-pic')}<b>${esc(sh[v].name.split(' ').pop())}</b><small>${esc(R.TIERS[sh[v].tier])}</small></span>`
-        : k === 'top' ? `<span class="vx-t-mc ${TIER_CLS(sh[0].tier)} top"><span class="vx-t-star">&#9733;</span>${pic(sh[0], 'vx-t-pic')}<b>TOP CARD</b><small>${esc(R.TIERS[sh[0].tier])}</small></span>`
-        : k === 'coins' ? `<span class="vx-t-mc coin"><i class="vx-t-coins"></i><b>+${v}</b><small>COINS</small></span>`
-        : `<span class="vx-t-mc bst">${bIcon(v)}<b>${R.BOOSTS[v].name}</b><small>BOOST</small></span>`;
-      return `<div class="vx-t-count"><b>${n}</b> / 9 FLIPPED</div>
-        <div class="vx-t-board">${T.map((t, j) => `<button type="button" class="vx-t-tile${b[j] ? ' open k-' + t[0] : ''}${j === 5 && b[j] ? ' burst' : ''}" data-act="tourdemo" data-k="tile" data-v="${j}"><span class="vx-t-back"><i></i></span><span class="f">${b[j] ? face(t) : ''}</span></button>`).join('')}</div>
-        <p class="vx-t-help">${b[5] ? 'THE TOP CARD: a better player, bonus coins and a fresh board.' : n >= 6 ? 'One tile hides the TOP CARD. Find it.' : n ? 'Players, coins and boosts hide on the board.' : 'TAP A TILE'}</p>
-        <div class="vx-t-note">A win gives 2 picks. A loss gives 1. Your five sets your board rank.</div>`;
+      return `<div class="vx-t-count"><b>${n}</b> / 25 FLIPPED</div>
+        <div class="vx-bd vx-bd-t">${T.map((t, j) => `<div class="vx-tile${b[j] ? ' open' : ''}${d.last === j ? ' just' : ''}" data-act="tourdemo" data-k="tile" data-v="${j}"><div class="vx-tile-in"><div class="vx-tb vt0"><span class="vc-shine"></span></div><div class="vx-tf">${b[j] ? tileFace(t) : ''}</div></div></div>`).join('')}</div>
+        <p class="vx-t-help">${b[12] ? 'THE TOP CARD: a better player, bonus coins and a fresh board.' : n >= 8 ? 'One tile hides the TOP CARD. Find it.' : n ? 'Players, coins and boosts hide on the board.' : 'TAP A TILE'}</p>`;
     }
     const c = five[four(five)] || five[0], lv = d.fed ? 2 : 1, a = (k, l) => R.power(rawOf(c.card_id)[k], c.tier, l, 0, 0, 0);
     return `<div class="vx-t-up"><div class="vx-t-card${d.fed ? ' pop' : ''}">${cardHtml(Object.assign({}, c, d.fed ? { level: 2, off: a('off', 2), def: a('def', 2), reb: a('reb', 2), pm: a('pm', 2) } : {}), {})}</div>
@@ -227,8 +224,16 @@
             ${c.claimed ? '<span class="vx-done">DONE</span>' : done ? `<button type="button" class="vx-btn gold" data-act="chalclaim" data-tier="${t}" data-idx="${i}">OPEN PACK</button>` : `<button type="button" class="vx-btn" data-act="chalplay" data-tier="${t}" data-idx="${i}"${st.wallet.energy < 1 || st.match ? ' disabled' : ''}>PLAY</button>`}</div>`; }).join('')}</div></div>`).join('')}
         ${bt < 9 ? `<div class="vx-chal-t locked"><b>${LOCK} ${R.TIERS[bt + 1]}</b><small>Reach a ${R.TIERS[bt + 1]} board to unlock 5 harder challenges.</small></div>` : ''}
         <p class="vx-tip">Harder tiers unlock as your board rank climbs.</p></section>
-      <section class="vx-card"><div class="vx-h"><h3>MILESTONES</h3><small>PAID ONCE | BADGE</small></div>
-        ${st.life.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.val >= b.goal) - (a.val >= a.goal)) || (b.val / b.goal - a.val / a.goal)).map(q => questRow(q.label || R.LIFE.find(x => x.id === q.id).label, q.coins, q.val, q.goal, q.claimed, 'life', q.id)).join('')}</section>`;
+      <section class="vx-card"><div class="vx-h"><h3>MILESTONES</h3><small>PAID ONCE | BADGE</small></div>${lifeGroups(st.life)}</section>`;
+  }
+  const LIFE_G = [['wins', 'WINS'], ['games', 'GAMES'], ['sweeps', 'SWEEPS'], ['picks', 'TILES'], ['packs', 'PACKS'], ['fed', 'UPGRADES'], ['cards', 'CARDS'], ['pros', 'PROS'], ['sets', 'SETS'], ['rank', 'BOARD RANK']];
+  function lifeGroups(life) {
+    return LIFE_G.map(([k, name]) => {
+      const rows = life.filter(q => q.key === k).sort((a, b) => a.goal - b.goal), open = rows.filter(q => !q.claimed), got = rows.length - open.length;
+      if (!rows.length) return '';
+      const show = open.slice(0, 3);
+      return `<div class="vx-lg"><div class="vx-lg-h"><b>${name}</b><small>${got}/${rows.length}</small></div>${show.length ? show.map(q => questRow(q.label || R.LIFE.find(x => x.id === q.id).label, q.coins, q.val, q.goal, q.claimed, 'life', q.id)).join('') : '<div class="vx-lg-done">ALL DONE</div>'}${open.length > 3 ? `<small class="vx-lg-more">+${open.length - 3} more after these</small>` : ''}</div>`;
+    }).join('');
   }
   function badges() {
     const sets = window.VAULT_CARDS.sets || [], got = (S.st.sets_claimed || []).map(id => sets.find(s => s.id === id)).filter(Boolean);
@@ -633,7 +638,7 @@
           <div class="vx-pw"><i style="width:${pct}%"></i></div><small class="vx-pw-l">YOUR FIVE: <b>${fmt(pw)}</b> POWER${maxed ? '' : ' | NEXT: ' + R.stepName(nxt)}</small></div>
         <div class="vx-picks${picks ? ' has' : ''}"><b>${picks}</b><small>PICK${picks === 1 ? '' : 'S'}</small></div>
       </section>
-      <div class="vx-ladder">${R.TIERS.map((n, i) => `<span class="vx-lt ${TIER_CLS(i)}${i < bt ? ' done' : i === bt ? ' now' : ''}" title="${n}"><i></i><small>${n.split(' ').map(w => w[0]).join('')}</small></span>`).join('')}</div>
+      <div class="vx-ladder">${R.TIERS.map((n, i) => `<span class="vx-lt ${TIER_CLS(i)}${i < bt ? ' done' : i === bt ? ' now' : ''}" title="${n}"><svg viewBox="0 0 64 74"><path d="M32 4 58 14v25c0 17-11 27-26 31C17 66 6 56 6 39V14z"/></svg><small>${esc(n)}</small></span>`).join('')}</div>
       <div class="vx-hunt ${TIER_CLS(bt)}"><span class="vx-hunt-card"><span class="vc-shine"></span>&#9733;</span>
         <span><b>FIND THE TOP CARD</b><small>A ${R.TIERS[tc[0]]} player (LV ${tc[1]}) and ${fmt(R.topCoins(b.step))} coins are hiding in the 25. Finding it deals a new board.</small></span>
         <em>${found}/25</em></div>
@@ -727,8 +732,8 @@
         const d = S.tourD = S.tourD || {}, k = el.dataset.k, v = el.dataset.v;
         if (k === 'stat') { d.stat = v; snd('tick'); }
         else if (k === 'play') { if (!d.played) { d.played = true; snd('lock'); setTimeout(() => snd('swish'), 250); } }
-        else if (k === 'hot') { d.hot = !d.hot; snd('chime'); }
-        else if (k === 'tile') { d.b = d.b || {}; if (!d.b[+v]) { d.b[+v] = true; snd('flip'); if (+v === 5) setTimeout(() => snd('land'), 200); } }
+        else if (k === 'hot') { d.last = null; d.hot = !d.hot; snd('chime'); }
+        else if (k === 'tile') { d.b = d.b || {}; if (!d.b[+v]) { d.b[+v] = true; d.last = +v; snd('flip'); if (+v === 12) setTimeout(() => snd('land'), 200); } }
         else if (k === 'feed') { if (!d.fed) { d.fed = true; snd('land'); setTimeout(() => snd('chime'), 300); } }
         draw(); break;
       }

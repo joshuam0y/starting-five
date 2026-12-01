@@ -169,7 +169,7 @@
   R.tierFloor = t => R.power(60, t, 1, 0, 0);
   // rank cutoffs: a tier's cutoff sits well above its level 1 median, so a fresh five stays Bronze 2 and leveling is what ranks you up.
   // Galaxy's band ends at 3,900. Same numbers as vault_rank_at in supabase/vault.sql.
-  R.RANK_AT = [1100, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900];
+  R.RANK_AT = [1200, 1550, 1850, 2030, 2230, 2450, 2700, 2960, 3250, 3580, 3900];
   R.ladderTier = avg => { let t = 0; for (let i = 1; i < R.TIERS.length; i++) if (avg >= R.RANK_AT[i]) t = i; return t; };
   R.BOT_FACTOR = 96;   // a bot's average strength aims at 96% of yours (its level is set to get closest)
   R.BOT_NAMES = ['Night Shift', 'Glass Cleaners', 'Bench Mob', 'Iron Five', 'Fast Break Club', 'Paint Patrol', 'Corner Three', 'Full Court', 'Pick and Roll', 'Backdoor Bunch', 'Shot Clock', 'The Rim Rattlers'];
@@ -236,17 +236,62 @@
   R.weeklyFor = wk => [0, 1, 2].map(k => R.WEEKLY[(3 * wk + k) % R.WEEKLY.length]);
   const L = (id, label, key, goal, coins) => ({ id, label, key, goal, coins });
   R.LIFE = [
-    L('l_win10', 'Win 10 games', 'wins', 10, 500), L('l_win50', 'Win 50 games', 'wins', 50, 1000), L('l_win100', 'Win 100 games', 'wins', 100, 2000),
-    L('l_win250', 'Win 250 games', 'wins', 250, 4000), L('l_win500', 'Win 500 games', 'wins', 500, 8000), L('l_win1000', 'Win 1,000 games', 'wins', 1000, 10000),
-    L('l_game25', 'Play 25 games', 'games', 25, 500), L('l_game250', 'Play 250 games', 'games', 250, 2000),
-    L('l_pick100', 'Flip 100 tiles', 'picks', 100, 500), L('l_pick500', 'Flip 500 tiles', 'picks', 500, 1500), L('l_pick2000', 'Flip 2,000 tiles', 'picks', 2000, 4000),
-    L('l_pack10', 'Buy 10 packs', 'packs', 10, 500), L('l_pack50', 'Buy 50 packs', 'packs', 50, 2000),
-    L('l_feed50', 'Feed 50 cards', 'fed', 50, 700), L('l_sweep5', 'Win 5 games 4-0', 'sweeps', 5, 1000),
-    L('l_card50', 'Own 50 cards', 'cards', 50, 500), L('l_card150', 'Own 150 cards', 'cards', 150, 2000),
-    L('l_pro1', 'Make a Pro', 'pros', 1, 500), L('l_pro10', 'Own 10 Pros', 'pros', 10, 2500),
-    L('l_set1', 'Finish a set', 'sets', 1, 500), L('l_set10', 'Finish 10 sets', 'sets', 10, 3000),
-    L('l_rank1', 'Reach a SILVER board', 'rank', 1, 1000), L('l_rank2', 'Reach a GOLD board', 'rank', 2, 2000), L('l_rank3', 'Reach an EMERALD board', 'rank', 3, 3000),
-    L('l_rank4', 'Reach a SAPPHIRE board', 'rank', 4, 5000), L('l_rank5', 'Reach a RUBY board', 'rank', 5, 7000), L('l_rank6', 'Reach an AMETHYST board', 'rank', 6, 9000),
+    L('l_win5', 'Win 5 games', 'wins', 5, 300),
+    L('l_win10', 'Win 10 games', 'wins', 10, 500),
+    L('l_win25', 'Win 25 games', 'wins', 25, 700),
+    L('l_win50', 'Win 50 games', 'wins', 50, 1000),
+    L('l_win100', 'Win 100 games', 'wins', 100, 2000),
+    L('l_win250', 'Win 250 games', 'wins', 250, 4000),
+    L('l_win500', 'Win 500 games', 'wins', 500, 8000),
+    L('l_win1000', 'Win 1,000 games', 'wins', 1000, 10000),
+    L('l_game10', 'Play 10 games', 'games', 10, 300),
+    L('l_game25', 'Play 25 games', 'games', 25, 500),
+    L('l_game50', 'Play 50 games', 'games', 50, 700),
+    L('l_game100', 'Play 100 games', 'games', 100, 1000),
+    L('l_game250', 'Play 250 games', 'games', 250, 2000),
+    L('l_game500', 'Play 500 games', 'games', 500, 4000),
+    L('l_game1000', 'Play 1,000 games', 'games', 1000, 8000),
+    L('l_pick25', 'Flip 25 tiles', 'picks', 25, 300),
+    L('l_pick100', 'Flip 100 tiles', 'picks', 100, 500),
+    L('l_pick250', 'Flip 250 tiles', 'picks', 250, 800),
+    L('l_pick500', 'Flip 500 tiles', 'picks', 500, 1500),
+    L('l_pick1000', 'Flip 1,000 tiles', 'picks', 1000, 2500),
+    L('l_pick2000', 'Flip 2,000 tiles', 'picks', 2000, 4000),
+    L('l_pack3', 'Buy 3 packs', 'packs', 3, 300),
+    L('l_pack10', 'Buy 10 packs', 'packs', 10, 500),
+    L('l_pack25', 'Buy 25 packs', 'packs', 25, 1000),
+    L('l_pack50', 'Buy 50 packs', 'packs', 50, 2000),
+    L('l_pack100', 'Buy 100 packs', 'packs', 100, 4000),
+    L('l_feed10', 'Feed 10 cards', 'fed', 10, 300),
+    L('l_feed25', 'Feed 25 cards', 'fed', 25, 500),
+    L('l_feed50', 'Feed 50 cards', 'fed', 50, 700),
+    L('l_feed100', 'Feed 100 cards', 'fed', 100, 1200),
+    L('l_feed250', 'Feed 250 cards', 'fed', 250, 2500),
+    L('l_sweep1', 'Win 1 games 4-0', 'sweeps', 1, 300),
+    L('l_sweep3', 'Win 3 games 4-0', 'sweeps', 3, 600),
+    L('l_sweep5', 'Win 5 games 4-0', 'sweeps', 5, 1000),
+    L('l_sweep10', 'Win 10 games 4-0', 'sweeps', 10, 2000),
+    L('l_sweep25', 'Win 25 games 4-0', 'sweeps', 25, 4000),
+    L('l_card25', 'Own 25 cards', 'cards', 25, 300),
+    L('l_card50', 'Own 50 cards', 'cards', 50, 500),
+    L('l_card100', 'Own 100 cards', 'cards', 100, 1000),
+    L('l_card150', 'Own 150 cards', 'cards', 150, 2000),
+    L('l_card250', 'Own 250 cards', 'cards', 250, 3500),
+    L('l_pro1', 'Make a Pro', 'pros', 1, 500),
+    L('l_pro3', 'Own 3 Pros', 'pros', 3, 1000),
+    L('l_pro10', 'Own 10 Pros', 'pros', 10, 2500),
+    L('l_pro25', 'Own 25 Pros', 'pros', 25, 5000),
+    L('l_set1', 'Finish a set', 'sets', 1, 500),
+    L('l_set3', 'Finish 3 sets', 'sets', 3, 1000),
+    L('l_set5', 'Finish 5 sets', 'sets', 5, 1500),
+    L('l_set10', 'Finish 10 sets', 'sets', 10, 3000),
+    L('l_set25', 'Finish 25 sets', 'sets', 25, 6000),
+    L('l_rank1', 'Reach a SILVER board', 'rank', 1, 1000),
+    L('l_rank2', 'Reach a GOLD board', 'rank', 2, 2000),
+    L('l_rank3', 'Reach an EMERALD board', 'rank', 3, 3000),
+    L('l_rank4', 'Reach a SAPPHIRE board', 'rank', 4, 5000),
+    L('l_rank5', 'Reach a RUBY board', 'rank', 5, 7000),
+    L('l_rank6', 'Reach an AMETHYST board', 'rank', 6, 9000),
     L('l_rank7', 'Reach a DIAMOND board', 'rank', 7, 10000)
   ];
   R.TIMED = [
