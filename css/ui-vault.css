@@ -616,3 +616,11 @@
 .vx-grid { padding: 14px 10px; }
 .vx-slot { padding: 2px; }
 .vx-g .vx-row, .vx-vs .vx-row, .vx-rev .vx-row { padding: 6px 0; margin: 0; }
+
+/* hover: gold buttons get lighter, never dark */
+@media (hover: hover) {
+  .vx-btn.gold:not(:disabled):hover { background: linear-gradient(180deg, #fff1b0, #ecc14a); color: #1a1408; border-color: #fff1b0; box-shadow: 0 3px 0 #7d5e12, 0 0 16px rgba(255, 226, 120, .6); }
+  .vx-btn:not(.gold):not(:disabled):hover { background: rgba(255, 226, 120, .22); color: #fff1b0; }
+}
+.vx-boosts { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.vx-boost small { line-height: 1.3; }
