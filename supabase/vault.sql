@@ -538,8 +538,8 @@ begin
   if not found or coalesce((wr.counts->>(d->>'key'))::int, 0) < (d->>'goal')::int then raise exception 'Not done yet.'; end if;
   if p_id = any (wr.claimed) then raise exception 'Already claimed.'; end if;
   update vault_weekly set claimed = claimed || p_id where user_id = me and week = vault_week();
-  update vault_wallet set coins = coins + (d->>'coins')::int where user_id = me;
-  return jsonb_build_object('coins', (d->>'coins')::int);
+  update vault_wallet set coins = coins + (d->>'coins')::int * vault_income_mult(me) / 100 where user_id = me;
+  return jsonb_build_object('coins', (d->>'coins')::int * vault_income_mult(me) / 100);
 end $$;
 -- all three weekly quests claimed: a 5 card pack at your store tier (the same tier as your board's cards)
 create or replace function public.vault_claim_wpack() returns jsonb language plpgsql security definer set search_path = public as $$
@@ -593,8 +593,8 @@ begin
   d := vault_def(vault_timed_defs(), tr.picked);
   if (v->>'prog')::int < (d->>'goal')::int then raise exception 'Not done yet.'; end if;
   delete from vault_timed where user_id = me;
-  update vault_wallet set coins = coins + (d->>'coins')::int where user_id = me;
-  return jsonb_build_object('coins', (d->>'coins')::int);
+  update vault_wallet set coins = coins + (d->>'coins')::int * vault_income_mult(me) / 100 where user_id = me;
+  return jsonb_build_object('coins', (d->>'coins')::int * vault_income_mult(me) / 100);
 end $$;
 -- a bot challenge: win 3 for a 5 card pack one tier above the challenge's tier
 create or replace function public.vault_claim_chal(p_tier int, p_idx int) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -932,7 +932,7 @@ begin
   w := vault_wallet_lock(me);
   if w.last_login = d then raise exception 'Come back tomorrow.'; end if;
   s := case when w.last_login = d - 1 then w.streak + 1 else 1 end;
-  c := 100 + 50 * least(s - 1, 6);
+  c := (100 + 50 * least(s - 1, 6)) * vault_income_mult(me) / 100;
   update vault_wallet set coins = coins + c, streak = s, last_login = d where user_id = me;
   return jsonb_build_object('coins', c, 'streak', s);
 end $$;
@@ -947,9 +947,9 @@ begin
   if not found or coalesce((dd.counts->>(m->>'key'))::int, 0) < (m->>'goal')::int then raise exception 'Not done yet.'; end if;
   if p_id = any (dd.claimed) then raise exception 'Already claimed.'; end if;
   update vault_daily set claimed = claimed || p_id where user_id = me and day = d;
-  update vault_wallet set coins = coins + (m->>'coins')::int,
+  update vault_wallet set coins = coins + (m->>'coins')::int * vault_income_mult(me) / 100,
     boosts = case when m ? 'boost' then boosts || jsonb_build_object(m->>'boost', coalesce((boosts->>(m->>'boost'))::int, 0) + 1) else boosts end where user_id = me;
-  return jsonb_build_object('coins', (m->>'coins')::int, 'boost', m->>'boost');
+  return jsonb_build_object('coins', (m->>'coins')::int * vault_income_mult(me) / 100, 'boost', m->>'boost');
 end $$;
 
 -- p_how: 'coins' (150) or 'ad' (3 a day). The ad is a stub: wire it to the ad network's reward callback before going live.
@@ -1092,3 +1092,8 @@ begin
 end $$;
 alter table public.vault_special enable row level security;
 grant execute on function public.vault_buy_special(text, text) to authenticated;
+
+-- daily, mission, weekly and timed quest coins grow with your board tier: x1 at Bronze, +50% per tier (R.incomeMult)
+create or replace function public.vault_income_mult(me uuid) returns int language sql stable security definer set search_path = public as $$
+  select 100 + 50 * coalesce((select step / 3 from vault_boards where user_id = me), 0)
+$$;
