@@ -86,10 +86,10 @@
 
   // ---------- boosts (one use each) ----------
   R.BOOSTS = {
-    hot: { name: 'HOT HAND', text: '+20% to your side', pct: 20, ot: true, q: true },
-    clamp: { name: 'CLAMP', text: '-15% to their side', pct: 15, ot: true, q: true },
-    pass: { name: 'FREE PASS', text: 'Skip the position rule', pct: 0, ot: false, q: true },
-    clutch: { name: 'CLUTCH', text: '+30% in overtime', pct: 30, ot: true, q: false }
+    hot: { name: 'HOT HAND', text: 'Your cards score 20% more this quarter', pct: 20, ot: true, q: true },
+    clamp: { name: 'CLAMP', text: 'Their cards score 15% less this quarter', pct: 15, ot: true, q: true },
+    pass: { name: 'FREE PASS', text: 'Ignore the position rule this quarter', pct: 0, ot: false, q: true },
+    clutch: { name: 'CLUTCH', text: 'Your card scores 30% more in overtime', pct: 30, ot: true, q: false }
   };
   R.BOOST_KEYS = ['hot', 'clamp', 'pass', 'clutch'];
 

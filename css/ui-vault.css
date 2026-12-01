@@ -233,3 +233,10 @@
 .vx-tour { max-width: 340px; }
 .vx-tour small { color: var(--vx-gold); letter-spacing: .1em; }
 .vx-tour p { font-size: 16px; line-height: 1.45; margin: 10px 0 22px; color: var(--vx-text, #eee); }
+.vx-bh { margin: 10px 0 6px; font: 600 13px Oswald, sans-serif; color: var(--vx-gold); letter-spacing: .06em; }
+.vx-bh small { color: var(--vx-muted); font: 400 12px Barlow, sans-serif; letter-spacing: 0; margin-left: 6px; }
+.vx-bchip { flex: 1 1 140px; text-align: left; padding: 8px 10px; border-radius: 10px; background: var(--vx-bg2); border: 1px solid var(--vx-line); color: var(--vx-text); cursor: pointer; }
+.vx-bchip b { display: block; font: 600 14px Oswald, sans-serif; color: var(--vx-gold); }
+.vx-bchip b i { font-style: normal; color: var(--vx-muted); font-size: 12px; }
+.vx-bchip small { color: var(--vx-muted); font-size: 12px; }
+.vx-bchip.on { border-color: var(--vx-gold); background: #2a2310; box-shadow: 0 0 0 1px var(--vx-gold) inset; }

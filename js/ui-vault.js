@@ -83,7 +83,7 @@
   // ---------- first-time tour ----------
   const TOUR = [
     ['YOUR FIVE', 'Five cards play every game. Each has OFF, DEF, REB and PM.'],
-    ['FOUR QUARTERS', 'Each quarter picks a stat. You pick a card, the higher number wins. One quarter needs 2 cards. Win 3 quarters to win.'],
+    ['FOUR QUARTERS', 'Each quarter picks a stat. You pick a card, the higher number wins. One quarter needs 2 cards. Win 3 quarters to win. Boosts give one quarter an edge.'],
     ['THE BOARD', 'After every game, flip cards on the board. Win: 2 picks. Loss: 1. Find the top card to move up a level.'],
     ['GET BETTER', 'Feed cards to level up. Two copies make a Pro. Finish collections for coins and packs.']
   ];
@@ -113,7 +113,7 @@
         ${(st.missions || []).map(m => `<div class="vx-mis"><span><b>${esc(m.label || R.MISSIONS.find(x => x.id === m.id).label)}</b><small>${fmt(m.coins)} COINS${m.boost ? ' + ' + R.BOOSTS[m.boost].name : ''}</small></span>
           <span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * m.prog / m.goal))}%"></i><em>${Math.min(m.prog, m.goal)}/${m.goal}</em></span>
           ${m.claimed ? '<span class="vx-done">DONE</span>' : `<button type="button" class="vx-btn${m.prog >= m.goal ? ' gold' : ''}" data-act="mission" data-id="${esc(m.id)}"${m.prog >= m.goal ? '' : ' disabled'}>CLAIM</button>`}</div>`).join('')}</section>
-      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost"><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span>`).join('')}</div></section>
+      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3><small>USE ONE PER QUARTER IN A GAME</small></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost"><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span>`).join('')}</div></section>
       ${badges()}`;
   }
   function badges() {
@@ -213,7 +213,7 @@
     const board = [0, 1, 2, 3].map(i => { const l = m.log[i]; return `<span class="vx-q${l ? ' ' + l.w : ''}${m.status === 'live' && m.q === i ? ' now' : ''}">Q${i + 1}${l ? '<small>' + fmt(l.ms) + '-' + fmt(l.os) + '</small>' : ''}</span>`; }).join('') +
       (m.log.length === 5 || ot ? `<span class="vx-q${m.log[4] ? ' ' + m.log[4].w : ''}${ot ? ' now' : ''}">OT${m.log[4] ? '<small>' + fmt(m.log[4].ms) + '-' + fmt(m.log[4].os) + '</small>' : ''}</span>` : '');
     const boosts = S.st.wallet.boosts || {};
-    const usable = q ? R.BOOST_KEYS.filter(k => (boosts[k] || 0) > 0 && (ot ? R.BOOSTS[k].ot : R.BOOSTS[k].q)) : [];
+    const usable = q ? R.BOOST_KEYS.filter(k => (boosts[k] || 0) > 0 && (ot ? R.BOOSTS[k].ot : R.BOOSTS[k].q) && (k !== 'pass' || (q.rule && q.rule.t === 'lock'))) : [];
     const last = S.lastLog;
     return `<div class="vx-score"><span><b>YOU</b><big>${m.my_wins}</big></span><span class="vx-qs">${board}</span><span><b>${esc(m.opp_name.toUpperCase())}</b><big>${m.opp_wins}</big></span></div>
       <div class="vx-row opp">${m.opp.map((c, i) => cardHtml(c, { small: true, used: oppUsed.indexOf(i) >= 0 && !ot, hi: q ? q.stats : null })).join('')}</div>
@@ -221,7 +221,7 @@
       ${q ? `<div class="vx-qcard${q.n === 2 ? ' dbl' : ''}"><small>${ot ? 'OVERTIME' : 'QUARTER ' + (m.q + 1)}</small><b>${quarterLabel(q)}</b>
           <span>${q.n === 2 ? 'TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span></div>
         <div class="vx-row mine">${m.mine.map(c => cardHtml(c, { small: true, used: !ot && used.indexOf(c.uid) >= 0, sel: sel.indexOf(c.uid) >= 0, hi: q.stats, attr: !ot && used.indexOf(c.uid) >= 0 ? '' : ` data-qpick="${c.uid}"` })).join('')}</div>
-        <div class="vx-boosts pick">${usable.map(k => `<button type="button" class="vx-chip${S.boost === k ? ' on' : ''}" data-boost="${k}">${R.BOOSTS[k].name}</button>`).join('')}</div>
+        ${usable.length ? `<div class="vx-bh">BOOST <small>optional | used up when you lock</small></div><div class="vx-boosts pick">${usable.map(k => `<button type="button" class="vx-bchip${S.boost === k ? ' on' : ''}" data-boost="${k}"><b>${R.BOOSTS[k].name} <i>x${boosts[k]}</i></b><small>${R.BOOSTS[k].text}</small></button>`).join('')}</div>` : ''}
         <div class="vx-play"><button type="button" class="vx-btn gold big" data-act="lock"${sel.length === q.n ? '' : ' disabled'}>LOCK ${sel.length}/${q.n}</button>
           <button type="button" class="vx-btn" data-act="forfeit">FORFEIT</button></div>`
       : `<div class="vx-end ${m.status}"><h2>${m.status === 'won' ? 'WIN' : 'LOSS'}</h2><p>${m.my_wins}-${m.opp_wins}${m.log.length === 5 ? ' | OT' : ''}</p>
