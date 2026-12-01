@@ -8,7 +8,7 @@
   // ---------- tiers ----------
   // the switch for the public launch: the menu tile, the menu link and the intro card show only when true.
   // To launch, also set vault_can in supabase/vault.sql to "select me is not null", add a line to js/whats-new.js and bump sw.js.
-  R.LAUNCHED = false;
+  R.LAUNCHED = true;
   R.TIERS = ['BRONZE', 'SILVER', 'GOLD', 'EMERALD', 'SAPPHIRE', 'RUBY', 'AMETHYST', 'DIAMOND', 'PINK DIAMOND', 'GALAXY'];
   R.TIER_OVR = [0, 76, 80, 83, 86, 89, 92, 95, 97, 99];        // base tier: the highest whose overall floor the season reaches
   R.TIER_MULT = [100, 108, 116, 125, 135, 146, 158, 171, 185, 200];   // percent on every power number
