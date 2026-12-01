@@ -143,9 +143,9 @@
         <button type="button" class="vx-btn gold big vx-playbig${firstGame ? ' pulse' : ''}" data-act="play" data-kind="ranked"${w.energy < 1 ? ' disabled' : ''}>PLAY</button>`}
         ${w.energy < R.ENERGY_MAX ? `<div class="vx-refill"><button type="button" class="vx-btn" data-act="refill" data-how="coins">REFILL ${R.REFILL_COINS} COINS</button><button type="button" class="vx-btn" data-act="refill" data-how="ad"${w.ads_left ? '' : ' disabled'}>WATCH AD (${w.ads_left})</button></div>` : ''}
         <div class="vx-play-links">${w.picks ? `<a class="vx-btn" href="#/vault/board">${w.picks} BOARD PICK${w.picks === 1 ? '' : 'S'}</a>` : ''}<a href="#/vault/ladder">SEE STANDINGS</a></div></section>
-      <section class="vx-card"><div class="vx-h"><h3>TODAY</h3><a href="#/vault/quests" class="vx-more">ALL QUESTS</a></div>
+      <div class="vx-cols"><section class="vx-card"><div class="vx-h"><h3>TODAY</h3><a href="#/vault/quests" class="vx-more">ALL QUESTS</a></div>
         ${(st.missions || []).map(m => questRow(m.label || R.MISSIONS.find(x => x.id === m.id).label, m.coins + (m.boost ? '' : ''), m.prog, m.goal, m.claimed, 'mission', m.id, m.boost ? ' + ' + R.BOOSTS[m.boost].name : '')).join('')}</section>
-      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3><small>ONE PER QUARTER</small></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost b-${k}">${bIcon(k)}<span><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span></span>`).join('')}</div></section>`;
+      <section class="vx-card"><div class="vx-h"><h3>BOOSTS</h3><small>ONE PER QUARTER</small></div><div class="vx-boosts">${R.BOOST_KEYS.map(k => `<span class="vx-boost b-${k}">${bIcon(k)}<span><b>${R.BOOSTS[k].name} x${(w.boosts || {})[k] || 0}</b><small>${R.BOOSTS[k].text}</small></span></span>`).join('')}</div></section></div>`;
   }
   // one quest row: label, bar, claim
   function questRow(label, coins, prog, goal, claimed, act, id, extra) {
@@ -173,6 +173,7 @@
         ${tiers.slice().reverse().map(t => `<div class="vx-chal-t ${TIER_CLS(t)}"><b>${R.TIERS[t]}</b><div class="vx-chals">${R.CHAL_RULES.map((nm, i) => { const c = ch[t + ':' + i] || { wins: 0 }, done = c.wins >= R.CHAL_WINS;
           return `<div class="vx-chal${c.claimed ? ' claimed' : ''}"><b>${nm}</b><small>${R.CHAL_NOTE[i]}</small><span class="vx-bar"><i style="width:${Math.min(100, Math.round(100 * c.wins / R.CHAL_WINS))}%"></i><em>${Math.min(c.wins, R.CHAL_WINS)}/${R.CHAL_WINS}</em></span>
             ${c.claimed ? '<span class="vx-done">DONE</span>' : done ? `<button type="button" class="vx-btn gold" data-act="chalclaim" data-tier="${t}" data-idx="${i}">OPEN PACK</button>` : `<button type="button" class="vx-btn" data-act="chalplay" data-tier="${t}" data-idx="${i}"${st.wallet.energy < 1 || st.match ? ' disabled' : ''}>PLAY</button>`}</div>`; }).join('')}</div></div>`).join('')}
+        ${bt < 9 ? `<div class="vx-chal-t locked"><b>${LOCK} ${R.TIERS[bt + 1]}</b><small>Reach a ${R.TIERS[bt + 1]} board to unlock 5 harder challenges.</small></div>` : ''}
         <p class="vx-tip">Harder tiers unlock as your board rank climbs.</p></section>
       <section class="vx-card"><div class="vx-h"><h3>MILESTONES</h3><small>PAID ONCE | BADGE</small></div>
         ${st.life.slice().sort((a, b) => (a.claimed - b.claimed) || ((b.val >= b.goal) - (a.val >= a.goal)) || (b.val / b.goal - a.val / a.goal)).map(q => questRow(q.label || R.LIFE.find(x => x.id === q.id).label, q.coins, q.val, q.goal, q.claimed, 'life', q.id)).join('')}</section>`;
@@ -396,7 +397,7 @@
         return `<section class="vx-set${cl ? ' claimed' : ''}"><div class="vx-set-h" data-set="${esc(s.id)}"><b>${esc(s.name)}</b>
           <span class="vx-bar"><i style="width:${Math.round(100 * got / s.cards.length)}%"></i><em>${got}/${s.cards.length}</em></span>
           <small>${fmt(s.coins)} COINS | ${R.PACKS[s.pack].name} PACK | COLLECTOR CARD | BADGE</small>
-          ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : ''}</div>
+          ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : `<span class="vx-lockb" title="Own every card to claim">${LOCK}</span>`}</div>
           ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); return have[id] ? cardHtml(c, { small: true }) : silhouette(c); }).join('')}${s.cards.length > 120 ? `<p class="vx-tip">+${s.cards.length - 120} more</p>` : ''}
             <div class="vx-reward"><small>REWARD</small>${cardHtml(catSnap(s.reward), { small: true })}</div></div>` : ''}</section>`;
       }).join('')}`;
