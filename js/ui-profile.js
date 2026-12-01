@@ -280,7 +280,7 @@
     // a big way out: back to wherever they came from (the Vault, Ranked...) or the main menu
     const ret = (() => { let h = ''; try { h = sessionStorage.getItem('sfRet') || ''; } catch (e) { } return /^#\/(vault|ranked|challenge|versus|season|tournament|daily|play)/.test(h) ? h : '#/'; })();
     const retName = /^#\/vault/.test(ret) ? 'THE VAULT' : /^#\/ranked/.test(ret) ? 'RANKED' : /^#\/challenge|^#\/versus/.test(ret) ? 'HEAD TO HEAD' : ret === '#/' ? 'MAIN MENU' : 'WHERE YOU WERE';
-    const card = html => { el.innerHTML = `<div class="pf-card">${html}<a class="btn pf-ret" href="${ret}" id="pfRet">BACK TO ${retName}</a><small class="pf-msg" id="pfMsg"></small></div>`; const r = el.querySelector('#pfRet'); if (r) r.addEventListener('click', () => { close(); }); };
+    const card = html => { el.innerHTML = `<div class="pf-card"><button type="button" class="pf-x" id="pfX" aria-label="Close">&times;</button>${html}<a class="btn pf-ret" href="${ret}" id="pfRet">BACK TO ${retName}</a><small class="pf-msg" id="pfMsg"></small></div>`; const r = el.querySelector('#pfRet'); if (r) r.addEventListener('click', () => { close(); }); const x = el.querySelector('#pfX'); if (x) x.addEventListener('click', close); };
     const closeBtn = '<button type="button" class="btn" id="pfClose">CLOSE</button>';
     const wireClose = () => { const c = el.querySelector('#pfClose'); if (c) c.addEventListener('click', close); };
 
