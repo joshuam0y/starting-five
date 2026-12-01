@@ -94,7 +94,7 @@
       <a class="vx-rankmini ${TIER_CLS(ri.bt)}" href="#/vault/board"><span class="vx-shield sm"><svg viewBox="0 0 64 74"><path d="M32 3 59 13v26c0 18-12 28-27 32C17 67 5 57 5 39V13z" fill="var(--t1)" stroke="var(--t2)" stroke-width="3"/></svg><b>${['I', 'II', 'III'][ri.sub]}</b></span>
         <span class="vx-rm-t"><small>${R.TIERS[ri.bt]}</small><span class="vx-rm-bar"><i style="width:${ri.pct}%"></i></span></span></a>
       <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span>
-      ${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835;' : '&#9835; OFF'}</button>` : ''}${MOCK ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}</div>
+      ${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835;' : '&#9835; OFF'}</button>` : ''}${MOCK || S.st.tester ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}</div>
       <nav class="vx-tabs">${TABS.map(([k, l]) => `<a href="#/vault/${k}" class="${S.view === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   }
   function draw() {
@@ -418,7 +418,7 @@
       ${q ? `<div class="vx-arena">
         <div class="a-opp"><small class="vx-lbl">${esc(m.opp_name.toUpperCase())}</small><div class="vx-gr" id="vxOpp">${gp.opp}</div></div>
         <div class="a-q vx-qcard${q.n === 2 ? ' dbl' : ''}"><small>${ot ? 'OVERTIME' : 'QUARTER ' + (m.q + 1)}</small><b>${quarterLabel(q)}</b>
-          <span>${q.n === 2 ? 'PICK TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'PICK ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span></div>
+          <span>${q.n === 2 ? 'PICK TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'PICK ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span>${((S.st.life || []).find(x => x.id === 'l_game25') || {}).val === 0 && m.q === 0 ? '<em class="vx-first">FIRST GAME: TAP A CARD, THEN LOCK IN. THE HIGHER NUMBER WINS THE QUARTER.</em>' : ''}</div>
         <div class="a-mine"><small class="vx-lbl">YOUR FIVE | TAP ${q.n === 2 ? 'TWO' : 'ONE'}</small><div class="vx-gr mine" id="vxMine">${gp.mine}</div></div>
         <div class="a-boost" id="vxBoost">${gp.boost}</div>
         <div class="a-play vx-play g" id="vxPlay">${gp.play}</div>
@@ -655,7 +655,7 @@
       case 'animskip': endAnim(); break;
       case 'sfclear': e.preventDefault(); S.sf = SF0(); draw(); break;
       case 'sound': window.SFX.set(!window.SFX.on); draw(); break;
-      case 'mockreset': ask('START OVER?', 'Your cards, coins and progress in this practice copy are wiped.', 'WIPE IT', () => { window.VAULT_MOCK.reset(); location.hash = '#/vault'; location.reload(); }, true); break;
+      case 'mockreset': ask('START OVER?', 'Your cards, coins and progress are wiped. You pick a team again.', 'WIPE IT', async () => { if (MOCK) window.VAULT_MOCK.reset(); else { try { await rpc('vault_reset_me'); } catch (e) { err(e); return; } } S.st = null; S.lastMatch = null; S.tour = null; S.pickTeam = null; location.hash = '#/vault'; location.reload(); }, true); break;
       case 'forfeit': ask('FORFEIT?', 'It counts as a loss with no rewards.', 'FORFEIT', async () => { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; S.deadline = null; draw(); } }, true); break;
       case 'pack': {
         const p = +el.dataset.pack, r = await act('vault_buy_cards', { p_bundle: p });

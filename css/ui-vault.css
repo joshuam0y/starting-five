@@ -564,3 +564,4 @@
 .vx-chal small { color: var(--vx-muted); font-size: 11px; }
 .vx-chal.claimed { opacity: .55; }
 .vx-mis .vx-lock { width: 16px; height: 16px; }
+.vx-first { display: block; margin-top: 4px; font: 600 11px/1.3 Oswald, sans-serif; letter-spacing: .06em; color: var(--vx-gold); font-style: normal; }

@@ -154,7 +154,7 @@
       if (lastWk && !lastWk.claimed) prize = { rank: 1, coins: prizeOf(1) };
       timedView(d); save(d);
       return clone({
-        allowed: true, day: dn,
+        allowed: true, day: dn, tester: true,
         wallet: { coins: w.coins, energy: w.energy, next_in: w.energy >= R.ENERGY_MAX ? 0 : Math.max(0, R.ENERGY_SEC - Math.floor((Date.now() - w.energy_at) / 1000)),
           boosts: w.boosts, picks: w.picks, streak: w.streak, login_ready: w.last_login !== dn, fav_team: w.fav_team, ads_left: w.ads_day === dn ? Math.max(0, R.AD_PER_DAY - w.ads_used) : R.AD_PER_DAY },
         cards: d.cards.map(o => snap(d, o)), lineup: d.lineup, board: boardView(d),
@@ -224,7 +224,7 @@
       if (p_kind === 'chal') {
         if (p_tier == null || p_idx == null || p_tier < 0 || p_tier > Math.floor(d.board.step / 3) || p_idx < 0 || p_idx > 4) fail('That challenge is locked.');
         m.opp_cards = botFive(p_tier, Math.floor(a * 100 / R.BOT_FACTOR)); m.opp_name = R.CHAL_RULES[p_idx]; m.chal_tier = p_tier; m.chal_idx = p_idx;
-      } else { m.opp_cards = botFive(t, Math.floor(a * 100 / R.BOT_FACTOR)); m.opp_name = pickOne(R.BOT_NAMES); }
+      } else { m.opp_cards = botFive(t, Math.floor(a * (lifeVal(d, 'games') === 0 ? 80 : 100) / R.BOT_FACTOR)); m.opp_name = pickOne(R.BOT_NAMES); }
       if (d.wallet.energy >= R.ENERGY_MAX) d.wallet.energy_at = Date.now();
       d.wallet.energy -= R.GAME_COST;
       d.matches.push(m); if (d.matches.length > 30) d.matches = d.matches.slice(-30);

@@ -104,9 +104,10 @@ const seasonLabel = y => (y - 1) + '-' + String(y).slice(2);
 const sets = [];
 function addSet(id, name, kind, cards) {
   cards = cards.slice().sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
+  if (kind === 'team' && cards.length > 8) cards = cards.slice(0, 8);   // team seasons stay 4 to 8 cards
   if (cards.length < 3) return;
   const top = Math.max.apply(null, cards.map(r => r[5])), star = cards[0];
-  const coins = Math.max(200, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 2, 0) / 50) * 50);
+  const coins = Math.max(300, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 3, 0) / 50) * 50);
   const rid = base(star) + '@' + star[2] + 'c-' + id;
   rows.push([rid, star[1], star[2], star[3], star[4], Math.min(9, star[5] + 1), 'COLLECTOR', star[7], Math.min(99, star[8] + 3), Math.min(99, star[9] + 3), Math.min(99, star[10] + 3), Math.min(99, star[11] + 3), star[12], star[13], star[14], null, id]);
   sets.push({ id, name, kind, cards: cards.map(r => r[0]), coins, reward: rid, pack: Math.min(R.PACKS.length - 1, top + 1) });
@@ -121,7 +122,7 @@ Object.keys(ts).sort().forEach(k => {
 // franchises: the eight best players to wear each current team's name (his best card there)
 NOW.teams.forEach(t => addSet('fr-' + t.abbr, (t.city + ' ' + t.name).toUpperCase() + ' GREATS', 'franchise', bestPer(regular.filter(r => r[3] === t.abbr)).slice(0, 8)));
 // tiers: every card of a tier
-R.TIERS.forEach((n, i) => addSet('tier-' + i, 'EVERY ' + n, 'tier', regular.filter(r => r[5] === i)));
+R.TIERS.forEach((n, i) => addSet('tier-' + i, 'BEST OF ' + n, 'tier', bestPer(regular.filter(r => r[5] === i)).slice(0, 12)));   // the 12 best of each tier, not all of them
 // themes: the best eight at each position by decade, MVP seasons by era, draft classes, the icons
 for (let d = 1950; d <= 2020; d += 10) {
   [['G', 'GUARDS'], ['F', 'FORWARDS'], ['C', 'CENTERS']].forEach(([g, nm]) =>
@@ -165,6 +166,7 @@ for (let i = 0; i < sets.length; i += 50) {
     sets.slice(i, i + 50).map(x => '(' + [q(x.id), q(x.name), q(x.kind), 'array[' + x.cards.map(q).join(',') + ']', x.coins, q(x.reward), x.pack].join(',') + ')').join(',\n') +
     '\non conflict (id) do update set name = excluded.name, kind = excluded.kind, cards = excluded.cards, coins = excluded.coins, reward = excluded.reward, pack = excluded.pack;\n';
 }
+sql += 'delete from public.vault_catalog where starter is not null and id not in (' + rows.filter(r => r[15]).map(r => q(r[0])).join(',') + ');   -- starters from an older build\n';
 sql += 'delete from public.vault_sets where id not in (' + sets.map(x => q(x.id)).join(',') + ');\n';
 fs.writeFileSync('supabase/vault-cards.sql', sql);
 const byTier = R.TIERS.map((n, i) => n + ' ' + rows.filter(r => r[5] === i).length).join(', ');
