@@ -56,7 +56,7 @@
   const TABS = [['home', 'HOME'], ['board', 'BOARD'], ['store', 'STORE'], ['cards', 'CARDS'], ['sets', 'SETS'], ['ladder', 'LADDER']];
   function topBar() {
     const w = S.st.wallet, m = Math.floor(w.next_in / 60), s = w.next_in % 60;
-    return `<div class="vx-top"><b class="vx-brand">THE VAULT${MOCK ? ' <small>MOCK</small>' : ''}</b>
+    return `<div class="vx-top"><b class="vx-brand">THE VAULT${MOCK ? ' <small>MOCK</small>' : ''}</b>${MOCK ? '<button type="button" class="vx-chip" data-act="mockreset">START OVER</button>' : ''}
       <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span><span class="vx-pill pk">${w.picks} PICK${w.picks === 1 ? '' : 'S'}</span></div>
       <nav class="vx-tabs">${TABS.map(([k, l]) => `<a href="#/vault/${k}" class="${S.view === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   }
@@ -369,6 +369,7 @@
       }
       case 'lock': lockNow(S.sel.slice(), S.boost); break;
       case 'animskip': endAnim(); break;
+      case 'mockreset': if (confirm('Start over? Your cards, coins and progress in this practice copy are wiped.')) { window.VAULT_MOCK.reset(); location.hash = '#/vault'; location.reload(); } break;
       case 'forfeit': if (confirm('Forfeit? It counts as a loss with no rewards.')) { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; draw(); } } break;
       case 'pack': {
         const p = +el.dataset.pack, r = await act('vault_open_pack', { p_pack: p });
