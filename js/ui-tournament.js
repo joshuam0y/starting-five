@@ -921,7 +921,7 @@
   }
 
   // what the online tournament drives: the same bracket, match and champion screens on every phone
-  window.TOURNAMENT.api = { hook: HOOK, get: () => TN, render, save, ensure, board, banUI, aucView, aucPending, rulesBox, RULES_BTN, bindRules, boardHtml, boardBind, TV, BGT, rosterOf, spinFor, aiChoose, ovrTag, startBracket, teamOf, tName, logo, lblC, short, lbl,
+  window.TOURNAMENT.api = { hook: HOOK, get: () => TN, render, save, ensure, board, banUI, aucView, aucPending, aucSound, rulesBox, RULES_BTN, bindRules, boardHtml, boardBind, TV, BGT, rosterOf, spinFor, aiChoose, ovrTag, startBracket, teamOf, tName, logo, lblC, short, lbl,
     ALL_YEARS, decOf, shuffle, CPU_NAMES, clearRuns: RUNS_CLEAR, nm, f1,
     nm2: nm, mount(app) { APP = app; render(); },
     swap(obj) { TN = Object.assign(FRESH(), obj || ls.get() || {}); TN.opts = Object.assign({ timer: 24, cap: 0, bestOf: 7, seeding: 'random', ratings: true }, TN.opts || {}); RUNS_CLEAR(); WATCH = 0; AUTO = false; dropCourt(); },

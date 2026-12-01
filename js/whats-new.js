@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 634, t: 'Association: the league may propose a bigger play-in (seeds 7 to 12). Online tournaments show the last SOLD card.' },
   { v: 633, t: 'Season Mode, simpler: pick any five, then the regular season recap, the playoffs round by round, and the title.' },
   { v: 632, t: 'New guides: How to Play, the Daily rules with a bid calculator, and searchable patch notes.' },
   { v: 630, t: 'New 2K-style Calendar and Menu. ADVANCE TO stops right before the game. Robot refs and big news now change games.' },

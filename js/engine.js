@@ -2062,11 +2062,14 @@
       // 8 seed games two days later (2020-21: East and West finals on back to back days), playoffs six days after
       var d = function (n) { return addDays(last, n); };
       var finE = season.year === 2021 ? d(4) : d(5), finW = d(5);
+      // season.playInBig (a league change after 2026, js/future.js): seeds 7 to 12, with 9 v 12 and 10 v 11 the day before
+      var big = !!season.playInBig && confs.every(function (c) { return conferenceSeeds(season, c, 12).length >= 12; });
       confs.forEach(function (c) {
-        var top = conferenceSeeds(season, c, 10);
+        var top = conferenceSeeds(season, c, big ? 12 : 10);
         seeds[c] = top.slice(0, 6);
         var first = c === 'East' ? d(2) : d(3);
-        pi[c] = { '7v8': piGame(top[6], top[7], 7, 8, first), '9v10': piGame(top[8], top[9], 9, 10, first), final: piGame(null, null, null, null, c === 'East' ? finE : finW) };
+        pi[c] = { '7v8': piGame(top[6], top[7], 7, 8, first), '9v10': big ? piGame(null, null, null, null, first) : piGame(top[8], top[9], 9, 10, first), final: piGame(null, null, null, null, c === 'East' ? finE : finW) };
+        if (big) { pi[c]['9v12'] = piGame(top[8], top[11], 9, 12, d(1)); pi[c]['10v11'] = piGame(top[9], top[10], 10, 11, d(1)); }
         top.forEach(function (a, i) { if (i >= 6) season.standings[a].clinch = 'playin'; });
       });
       any = true;
@@ -2147,8 +2150,16 @@
       if (g.slot === 'game1' && p.winner === p.lo) x.game2 = piGame(p.hi, p.lo, p.hiSeed, p.loSeed, addDays(p.date, 1));
       else x.seed8 = p.winner;
     } else {
-      if (season.standings[loser] && (g.slot === '9v10' || g.slot === 'final')) season.standings[loser].clinch = 'out';
-      if (season.standings[p.winner] && g.slot !== '9v10') season.standings[p.winner].clinch = 'playoffs';
+      var pre = g.slot === '9v12' || g.slot === '10v11';
+      if (season.standings[loser] && (g.slot === '9v10' || g.slot === 'final' || pre)) season.standings[loser].clinch = 'out';
+      if (season.standings[p.winner] && g.slot !== '9v10' && !pre) season.standings[p.winner].clinch = 'playoffs';
+      // the bigger play-in: both openers decided, their winners meet in 9 v 10 (the better seed hosts)
+      if (pre && x['9v12'] && x['10v11'] && x['9v12'].winner && x['10v11'].winner && !x['9v10'].hi) {
+        var wa = x['9v12'], wb = x['10v11'], sa = wa.winner === wa.hi ? wa.hiSeed : wa.loSeed, sb = wb.winner === wb.hi ? wb.hiSeed : wb.loSeed;
+        var hiA = sa < sb;
+        x['9v10'].hi = hiA ? wa.winner : wb.winner; x['9v10'].hiSeed = hiA ? sa : sb;
+        x['9v10'].lo = hiA ? wb.winner : wa.winner; x['9v10'].loSeed = hiA ? sb : sa;
+      }
       var a78 = x['7v8'], a910 = x['9v10'];
       if (a78.winner && a910.winner && !x.final.hi) {
         var l78 = a78.winner === a78.hi ? a78.lo : a78.hi;
