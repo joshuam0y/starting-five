@@ -305,3 +305,4 @@
   .vx-po:hover .vx-po-tap { color: var(--vx-text); }
 }
 @media (prefers-reduced-motion: reduce) { .vx .vc, .vx .vc:hover { transform: none !important; } .vx-clock.low { animation: none; } }
+.vx-top .vx-chip { padding: 4px 9px; font-size: 11px; order: 9; }

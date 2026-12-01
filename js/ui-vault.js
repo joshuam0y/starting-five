@@ -27,13 +27,17 @@
   };
   const catSnap = id => { const c = catById(id); return c && Object.assign({}, c, { base: c.id.split('@')[0], level: 1, stars: 0, pro: false, pro_pct: 0, off: R.power(c.off, c.tier, 1, 0, 0), def: R.power(c.def, c.tier, 1, 0, 0), reb: R.power(c.reb, c.tier, 1, 0, 0), pm: R.power(c.pm, c.tier, 1, 0, 0) }); };
   async function refresh() { S.st = await rpc('vault_state'); return S.st; }
+  // a sound for each thing that went through
+  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_open_pack: 'lock',
+    vault_feed: 'chime', vault_combine: 'land', vault_claim_set: 'land', vault_start: 'chime', vault_refill_energy: 'chime', vault_start_match: 'whistle' };
   async function act(name, args, after) {
     if (S.busy) return null;
     S.busy = true;
-    try { const r = await rpc(name, args); await refresh(); if (after) after(r); return r; } catch (e) { err(e); return null; } finally { S.busy = false; draw(); }
+    try { const r = await rpc(name, args); await refresh(); if (ACT_SND[name]) snd(ACT_SND[name]); if (after) after(r); return r; } catch (e) { err(e); return null; } finally { S.busy = false; draw(); }
   }
 
   // ---------- a card ----------
+  const snd = n => { try { if (window.SFX) window.SFX.play(n); } catch (e) { /* no sound */ } };
   function face(c) { return UI.faceGen((c.base || String(c.card_id || c.id).split('@')[0]) + '|' + c.name, c.c1, '#e9e9e9'); }
   function cardHtml(c, o) {
     o = o || {};
@@ -56,7 +60,7 @@
   const TABS = [['home', 'HOME'], ['board', 'BOARD'], ['store', 'STORE'], ['cards', 'CARDS'], ['sets', 'SETS'], ['ladder', 'LADDER']];
   function topBar() {
     const w = S.st.wallet, m = Math.floor(w.next_in / 60), s = w.next_in % 60;
-    return `<div class="vx-top"><b class="vx-brand">THE VAULT${MOCK ? ' <small>MOCK</small>' : ''}</b>${MOCK ? '<button type="button" class="vx-chip" data-act="mockreset">START OVER</button>' : ''}
+    return `<div class="vx-top"><b class="vx-brand">THE VAULT${MOCK ? ' <small>MOCK</small>' : ''}</b>${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835; ON' : '&#9835; OFF'}</button>` : ''}${MOCK ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}
       <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span><span class="vx-pill pk">${w.picks} PICK${w.picks === 1 ? '' : 'S'}</span></div>
       <nav class="vx-tabs">${TABS.map(([k, l]) => `<a href="#/vault/${k}" class="${S.view === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   }
@@ -249,17 +253,27 @@
     const wob = t < 1 ? Math.sin(t * 9) * 0.06 : 0;
     if (ms) ms.textContent = fmt(Math.round(a.l.ms * Math.min(1, e * (1 + wob))));
     if (os) os.textContent = fmt(Math.round(a.l.os * Math.min(1, e * (1 - wob))));
-    if (t < 1) { requestAnimationFrame(runAnim); return; }
-    const po = document.querySelector('.vx-po'); if (po) po.classList.add('done');
+    if (t < 1) {
+      if (window.SFX) { window.SFX.ambient(0.8); if (Math.random() < 0.06) snd(Math.random() < 0.6 ? 'dribble' : 'squeak'); }
+      requestAnimationFrame(runAnim); return;
+    }
+    const po = document.querySelector('.vx-po');
+    if (po && !po.classList.contains('done')) {
+      po.classList.add('done');
+      if (window.SFX) window.SFX.ambient(0);
+      const over = a.m.status !== 'live';
+      snd(a.l.w === 'me' ? (a.l.ms - a.l.os > a.l.os * 0.15 ? 'dunk' : 'swish') : a.l.w === 'opp' ? 'rim' : 'whistle');
+      if (over) setTimeout(() => { snd('buzzer'); setTimeout(() => snd(a.m.status === 'won' ? 'win' : 'lose'), 700); }, 450);
+    }
     if (!a.end) a.end = setTimeout(endAnim, 1400);
   }
   function endAnim() {
     const a = S.anim; if (!a) return;
-    clearTimeout(a.end); S.anim = null; S.dlKey = null; draw();
+    clearTimeout(a.end); S.anim = null; S.dlKey = null; if (window.SFX) window.SFX.ambient(0); draw();
   }
   function lockNow(ids, boost) {
     const m = S.st.match; if (!m || S.busy) return;
-    S.deadline = null;
+    S.deadline = null; snd('lock');
     act('vault_play_quarter', { p_match: m.id, p_cards: ids, p_boost: boost || null }, r => {
       S.lastMatch = r; S.sel = []; S.boost = null;
       S.anim = { m: r, l: r.log[r.log.length - 1], t0: Date.now() };
@@ -277,6 +291,7 @@
     const ms = S.deadline - Date.now(), left = Math.max(0, Math.ceil(ms / 1000));
     const c = document.getElementById('vxClk'), b = document.getElementById('vxBar');
     if (c) { c.textContent = '0:' + String(left).padStart(2, '0'); c.parentNode.classList.toggle('low', left <= 5); }
+    if (left !== S.lastSec) { S.lastSec = left; if (left > 0 && left <= 5) snd('tick'); else if (left === 0) snd('buzzer'); }
     if (b) b.style.width = Math.max(0, Math.min(100, 100 * ms / (R.PICK_SECS * 1000))) + '%';
     if (ms <= 0) autoPick();
   }, 200);
@@ -328,16 +343,17 @@
     if (el.dataset.qpick) {
       const m = S.st.match, q = m.q === 4 ? m.ot : m.quarters[m.q], id = +el.dataset.qpick, i = S.sel.indexOf(id);
       if (i >= 0) S.sel.splice(i, 1); else { if (S.sel.length >= q.n) S.sel.shift(); S.sel.push(id); }
-      draw(); return;
+      snd('tick'); draw(); return;
     }
-    if (el.dataset.boost) { S.boost = S.boost === el.dataset.boost ? null : el.dataset.boost; draw(); return; }
-    if (el.dataset.flip != null) { S.reveal.open[+el.dataset.flip] = true; draw(); return; }
+    if (el.dataset.boost) { S.boost = S.boost === el.dataset.boost ? null : el.dataset.boost; if (S.boost) snd('chime'); draw(); return; }
+    if (el.dataset.flip != null) { const k = +el.dataset.flip; if (!S.reveal.open[k]) { S.reveal.open[k] = true; snd('flip'); if (S.reveal.cards[k].tier >= 2) setTimeout(() => snd('sparkle'), 250); } draw(); return; }
     if (el.dataset.tile != null) {
       const t = S.st.board.tiles[+el.dataset.tile];
       if (t.open) return;
       if (S.st.wallet.picks < 1) { UI.toast('No picks. Play a game.'); return; }
       const r = await act('vault_pick_board', { p_idx: t.i });
       if (!r) return;
+      snd('flip'); if (r.leveled) setTimeout(() => snd('land'), 200);
       if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: 'Board up to ' + R.stepName(S.st.board.step), cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
       else {
         S.flipped = t.i;
@@ -348,7 +364,7 @@
     }
     switch (a) {
       case 'start': act('vault_start', { p_team: S.pickTeam }, () => { S.tour = 0; }); break;
-      case 'tournext': S.tour++; draw(); break;
+      case 'tournext': S.tour++; snd('tick'); draw(); break;
       case 'tourdone': {
         const st = S.st, by = {}; st.cards.forEach(c => { by[c.uid] = c; });
         const five = (st.lineup || []).map(id => by[id]).filter(Boolean), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === S.pickTeam);
@@ -369,6 +385,7 @@
       }
       case 'lock': lockNow(S.sel.slice(), S.boost); break;
       case 'animskip': endAnim(); break;
+      case 'sound': window.SFX.set(!window.SFX.on); draw(); break;
       case 'mockreset': if (confirm('Start over? Your cards, coins and progress in this practice copy are wiped.')) { window.VAULT_MOCK.reset(); location.hash = '#/vault'; location.reload(); } break;
       case 'forfeit': if (confirm('Forfeit? It counts as a loss with no rewards.')) { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; draw(); } } break;
       case 'pack': {
@@ -376,7 +393,7 @@
         if (r) { S.reveal = { title: R.PACKS[p].name + ' PACK', cards: r.cards, open: r.cards.map(() => false) }; draw(); }
         break;
       }
-      case 'revall': S.reveal.open = S.reveal.open.map(() => true); draw(); break;
+      case 'revall': S.reveal.cards.forEach((c, k) => { if (!S.reveal.open[k]) setTimeout(() => snd('flip'), k * 90); }); if (S.reveal.cards.some((c, k) => !S.reveal.open[k] && c.tier >= 2)) setTimeout(() => snd('sparkle'), 500); S.reveal.open = S.reveal.open.map(() => true); draw(); break;
       case 'revdone': S.reveal = null; if (S.afterReveal) { const v = S.afterReveal; S.afterReveal = null; S.view = v; location.hash = '#/vault/' + v; } draw(); break;
       case 'selmode': S.selMode = true; S.sel = []; draw(); break;
       case 'selcancel': S.selMode = false; S.feedFor = null; S.sel = []; draw(); break;
