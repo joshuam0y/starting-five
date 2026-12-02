@@ -214,13 +214,13 @@ begin
   if pick is null then select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null order by random() limit 1; end if;
   return pick;
 end $$;
--- the pinned set (vault_wallet.chase): about half the cards a pack rolls become a card that set is missing, nearest to the rolled tier and never above one tier over it,
+-- the pinned set (vault_wallet.chase): about a third of the cards a pack rolls become a card that set is missing, nearest to the rolled tier and never above one tier over it,
 -- so the tier odds (and pack value) stay the same and a set's top cards only drop once your board can roll that tier. A current roster set takes any version of a player.
 create or replace function public.vault_chase_card(me uuid, t int, skip text[]) returns text language plpgsql volatile security definer set search_path = public as $$
 declare ch text; pick text;
 begin
   select chase into ch from vault_wallet where user_id = me;
-  if ch is null or random() >= 0.5 then return null; end if;
+  if ch is null or random() >= 0.35 then return null; end if;   -- 35%: a small set takes about three days of coins
   select x.id into pick from vault_sets s cross join lateral unnest(s.cards) x(id) join vault_catalog c on c.id = x.id
    where s.id = ch and c.tier <= t + 1
      and not exists (select 1 from vault_cards o where o.user_id = me and (o.card_id = x.id or (s.kind = 'current' and regexp_replace(o.card_id, 't[0-9]+$', '') = x.id)))
