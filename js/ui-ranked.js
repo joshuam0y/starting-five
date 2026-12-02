@@ -1285,12 +1285,13 @@
     try {
       const v = await UI.profile.rpc('vault_profile', { p_name: name });
       if (!v) return '';
+      if ((v.five || []).length && UI.vaultLoad) { try { await UI.vaultLoad(); } catch (e) { /* chips below */ } }
       const VT = ['BRONZE', 'SILVER', 'GOLD', 'EMERALD', 'SAPPHIRE', 'RUBY', 'AMETHYST', 'DIAMOND', 'PINK DIAMOND', 'GALAXY'];
       const rank = VT[Math.floor((v.step || 0) / 3)] + ' ' + ['I', 'II', 'III'][(v.step || 0) % 3];
-      const five = UI.vaultCard && (v.five || []).length ? `<div class="pf-five">${v.five.map(c => UI.vaultCard(c, { small: true })).join('')}</div>` : (v.five || []).map(c => `<span>${esc(c.name)} <small>${esc(VT[c.tier] || '')}</small></span>`).join('');
+      const five = UI.vaultCard && window.VAULT_CARDS && (v.five || []).length ? `<div class="pf-five">${v.five.map(c => UI.vaultCard(c, { small: true })).join('')}</div>` : (v.five || []).map(c => `<span>${esc(c.name)} <small>${esc(VT[c.tier] || '')}</small></span>`).join('');
       return `<div class="ch-step"><div class="ch-step-k">THE VAULT</div>
         <div class="rk-cards"><div class="rk-card"><small>BOARD RANK</small><b>${esc(rank)}</b></div><div class="rk-card"><small>CARDS</small><b>${v.cards || 0}</b></div><div class="rk-card"><small>SETS</small><b>${(v.sets || []).length}</b></div><div class="rk-card"><small>BADGES</small><b>${(v.sets || []).length + (v.badges || []).length}</b></div></div>
-        ${five ? (UI.vaultCard ? five : `<p class="rk-lineup">${five}</p>`) + `<small class="muted">Best five | ${v.strength || 0} power</small>` : ''}</div>`;
+        ${five ? (UI.vaultCard && window.VAULT_CARDS ? five : `<p class="rk-lineup">${five}</p>`) + `<small class="muted">Best five | ${v.strength || 0} power</small>` : ''}</div>`;
     } catch (e) { return ''; }
   }
 
