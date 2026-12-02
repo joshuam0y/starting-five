@@ -299,7 +299,7 @@
         <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span><span class="vx-each">${fmt(Math.round(pr / bu.n))} a card</span>${save ? `<em>SAVE ${save}%</em>` : ''}</button>`; }).join('')}</div>
       ${specialHtml(base, w, room)}
       <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="boostinfo" data-boost-k="${k}">${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
-      <p class="vx-tip">The pack moves up as your board does. Odds are per card. Chase a set in SETS and about half the cards lean toward it. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
+      <p class="vx-tip">The pack moves up as your board does. Odds are per card. Chase a set in SETS and about a third of the cards lean toward it. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
   // team and position packs, two a week each: 5 cards, 40% over the normal per card price
   const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 700 / 100);
