@@ -72,7 +72,7 @@
   R.ADS_ON = false;   // ad rewards (refill, extra pick, double coins, daily pack) come back when real ads run; also see vault_refill_energy in supabase/vault.sql
 
   // ---------- start ----------
-  R.START_COINS = 1000;
+  R.START_COINS = 0;
   R.START_CARDS = [0, 0, 0, 0, 0, 0, 1, 1];                         // tiers of the 8 starter cards
   R.START_BOOSTS = { hot: 1, clamp: 1, pass: 1, clutch: 1 };
 
