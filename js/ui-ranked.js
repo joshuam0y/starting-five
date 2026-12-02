@@ -1166,21 +1166,16 @@
       const vaultHtml = await vaultBlock(row.username || UI.profile.account());
       app.innerHTML = `<div class="pf-head"><button type="button" class="pf-avbtn" id="avOpen" aria-label="Change profile picture">${avatarHtml(avatar, row.username || UI.profile.account(), 72, curRating)}<span class="pf-avhov"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h3l2-2h6l2 2h3v11H4z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><small>CHANGE</small></span></button><section class="ch-hero"><div class="ch-hero-k">PROFILE</div><h1 class="ch-hero-t">${esc(row.username || UI.profile.account()).toUpperCase()}</h1>
           <p class="ch-hero-p">${games.length ? W + '-' + L + ' in Head to Head series' + (streak > 1 ? ', ' + streak + ' ' + (games[0].won ? 'wins' : 'losses') + ' in a row' : '') + '.' : 'No series on your account yet. Play a friend in Head to Head while you are both signed in.'}</p></section></div>
-        <div class="rk-cards"><div class="rk-card"><small>RECORD</small><b>${W}-${L}</b></div><div class="rk-card"><small>FAVORITE ERA</small><b>${fav ? esc(eraName(fav)) : '-'}</b></div><div class="rk-card pl"><small>MOST USED PLAYER</small>${most[0] ? `<b>${esc(most[0].n)}</b><span>${esc(yr(most[0].se) || 'ANY SEASON')} | ${most[0].c}x</span>` : '<b>-</b>'}</div></div>
         <div class="rk-avpanel" id="avPanel" hidden><div class="rk-avbox"><div class="rk-avtop"><b>PROFILE PICTURE</b><button type="button" class="btn btn-small" id="avClose">CLOSE</button></div>
           <div class="ch-step-k">RANK ICONS</div>
           <div class="pf-picks"><button type="button" class="pf-pick wide${!avatar || avatar === 'rank:auto' ? ' on' : ''}" data-av="rank:auto">${iconSvg(tierOf(curRating), 38)}<small>MY RANK</small></button>${TIERS.map(t => { const lock = t.floor > peakRating; return `<button type="button" class="pf-pick${avatar === 'rank:' + t.name ? ' on' : ''}${lock ? ' lock' : ''}" data-av="rank:${esc(t.name)}"${lock ? ' disabled' : ''} title="${esc(t.name)}${lock ? ' (reach ' + t.floor + ' to unlock)' : ''}">${iconSvg(t, 38)}</button>`; }).join('')}</div>
           <div class="ch-step-k">TEAM LOGOS</div>
           <div class="pf-picks">${AVT.map(t => `<button type="button" class="pf-pick${avatar === t.abbr ? ' on' : ''}" data-av="${esc(t.abbr)}" title="${esc(t.city + ' ' + t.name)}">${UI.logoFor(t, 38)}</button>`).join('')}</div>
           <span class="pf-msg" id="avMsg"></span></div></div>
-        <div class="ch-step"><div class="ch-step-k">ABOUT YOU</div>
-          <label class="field"><span>REGION (FOR THE REGION BOARDS)</span><select id="meRegion">${regionOpts(row.region)}</select></label>
-          <label class="field"><span>FAVORITE ERA</span><select id="meFav"><option value="">${auto ? 'THE ERA I PLAY MOST (' + esc(eraName(auto)) + ')' : 'THE ERA I PLAY MOST'}</option>${favOpts(favKey(row.fav_era) || '___')}</select></label>
-          <small class="muted">Region is only what you pick. Nothing reads your location.</small>
-          <div class="ch-go"><button type="button" class="btn btn-gold" id="meSave">SAVE</button><span class="pf-msg" id="meMsg"></span></div></div>
-        ${most.length ? `<div class="ch-step"><div class="ch-step-k">MOST DRAFTED</div>${table(['PLAYER', 'SEASON', 'TIMES'], most.map(m => [esc(m.n), esc(yr(m.se) || 'ANY'), '<b>' + m.c + '</b>']), true)}</div>` : ''}
-        ${dailyBlock(myDaily)}
-        ${vaultHtml}
+        <nav class="pf-tabs" id="pfTabs"><button type="button" data-t="daily" class="on">DAILY</button><button type="button" data-t="vault">VAULT</button><button type="button" data-t="h2h">HEAD TO HEAD</button><button type="button" data-t="set">SETTINGS</button></nav>
+        <div class="pf-tab" data-p="daily">${dailyBlock(myDaily)}</div>
+        <div class="pf-tab" data-p="vault" hidden>${vaultHtml || '<p class="muted">No Vault yet.</p>'}</div>
+        <div class="pf-tab" data-p="h2h" hidden>
         ${rat.data && rat.data.length ? `<div class="ch-step"><div class="ch-step-k">YOUR LADDER RATINGS</div>${specialist(rat.data)}${table(['ERA', 'RATING', 'W-L'], rat.data.slice().sort((x, y) => y.rating - x.rating).map(r => [esc(eraName(r.era)), '<b>' + r.rating + '</b> ' + tierBadge(r.rating), wl(r.wins, r.losses)]), true)}</div>` : ''}
         ${(ser.data || []).length ? `<div class="ch-step"><div class="ch-step-k">MATCH HISTORY</div><div class="hist-l">${(ser.data || []).slice(0, 15).map(x => {
           const mine = x.p1 === id, mw = mine ? x.w1 : x.w2, tw = mine ? x.w2 : x.w1, won = mw > tw, dd = mine ? x.d1 : x.d2, who = names[mine ? x.p2 : x.p1] || '?';
@@ -1188,7 +1183,19 @@
           return `<details class="hist"><summary><span class="hist-r ${won ? 'w' : 'l'}">${won ? 'W' : 'L'}</span><b>${mw}-${tw}</b><span class="hist-v">${UI.userLink(who)}</span>${x.ranked ? '<span class="rk-tag">RANKED</span>' : '<span class="rk-tag dim">CASUAL</span>'}${dd != null ? `<span class="hist-d ${dd >= 0 ? 'w' : 'l'}">${dd > 0 ? '+' : ''}${dd}</span>` : ''}<small>${esc(String(x.created_at || '').slice(0, 10))}</small></summary>${lu && Array.isArray(lu.names) ? `<p class="muted">${esc(lu.names.join(', '))}</p>` : '<p class="muted">No lineup saved for this one.</p>'}</details>`;
         }).join('')}</div></div>` : ''}
         <div class="ch-step"><div class="ch-step-k">RIVALRIES</div>${rivals.length ? table(['VS', 'RECORD', ''], rivals.map(r => [UI.userLink(r.name), '<b>' + r.me + '-' + r.them + '</b>', r.me > r.them ? 'YOU LEAD' : r.me < r.them ? 'THEY LEAD' : 'TIED']), true) : '<p class="muted">Your rivalries show up here: one record for each friend you play, and one series counts for each draft.</p>'}</div>
+        </div>
+        <div class="pf-tab" data-p="set" hidden>
+        <details class="rk-det" open><summary>ABOUT YOU</summary><div class="ch-step">
+          <label class="field"><span>REGION (FOR THE REGION BOARDS)</span><select id="meRegion">${regionOpts(row.region)}</select></label>
+          <label class="field"><span>FAVORITE ERA</span><select id="meFav"><option value="">${auto ? 'THE ERA I PLAY MOST (' + esc(eraName(auto)) + ')' : 'THE ERA I PLAY MOST'}</option>${favOpts(favKey(row.fav_era) || '___')}</select></label>
+          <small class="muted">Region is only what you pick. Nothing reads your location.</small>
+          <div class="ch-go"><button type="button" class="btn btn-gold" id="meSave">SAVE</button><span class="pf-msg" id="meMsg"></span></div></div></details>
+        </div>
         <div class="ch-go"><a class="btn btn-gold" href="#/ranked">RANKED</a><a class="btn" href="#/challenge/vs">HEAD TO HEAD</a></div>`;
+      const tabs = app.querySelectorAll('#pfTabs button');
+      const showTab = t => { tabs.forEach(x => x.classList.toggle('on', x.dataset.t === t)); app.querySelectorAll('.pf-tab').forEach(x => { x.hidden = x.dataset.p !== t; }); try { sessionStorage.pfTab = t; } catch (e) { /* private mode */ } };
+      tabs.forEach(x => x.addEventListener('click', () => showTab(x.dataset.t)));
+      try { if (sessionStorage.pfTab) showTab(sessionStorage.pfTab); } catch (e) { /* private mode */ }
       fillHist(app, row.username || UI.profile.account());
       const setAv = async v => {
         const m = UI.$('#avMsg', app); if (m) m.textContent = 'Saving...';
@@ -1280,10 +1287,10 @@
       if (!v) return '';
       const VT = ['BRONZE', 'SILVER', 'GOLD', 'EMERALD', 'SAPPHIRE', 'RUBY', 'AMETHYST', 'DIAMOND', 'PINK DIAMOND', 'GALAXY'];
       const rank = VT[Math.floor((v.step || 0) / 3)] + ' ' + ['I', 'II', 'III'][(v.step || 0) % 3];
-      const five = (v.five || []).map(c => `<span>${esc(c.name)} <small>${esc(VT[c.tier] || '')}</small></span>`).join('');
+      const five = UI.vaultCard && (v.five || []).length ? `<div class="pf-five">${v.five.map(c => UI.vaultCard(c, { small: true })).join('')}</div>` : (v.five || []).map(c => `<span>${esc(c.name)} <small>${esc(VT[c.tier] || '')}</small></span>`).join('');
       return `<div class="ch-step"><div class="ch-step-k">THE VAULT</div>
         <div class="rk-cards"><div class="rk-card"><small>BOARD RANK</small><b>${esc(rank)}</b></div><div class="rk-card"><small>CARDS</small><b>${v.cards || 0}</b></div><div class="rk-card"><small>SETS</small><b>${(v.sets || []).length}</b></div><div class="rk-card"><small>BADGES</small><b>${(v.sets || []).length + (v.badges || []).length}</b></div></div>
-        ${five ? `<p class="rk-lineup">${five}</p><small class="muted">Their best five | ${v.strength || 0} power</small>` : ''}</div>`;
+        ${five ? (UI.vaultCard ? five : `<p class="rk-lineup">${five}</p>`) + `<small class="muted">Best five | ${v.strength || 0} power</small>` : ''}</div>`;
     } catch (e) { return ''; }
   }
 
