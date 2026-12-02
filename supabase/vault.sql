@@ -1036,6 +1036,24 @@ grant execute on function public.vault_pick_board(int) to authenticated;
 grant execute on function public.vault_feed(bigint, bigint[]) to authenticated;
 grant execute on function public.vault_combine(bigint, bigint) to authenticated;
 grant execute on function public.vault_quick_sell(bigint[]) to authenticated;
+-- trade up (R.TRADE_UP in js/vault-rules.js): 7 Bronze, 8 Silver, 10 Gold or 10 Emerald cards for one random card a tier higher (Sapphire at most)
+create or replace function public.vault_trade_up(p_cards bigint[]) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid(); n int := coalesce(array_length(p_cards, 1), 0); t int; need int; nid bigint; cid text;
+begin
+  perform vault_wallet_lock(me);
+  if n < 1 or (select count(*) from vault_cards where user_id = me and id = any (p_cards)) <> n or (select count(distinct x) from unnest(p_cards) x) <> n then raise exception 'Those cards are not yours.'; end if;
+  if exists (select 1 from vault_lineups where user_id = me and cards && p_cards) then raise exception 'Take them out of the lineup first.'; end if;
+  select min(c.tier), case when min(c.tier) = max(c.tier) then 1 else 0 end into t, need from vault_cards o join vault_catalog c on c.id = o.card_id where o.id = any (p_cards);
+  if need = 0 then raise exception 'Use cards of one tier.'; end if;
+  if t > 3 then raise exception 'Sapphire is the top.'; end if;
+  if n <> (array[7, 8, 10, 10])[t + 1] then raise exception 'Trade up takes % cards.', (array[7, 8, 10, 10])[t + 1]; end if;
+  delete from vault_cards where user_id = me and id = any (p_cards);
+  cid := vault_rand_card(t + 1);
+  insert into vault_cards (user_id, card_id) values (me, cid) returning id into nid;
+  return jsonb_build_object('card', vault_snap(nid), 'gave', n);
+end $$;
+grant execute on function public.vault_trade_up(bigint[]) to authenticated;
+
 grant execute on function public.vault_claim_login() to authenticated;
 grant execute on function public.vault_claim_mission(text) to authenticated;
 grant execute on function public.vault_refill_energy(text) to authenticated;
