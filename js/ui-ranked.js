@@ -137,7 +137,7 @@
   const keepRank = (day, t) => { if (t && t.rank && t.played) RANK[day] = { rank: t.rank, played: t.played }; };
   const dailyShareText = (day, title, ovrs, pct) => {
     const r = RANK[day];
-    return 'Starting Five Daily #' + dayNo(day) + ' \u{1F3C0}\n' + (title ? title + '\n' : '')   // the theme on its own line, so the first line always fits a phone
+    return 'Starting Five Daily #' + dayNo(day) + ' ' + (window.HOLIDAY && window.HOLIDAY.now() ? window.HOLIDAY.now().icon : '\u{1F3C0}') + '\n' + (title ? title + '\n' : '')   // the theme on its own line, so the first line always fits a phone
       + (ovrs && ovrs.length ? ovrs.map(sqEmoji).join('') + '\n' : '')
       + pct.toFixed(1) + '% of a perfect five' + (r && r.played >= 25 ? ' | #' + r.rank + ' of ' + r.played : '');   // a rank only once it means something
   };
@@ -1502,6 +1502,7 @@
       const pct = played ? (done.pct != null ? f1(done.pct) + '%' : perf > 0 && done.score != null ? Math.min(100, 100 * Number(done.score) / perf).toFixed(1) + '%' : '') : '';
       return `<section class="dy-hero">
         <div class="dy-k">DAILY #${dayNo(day)} | ${esc(dateLbl)}</div>
+        ${window.HOLIDAY && window.HOLIDAY.now() ? '<div class="dy-hol">' + window.HOLIDAY.now().icon + ' ' + window.HOLIDAY.now().name + ' DAILY</div>' : ''}
         <small class="dy-tk">TODAY'S THEME</small>
         <h1 class="dy-t">${esc(info ? info.title : "TODAY'S AUCTION")}</h1>
         ${info && info.tag ? `<p class="dy-tag">${esc(info.tag)}</p>` : ''}
