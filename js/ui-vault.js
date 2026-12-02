@@ -76,7 +76,7 @@
       <span class="vc-stats">${R.STATS.map(s => `<i class="${o.hi && o.hi.indexOf(s) >= 0 ? 'hi' : ''}" title="${R.STAT_NAME[s]}"><u>${R.STAT_LABEL[s]}</u>${R.disp(c[s])}</i>`).join('')}</span>
       <span class="vc-xp"><i style="width:${xp}%"></i><em>LV ${lvl}</em></span>${o.lineup ? '<span class="vc-tag">LINEUP</span>' : ''}${o.pv != null ? `<span class="vc-pv">+${fmt(R.pts(o.pv))}<small>THIS QUARTER</small></span>` : ''}</div></div>`;
   }
-  UI.vaultCard = cardHtml;   // the profile page draws a saved five with it
+  UI.vaultCard = cardHtml; UI.vaultLoad = loadData;   // the profile page draws a saved five with it
   const silhouette = c => `<div class="vc sm ghost ${TIER_CLS(c.tier)}"><div class="vc-in"><span class="vc-tier">${esc(R.TIERS[c.tier])}</span><span class="vc-ghost"></span><b class="vc-name">${esc(c.name)}</b><small class="vc-sub">${esc(short(c.season))} ${esc(c.team)}</small></div></div>`;
 
   // ---------- shell ----------
