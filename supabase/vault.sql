@@ -1094,6 +1094,21 @@ alter table public.vault_special enable row level security;
 grant execute on function public.vault_buy_special(text, text) to authenticated;
 
 -- daily, mission, weekly and timed quest coins grow with your board tier: x1 at Bronze, +50% per tier (R.incomeMult)
+-- holiday windows (Pacific dates) match HOLIDAYS in js/holidays.js: +25% on those same coins
+create table if not exists public.vault_holidays (id text not null, start_day date not null, end_day date not null, primary key (id, start_day));
+alter table public.vault_holidays enable row level security;
+insert into public.vault_holidays (id, start_day, end_day) values
+  ('xmas', '2026-12-18', '2026-12-26'), ('newyear', '2026-12-30', '2027-01-02'), ('mlk', '2027-01-16', '2027-01-18'),
+  ('valentine', '2027-02-12', '2027-02-14'), ('stpat', '2027-03-15', '2027-03-17'), ('easter', '2027-03-26', '2027-03-28'),
+  ('july4', '2027-07-02', '2027-07-04'), ('halloween', '2027-10-28', '2027-10-31'), ('thanks', '2027-11-23', '2027-11-25'),
+  ('xmas', '2027-12-18', '2027-12-26'), ('hanukkah', '2026-12-04', '2026-12-12'), ('lunar', '2027-02-05', '2027-02-07'),
+  ('presidents', '2027-02-13', '2027-02-15'), ('earth', '2027-04-21', '2027-04-22'), ('cinco', '2027-05-03', '2027-05-05'),
+  ('mothers', '2027-05-08', '2027-05-09'), ('memorial', '2027-05-29', '2027-05-31'), ('juneteenth', '2027-06-17', '2027-06-19'),
+  ('fathers', '2027-06-20', '2027-06-20'), ('labor', '2027-09-04', '2027-09-06'), ('veterans', '2027-11-10', '2027-11-11')
+on conflict (id, start_day) do update set end_day = excluded.end_day;
+create or replace function public.vault_holiday_pct() returns int language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from vault_holidays where (now() at time zone 'America/Los_Angeles')::date between start_day and end_day) then 125 else 100 end
+$$;
 create or replace function public.vault_income_mult(me uuid) returns int language sql stable security definer set search_path = public as $$
-  select 100 + 50 * coalesce((select step / 3 from vault_boards where user_id = me), 0)
+  select (100 + 50 * coalesce((select step / 3 from vault_boards where user_id = me), 0)) * vault_holiday_pct() / 100
 $$;

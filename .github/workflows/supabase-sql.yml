@@ -1,0 +1,36 @@
+name: Deploy Supabase SQL
+# Runs the supabase/*.sql files a push changed, so nobody pastes them into the SQL editor.
+# Needs the repo secret SUPABASE_DB_URL: the Session pooler connection string from Supabase (Connect button), with the real password.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/*.sql']
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'One file to run, like supabase/vault.sql'
+        required: true
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run the changed SQL
+        env:
+          PICKED: ${{ inputs.file }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          test -n "$SUPABASE_DB_URL" || { echo "Add the SUPABASE_DB_URL repo secret first"; exit 1; }
+          if [ -n "$PICKED" ]; then files="$PICKED"; else files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- 'supabase/*.sql'); fi
+          for f in $files; do
+            case "$f" in */vault-reset.sql) echo "Skipping $f (reset, run by hand only)"; continue;; esac
+            test -f "$f" || continue
+            echo "Running $f"
+            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f "$f"
+          done

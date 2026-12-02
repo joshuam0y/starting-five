@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 704, t: 'Holidays: Christmas, New Year and more get a festive look, and Vault quest coins are +25% while they last.' },
   { v: 702, t: 'Vault: daily, mission and weekly quest coins grow with your rank.' },
   { v: 700, t: 'Vault: coin piles on the board are bigger at higher ranks.' },
   { v: 698, t: 'Vault games: quarter scores are shown in tens so big teams stay readable.' },
