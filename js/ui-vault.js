@@ -498,7 +498,7 @@
   function sets() {
     const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || [];
     S.st.cards.forEach(c => { have[c.card_id] = true; have['K:' + c.card_id.replace(/t\d+$/, '')] = true; });
-    const kinds = [['mine', 'MY SETS'], ['current', 'CURRENT'], ['team', 'TEAM SEASONS'], ['franchise', 'FRANCHISES'], ['theme', 'THEMES'], ['tier', 'TIERS']], q = (S.setQ || '').trim().toLowerCase();
+    const kinds = [['current', 'CURRENT'], ['mine', 'MY SETS']], q = (S.setQ || '').trim().toLowerCase();
     const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => owns(have, s, id)) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => owns(have, s, id)).length }))
       .sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1));
     return `<input type="search" class="vx-sf-q vx-setq" data-setq="1" placeholder="Search sets, like CURRENT CELTICS" value="${esc(S.setQ || '')}" autocomplete="off">

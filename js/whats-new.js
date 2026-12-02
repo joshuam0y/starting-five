@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 718, t: 'Vault sets: only rosters you can actually finish now, and they pay more.' },
   { v: 716, t: 'Fixed: your Vault five now shows on your profile.' },
   { v: 714, t: 'Other players\' profiles now have the same tabs and Vault cards.' },
   { v: 712, t: "Profile: tabs for Daily, Vault, Head to Head and Settings, and your Vault five shows as real cards." },
