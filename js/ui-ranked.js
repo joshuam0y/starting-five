@@ -1311,16 +1311,20 @@
           <p class="ch-hero-p">${total ? d.wins + '-' + d.losses + ' in Head to Head series.' : 'No series on this account yet.'}</p></section></div>
         ${fr ? `<div class="ch-go u-act">${fr}</div>` : ''}
         ${signed && !d.self ? `<details class="rk-det rk-report"><summary>REPORT THIS PLAYER</summary><div class="rk-report-b"><select id="rpWhy"><option>OFFENSIVE NAME OR PICTURE</option><option>CHEATING OR WIN TRADING</option><option>HARASSMENT</option><option>OTHER</option></select><button type="button" class="btn btn-small" id="rpSend">SEND REPORT</button><span class="pf-msg" id="rpMsg"></span></div></details>` : ''}
-        <div class="rk-cards"><div class="rk-card"><small>RECORD</small><b>${d.wins}-${d.losses}</b></div><div class="rk-card"><small>FAVORITE ERA</small><b>${fav ? esc(eraName(fav)) : '-'}</b></div><div class="rk-card pl"><small>MOST USED PLAYER</small>${d.most && d.most[0] ? `<b>${esc(d.most[0].name)}</b><span>${esc(yr(d.most[0].season) || 'ANY SEASON')} | ${d.most[0].count}x</span>` : '<b>-</b>'}</div></div>
         <div class="rk-cards two"><div class="rk-card"><small>FRIENDS</small><b>${d.friends || 0}</b></div><div class="rk-card"><small>MUTUAL FRIENDS</small><b>${signed ? d.mutual_count || 0 : '-'}</b></div></div>
         ${d.mutual && d.mutual.length ? `<div class="ch-step"><div class="ch-step-k">FRIENDS YOU SHARE</div><p class="rk-lineup">${d.mutual.map(n => `<span>${UI.userLink(n)}</span>`).join('')}</p></div>` : ''}
         ${d.vs ? `<div class="ch-step"><div class="ch-step-k">YOU VS ${esc(d.username.toUpperCase())}</div><p class="rk-vs"><b>${d.vs.me}</b><span>-</span><b>${d.vs.them}</b></p><small class="muted">${d.vs.me > d.vs.them ? 'You lead the rivalry.' : d.vs.me < d.vs.them ? 'They lead the rivalry.' : 'Tied.'} One series counts for each draft.</small></div>` : ''}
-        ${dailyBlock(d.daily)}
-        ${vaultHtml}
+        <nav class="pf-tabs" id="pfTabs"><button type="button" data-t="daily" class="on">DAILY</button><button type="button" data-t="vault">VAULT</button><button type="button" data-t="h2h">HEAD TO HEAD</button></nav>
+        <div class="pf-tab" data-p="daily">${dailyBlock(d.daily)}</div>
+        <div class="pf-tab" data-p="vault" hidden>${vaultHtml || '<p class="muted">No Vault yet.</p>'}</div>
+        <div class="pf-tab" data-p="h2h" hidden>
+        <div class="rk-cards two"><div class="rk-card"><small>RECORD</small><b>${d.wins}-${d.losses}</b></div></div>
         ${d.ratings && d.ratings.length ? `<div class="ch-step"><div class="ch-step-k">LADDER RATINGS</div>${specialist(d.ratings)}${table(['ERA', 'RATING', 'RANK', 'W-L'], d.ratings.map(r => [esc(eraName(r.era)), '<b>' + r.rating + '</b> ' + tierBadge(r.rating), '#' + r.rank + (r.of ? ' of ' + r.of : ''), wl(r.wins, r.losses)]), true)}</div>` : ''}
-        ${d.most && d.most.length ? `<div class="ch-step"><div class="ch-step-k">MOST DRAFTED</div>${table(['PLAYER', 'SEASON', 'TIMES'], d.most.map(m => [esc(m.name), esc(yr(m.season) || 'ANY'), '<b>' + m.count + '</b>']), true)}</div>` : ''}
+        </div>
         <div class="ch-go"><a class="btn" href="#/ranked">RANKED</a><a class="btn" href="#/me">MY PROFILE</a></div>`;
       fillHist(app, d.username);
+      const tabs = app.querySelectorAll('#pfTabs button');
+      tabs.forEach(x => x.addEventListener('click', () => { tabs.forEach(y => y.classList.toggle('on', y === x)); app.querySelectorAll('.pf-tab').forEach(y => { y.hidden = y.dataset.p !== x.dataset.t; }); }));
       const urm = UI.$('#uRm', app);
       if (urm) urm.addEventListener('click', async () => {   // two taps to unfriend (one to cancel a request)
         const unf = d.friend === 'friends';
