@@ -303,10 +303,15 @@
   // team and position packs, two a week each: 5 cards, 40% over the normal per card price
   const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 700 / 100);
   const POSN = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
+  const holTile = (sp, pr) => {
+    const h = window.HOLIDAY && window.HOLIDAY.now(); if (!h) return '';
+    const left = !(sp.holiday_used || 0);
+    return `<button type="button" class="vx-sp hol" data-act="specialinfo" data-kind="holiday"${left ? '' : ' disabled'}><b>${h.icon} ${esc(h.name)} PACK</b><small>5 CARDS | ${left ? 'ONCE THIS HOLIDAY' : 'ALREADY BOUGHT'}</small><span class="vx-price">${fmt(pr)}</span></button>`;
+  };
   function specialHtml(base, w, room) {
     const sp = S.st.special || { team_used: 0, pos_used: 0 }, pr = specialPrice(base), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team);
     const teamLeft = sp.team_used < 1, teamN = Math.max(0, 1 - (sp.team_used || 0)), posLeft = Math.max(0, 2 - (sp.pos_used || 0));
-    return `<h4 class="vx-sp-h">SPECIAL PACKS</h4><div class="vx-special">
+    return `<h4 class="vx-sp-h">SPECIAL PACKS</h4><div class="vx-special">${holTile(sp, pr)}
       <button type="button" class="vx-sp" data-act="specialinfo" data-kind="team"${teamLeft ? '' : ' disabled'}><b>${tm ? esc(tm.name.toUpperCase()) : 'TEAM'} PACK</b><small>5 CARDS FROM YOUR TEAM | ${teamLeft ? 'ONCE A WEEK' : 'BACK NEXT WEEK'}</small><span class="vx-price">${fmt(pr)}</span></button>
       <div class="vx-sp pos"><b>POSITION PACK</b><small>5 CARDS | ${posLeft} LEFT THIS WEEK</small><span class="vx-sp-pos">${['G', 'F', 'C'].map(k => `<button type="button" class="vx-btn" data-act="specialinfo" data-kind="pos" data-pos="${k}"${posLeft ? '' : ' disabled'}>${POSN[k]}</button>`).join('')}</span><span class="vx-price">${fmt(pr)}</span></div></div>`;
   }
@@ -796,10 +801,10 @@
         const kind = el.dataset.kind, pos = el.dataset.pos || null, w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
         const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
         const base = R.storeBase(lad, bt), pr = specialPrice(base), room = R.CARD_LIMIT - S.st.cards.length, can = w.coins >= pr && room >= 5;
-        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), name = kind === 'team' ? (tm ? tm.name.toUpperCase() : 'TEAM') + ' PACK' : POSN[pos] + ' PACK';
-        const html = `<div class="vx-info"><p><b>5 cards</b> ${kind === 'team' ? 'from the ' + esc(tm ? tm.city + ' ' + tm.name : 'your team') + ' 2026-27 roster' : 'who play ' + POSN[pos].toLowerCase()}, at your board tier (${R.TIERS[base]}).</p>
-          <p class="vx-tip">The first card is always a tier higher (${R.TIERS[Math.min(9, base + 1)]}). The rest follow the normal odds, and nobody repeats inside the pack. ${kind === 'team' ? 'Good for the CURRENT team sets.' : 'Good for a weak spot in your five.'}</p>
-          <p class="vx-tip">${kind === 'team' ? 'One a week.' : 'Two a week.'} You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < 5 ? ' <b>Make room first.</b>' : ''}</p></div>`;
+        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), hol = window.HOLIDAY && window.HOLIDAY.now(), name = kind === 'holiday' ? (hol ? hol.icon + ' ' + hol.name : 'HOLIDAY') + ' PACK' : kind === 'team' ? (tm ? tm.name.toUpperCase() : 'TEAM') + ' PACK' : POSN[pos] + ' PACK';
+        const html = `<div class="vx-info"><p><b>5 cards</b> ${kind === 'holiday' ? 'from any team' : kind === 'team' ? 'from the ' + esc(tm ? tm.city + ' ' + tm.name : 'your team') + ' 2026-27 roster' : 'who play ' + POSN[pos].toLowerCase()}, at your board tier (${R.TIERS[base]}).</p>
+          <p class="vx-tip">The first card is always a tier higher (${R.TIERS[Math.min(9, base + 1)]}). The rest follow the normal odds, and nobody repeats inside the pack. ${kind === 'holiday' ? 'A holiday treat, any team or position.' : kind === 'team' ? 'Good for the CURRENT team sets.' : 'Good for a weak spot in your five.'}</p>
+          <p class="vx-tip">${kind === 'holiday' ? 'One per holiday.' : kind === 'team' ? 'One a week.' : 'Two a week.'} You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < 5 ? ' <b>Make room first.</b>' : ''}</p></div>`;
         ask(name, '', can ? 'BUY | ' + fmt(pr) : 'CLOSE', async () => { if (!can) return; const r = await act('vault_buy_special', { p_kind: kind, p_pos: pos }); if (r) { S.reveal = { title: name, cards: r.cards, open: r.cards.map(() => false) }; draw(); } }, false, [], html); break;
       }
       case 'packinfo': {

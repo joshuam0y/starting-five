@@ -675,7 +675,7 @@ begin
     'chal', (select coalesce(jsonb_agg(jsonb_build_object('tier', tier, 'idx', idx, 'wins', wins, 'claimed', claimed)), '[]'::jsonb) from vault_chal where user_id = me),
     'limit', 250,
     'prize', prize,
-    'special', jsonb_build_object('team_used', coalesce((select n from vault_special where user_id = me and kind = 'team' and period = vault_week()::text), 0), 'pos_used', coalesce((select sum(n) from vault_special where user_id = me and kind = 'pos' and period = vault_week()::text), 0)),
+    'special', jsonb_build_object('team_used', coalesce((select n from vault_special where user_id = me and kind = 'team' and period = vault_week()::text), 0), 'pos_used', coalesce((select sum(n) from vault_special where user_id = me and kind = 'pos' and period = vault_week()::text), 0), 'holiday_used', coalesce((select n from vault_special where user_id = me and kind = 'holiday' and period = (select start_day::text from vault_holidays where (now() at time zone 'America/Los_Angeles')::date between start_day and end_day order by start_day desc limit 1)), 0)),
     'match', case when mid is null then null else vault_match_view(mid) end);
 end $$;
 
@@ -1062,12 +1062,13 @@ end $$;
 create or replace function public.vault_buy_special(p_kind text, p_pos text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := vault_uid(); w vault_wallet; bt int; lad int; base int; price int; res jsonb := '[]'::jsonb; i int; r int; t int; nid bigint; cid text; per text; used int; skip text[] := '{}';
 begin
-  if p_kind not in ('team', 'pos') then raise exception 'No such pack.'; end if;
+  if p_kind not in ('team', 'pos', 'holiday') then raise exception 'No such pack.'; end if;
   if p_kind = 'pos' and coalesce(p_pos, '') not in ('G', 'F', 'C') then raise exception 'Pick a position.'; end if;
   w := vault_wallet_lock(me);
-  per := vault_week()::text;
+  per := case when p_kind = 'holiday' then (select start_day::text from vault_holidays where (now() at time zone 'America/Los_Angeles')::date between start_day and end_day order by start_day desc limit 1) else vault_week()::text end;
+  if per is null then raise exception 'No holiday pack right now.'; end if;
   select coalesce(sum(n), 0) into used from vault_special where user_id = me and kind = p_kind and period = per;
-  if used >= (case when p_kind = 'team' then 1 else 2 end) then raise exception 'You bought all of these for now.'; end if;
+  if used >= (case when p_kind = 'pos' then 2 else 1 end) then raise exception 'You bought all of these for now.'; end if;
   if p_kind = 'team' and w.fav_team is null then raise exception 'Pick a team first.'; end if;
   select step / 3 into bt from vault_boards where user_id = me;
   bt := coalesce(bt, 0);
