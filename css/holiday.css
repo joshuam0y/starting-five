@@ -1,0 +1,40 @@
+html[data-holiday] { --h1: #d8232a; --h2: #1f9d55; --hdot: 255, 255, 255; }
+html[data-holiday="newyear"] { --h1: #f5c542; --h2: #8a6df0; --hdot: 245, 197, 66; }
+html[data-holiday="mlk"] { --h1: #c8102e; --h2: #1d428a; --hdot: 255, 255, 255; }
+html[data-holiday="valentine"] { --h1: #e63a78; --h2: #ff8fb3; --hdot: 255, 143, 179; }
+html[data-holiday="stpat"] { --h1: #1f9d55; --h2: #f5c542; --hdot: 120, 220, 150; }
+html[data-holiday="easter"] { --h1: #b69cf0; --h2: #7ed6a5; --hdot: 255, 230, 140; }
+html[data-holiday="july4"] { --h1: #c8102e; --h2: #1d428a; --hdot: 255, 255, 255; }
+html[data-holiday="halloween"] { --h1: #ff7a1a; --h2: #7a3fd0; --hdot: 255, 140, 40; }
+html[data-holiday="thanks"] { --h1: #d9822b; --h2: #8a4b1f; --hdot: 240, 170, 80; }
+html[data-holiday="hanukkah"] { --h1: #1d6fd8; --h2: #e8f1ff; --hdot: 190, 220, 255; }
+html[data-holiday="lunar"] { --h1: #d8232a; --h2: #f5c542; --hdot: 245, 197, 66; }
+html[data-holiday="presidents"], html[data-holiday="memorial"], html[data-holiday="veterans"], html[data-holiday="labor"] { --h1: #c8102e; --h2: #1d428a; --hdot: 255, 255, 255; }
+html[data-holiday="earth"] { --h1: #1f9d55; --h2: #2b7bd8; --hdot: 120, 220, 150; }
+html[data-holiday="cinco"] { --h1: #1f9d55; --h2: #d8232a; --hdot: 255, 255, 255; }
+html[data-holiday="mothers"] { --h1: #e86aa6; --h2: #f5b6d2; --hdot: 255, 190, 215; }
+html[data-holiday="juneteenth"] { --h1: #c8102e; --h2: #1f9d55; --hdot: 245, 197, 66; }
+html[data-holiday="fathers"] { --h1: #1d428a; --h2: #5aa0e8; --hdot: 170, 205, 245; }
+
+html[data-holiday] body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 9998; pointer-events: none;
+  background: linear-gradient(90deg, var(--h1), var(--h2), var(--h1));
+}
+.hol-fx {
+  position: fixed; inset: 0; z-index: 9997; pointer-events: none; opacity: .55;
+  background-image:
+    radial-gradient(circle, rgba(var(--hdot), .9) 1.5px, transparent 2.5px),
+    radial-gradient(circle, rgba(var(--hdot), .7) 1px, transparent 2px);
+  background-size: 120px 120px, 80px 80px;
+  background-position: 0 0, 30px 20px;
+  animation: hol-fall 18s linear infinite;
+}
+.hol-pill {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none;
+  padding: 4px 12px; border-radius: 999px; font: 600 11px/1.2 Oswald, sans-serif; letter-spacing: .06em; color: #fff;
+  background: linear-gradient(90deg, var(--h1), var(--h2)); box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  white-space: nowrap; animation: hol-pill 7s ease forwards;
+}
+@keyframes hol-fall { to { background-position: 0 120px, 30px 100px; } }
+@keyframes hol-pill { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hol-fx { animation: none; } }
