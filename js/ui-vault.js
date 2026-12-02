@@ -572,6 +572,7 @@
   function gameCard(c, q, o) {
     o = o || {};
     let pts = R.cardQ(c, q, !!o.pass), tag = '';
+    const base = R.cardQ(c, q, true);   // the plain number, to color boosts green and drops red
     if (o.boost === 'hot') pts = Math.floor(pts * (100 + R.BOOSTS.hot.pct) / 100);
     if (o.clamp) { pts = Math.floor(pts * (100 - R.BOOSTS.clamp.pct) / 100); tag = '<em class="gc-tag dn">-' + R.BOOSTS.clamp.pct + '%</em>'; }
     if (q.rule && !o.pass) {
@@ -584,7 +585,7 @@
       <span class="gc-top"><i>${esc(R.TIERS[c.tier])}</i><i>${esc(String(c.pos).split('-')[0])}</i></span>
       ${pic(c, 'gc-face')}${tag}
       <b class="gc-name">${esc(last)}</b>
-      <span class="gc-pts">${o.used ? 'PLAYED' : fmt(R.pts(pts))}</span>
+      <span class="gc-pts${!o.used && pts > base ? ' up' : !o.used && pts < base ? ' dn' : ''}">${o.used ? 'PLAYED' : fmt(R.pts(pts))}</span>
       <span class="gc-st">${R.STATS.map(s => `<i class="${q.stats.indexOf(s) >= 0 ? 'hi' : ''}"><u>${R.STAT_LABEL[s]}</u>${c[s]}</i>`).join('')}</span>
     </div>`;
   }

@@ -360,6 +360,8 @@
 .gc-tag.up { background: #3fae63; color: #fff; } .gc-tag.dn { background: #c0392b; color: #fff; }
 .gc.sel { transform: translateY(-4px); box-shadow: 0 0 0 3px #ffe36b, 0 8px 18px rgba(255, 227, 107, .35); }
 .gc.used { filter: grayscale(.95) brightness(.4); cursor: default; }
+.gc-pts.up { color: #4ade80; }
+.gc-pts.dn { color: #f87171; }
 .gc.used .gc-pts { color: var(--vx-muted); font-size: 12px; }
 .a-opp .gc { cursor: default; }
 @media (hover: hover) { .a-mine .gc:not(.used):hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 10px 20px rgba(0, 0, 0, .6), 0 0 14px var(--t1, rgba(212, 175, 55, .5)); } }
