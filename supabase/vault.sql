@@ -62,6 +62,7 @@ alter table public.vault_matches add column if not exists chal_tier int;
 alter table public.vault_matches add column if not exists chal_idx int;
 create table if not exists public.vault_ladder (user_id uuid primary key, rating int not null default 1000, games int not null default 0, wins int not null default 0, losses int not null default 0, updated_at timestamptz not null default now());
 create table if not exists public.vault_weeks (week date not null, user_id uuid not null, points int not null default 0, wins int not null default 0, games int not null default 0, claimed boolean not null default false, primary key (week, user_id));
+alter table public.vault_wallet add column if not exists chase text;   -- the set a player is chasing: packs lean toward its missing cards
 create table if not exists public.vault_sets (id text primary key, name text not null, kind text not null, cards text[] not null, coins int not null, reward text not null, pack int not null);
 create table if not exists public.vault_set_claims (user_id uuid not null, set_id text not null, claimed_at timestamptz not null default now(), primary key (user_id, set_id));   -- also the badges
 create table if not exists public.vault_daily (user_id uuid not null, day int not null, counts jsonb not null default '{}'::jsonb, claimed text[] not null default '{}', primary key (user_id, day));
@@ -213,6 +214,33 @@ begin
   if pick is null then select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null order by random() limit 1; end if;
   return pick;
 end $$;
+-- the pinned set (vault_wallet.chase): about half the cards a pack rolls become a card that set is missing, nearest to the rolled tier and never above one tier over it,
+-- so the tier odds (and pack value) stay the same and a set's top cards only drop once your board can roll that tier. A current roster set takes any version of a player.
+create or replace function public.vault_chase_card(me uuid, t int, skip text[]) returns text language plpgsql volatile security definer set search_path = public as $$
+declare ch text; pick text;
+begin
+  select chase into ch from vault_wallet where user_id = me;
+  if ch is null or random() >= 0.5 then return null; end if;
+  select x.id into pick from vault_sets s cross join lateral unnest(s.cards) x(id) join vault_catalog c on c.id = x.id
+   where s.id = ch and c.tier <= t + 1
+     and not exists (select 1 from vault_cards o where o.user_id = me and (o.card_id = x.id or (s.kind = 'current' and regexp_replace(o.card_id, 't[0-9]+$', '') = x.id)))
+     and not (split_part(x.id, '@', 1) = any (skip))
+   order by abs(c.tier - t), random() limit 1;
+  return pick;
+end $$;
+create or replace function public.vault_rand_card_me(me uuid, t int) returns text language plpgsql volatile security definer set search_path = public as $$
+begin
+  return coalesce(vault_chase_card(me, t, '{}'), vault_rand_card(t));
+end $$;
+create or replace function public.vault_set_chase(p_set text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me uuid := vault_uid();
+begin
+  perform vault_wallet_lock(me);
+  if p_set is not null and not exists (select 1 from vault_sets where id = p_set) then raise exception 'No such set.'; end if;
+  update vault_wallet set chase = p_set where user_id = me;
+  return jsonb_build_object('chase', p_set);
+end $$;
+grant execute on function public.vault_set_chase(text) to authenticated;
 -- the card limit (R.CARD_LIMIT): 250 cards at once
 create or replace function public.vault_room(me uuid) returns int language sql stable security definer set search_path = public as $$
   select 250 - (select count(*)::int from vault_cards where user_id = me)
@@ -227,7 +255,7 @@ begin
       acc := acc + (o->>1)::int;
       if t is null and r < acc then t := (o->>0)::int; end if;
     end loop;
-    insert into vault_cards (user_id, card_id) values (me, vault_rand_card(coalesce(t, 0))) returning id into nid;
+    insert into vault_cards (user_id, card_id) values (me, vault_rand_card_me(me, coalesce(t, 0))) returning id into nid;
     res := res || jsonb_build_array(vault_snap(nid));
   end loop;
   return res;
@@ -274,7 +302,7 @@ begin
   for k in 0..20 loop
     if k < 2 then t := least(base + 1, bt);
     else x := random(); t := greatest(0, case when x < 0.5 then base when x < 0.85 then base - 1 else base - 2 end); end if;
-    tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'card', 'card', vault_cat_snap(vault_rand_card(t), 1, 0, 0)));
+    tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'card', 'card', vault_cat_snap(vault_rand_card_me(me, t), 1, 0, 0)));
   end loop;
   -- two coin piles (150 + 75 per tier) and one boost (R.boardCoins)
   tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'coins', 'coins', 150 + 75 * bt), jsonb_build_object('k', 'coins', 'coins', 150 + 75 * bt),
@@ -479,7 +507,7 @@ begin
     r := floor(random() * 100);
     t := case when r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
     t := greatest(0, least(t, cap, 9));
-    insert into vault_cards (user_id, card_id) values (me, vault_rand_card(t)) returning id into nid;
+    insert into vault_cards (user_id, card_id) values (me, vault_rand_card_me(me, t)) returning id into nid;
     res := res || jsonb_build_array(vault_snap(nid));
   end loop;
   return res;
@@ -658,7 +686,7 @@ begin
   return jsonb_build_object('allowed', true, 'day', dn, 'tester', exists (select 1 from vault_testers where user_id = me),
     'wallet', jsonb_build_object('coins', w.coins, 'energy', w.energy, 'next_in', case when w.energy >= 10 then 0 else greatest(0, 1800 - floor(extract(epoch from now() - w.energy_at))::int) end,
       'boosts', w.boosts, 'picks', w.board_picks, 'streak', w.streak, 'login_ready', w.last_login is distinct from dn,
-      'fav_team', w.fav_team, 'ads_left', case when w.ads_day = dn then greatest(0, 3 - w.ads_used) else 3 end),
+      'fav_team', w.fav_team, 'chase', w.chase, 'ads_left', case when w.ads_day = dn then greatest(0, 3 - w.ads_used) else 3 end),
     'cards', (select coalesce(jsonb_agg(vault_snap(id) order by id), '[]'::jsonb) from vault_cards where user_id = me),
     'lineup', (select to_jsonb(cards) from vault_lineups where user_id = me),
     'board', vault_board_view(me),
@@ -719,7 +747,7 @@ begin
     r := floor(random() * 100);
     t := case when r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
     t := greatest(0, least(t, bt, 9));
-    insert into vault_cards (user_id, card_id) values (me, vault_rand_card(t)) returning id into nid;
+    insert into vault_cards (user_id, card_id) values (me, vault_rand_card_me(me, t)) returning id into nid;
     res := res || jsonb_build_array(vault_snap(nid));
   end loop;
   perform vault_bump(me, 'packs', 1);
@@ -1036,7 +1064,7 @@ grant execute on function public.vault_pick_board(int) to authenticated;
 grant execute on function public.vault_feed(bigint, bigint[]) to authenticated;
 grant execute on function public.vault_combine(bigint, bigint) to authenticated;
 grant execute on function public.vault_quick_sell(bigint[]) to authenticated;
--- trade up (R.TRADE_UP in js/vault-rules.js): 7 Bronze, 8 Silver, 10 Gold or 10 Emerald cards for one random card a tier higher (Sapphire at most)
+-- trade-in (R.TRADE_UP in js/vault-rules.js): 7 Bronze, 8 Silver, 10 Gold or 10 Emerald cards for one random card a tier higher (Sapphire at most)
 create or replace function public.vault_trade_up(p_cards bigint[]) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := vault_uid(); n int := coalesce(array_length(p_cards, 1), 0); t int; need int; nid bigint; cid text;
 begin
@@ -1048,7 +1076,7 @@ begin
   if t > 3 then raise exception 'Sapphire is the top.'; end if;
   if n <> (array[7, 8, 10, 10])[t + 1] then raise exception 'Trade up takes % cards.', (array[7, 8, 10, 10])[t + 1]; end if;
   delete from vault_cards where user_id = me and id = any (p_cards);
-  cid := vault_rand_card(t + 1);
+  cid := vault_rand_card_me(me, t + 1);
   insert into vault_cards (user_id, card_id) values (me, cid) returning id into nid;
   return jsonb_build_object('card', vault_snap(nid), 'gave', n);
 end $$;
@@ -1070,7 +1098,7 @@ begin
   for k in 0..9 loop
     foreach tt in array array[t - k, t + k] loop
       continue when tt < 0 or tt > 9;
-      select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null and (tm is null or (team = tm and season = 2027)) and (pg is null or vault_pos_group(pos) = pg)
+      select id into pick from vault_catalog where tier = tt and starter is null and reward_of is null and (tm is null or (season = 2027 and (tm = '*' or team = tm))) and (pg is null or vault_pos_group(pos) = pg)
         and not (split_part(id, '@', 1) = any (skip)) order by random() limit 1;
       if pick is not null then return pick; end if;
     end loop;
@@ -1101,8 +1129,9 @@ begin
     r := floor(random() * 100);
     t := case when i = 1 or r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
     t := greatest(0, least(t, case when i = 1 then base + 1 else bt end, 9));
-    cid := vault_rand_card_f(t, case when p_kind = 'team' then w.fav_team end, case when p_kind = 'pos' then p_pos end, skip);
-    if cid is null then cid := vault_rand_card_f(t, case when p_kind = 'team' then w.fav_team end, case when p_kind = 'pos' then p_pos end, '{}'); end if;
+    cid := case when p_kind = 'team' then vault_chase_card(me, t, skip) end;
+    if cid is null then cid := vault_rand_card_f(t, case when p_kind = 'team' then '*' end, case when p_kind = 'pos' then p_pos end, skip); end if;
+    if cid is null then cid := vault_rand_card_f(t, case when p_kind = 'team' then '*' end, case when p_kind = 'pos' then p_pos end, '{}'); end if;
     skip := skip || split_part(cid, '@', 1);
     insert into vault_cards (user_id, card_id) values (me, cid) returning id into nid;
     res := res || jsonb_build_array(vault_snap(nid));

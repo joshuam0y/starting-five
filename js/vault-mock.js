@@ -156,7 +156,7 @@
       return clone({
         allowed: true, day: dn, tester: true,
         wallet: { coins: w.coins, energy: w.energy, next_in: w.energy >= R.ENERGY_MAX ? 0 : Math.max(0, R.ENERGY_SEC - Math.floor((Date.now() - w.energy_at) / 1000)),
-          boosts: w.boosts, picks: w.picks, streak: w.streak, login_ready: w.last_login !== dn, fav_team: w.fav_team, ads_left: w.ads_day === dn ? Math.max(0, R.AD_PER_DAY - w.ads_used) : R.AD_PER_DAY },
+          boosts: w.boosts, picks: w.picks, streak: w.streak, login_ready: w.last_login !== dn, fav_team: w.fav_team, chase: w.chase || null, ads_left: w.ads_day === dn ? Math.max(0, R.AD_PER_DAY - w.ads_used) : R.AD_PER_DAY },
         cards: d.cards.map(o => snap(d, o)), lineup: d.lineup, board: boardView(d),
         missions: R.missionsFor(dn).map(m => Object.assign({}, m, { prog: dd.counts[m.key] || 0, claimed: dd.claimed.indexOf(m.id) >= 0 })),
         ladder: { rating: d.ladder.rating, games: d.ladder.games, wins: d.ladder.wins, losses: d.ladder.losses, week_points: (d.weeks[week()] || {}).points || 0 },
@@ -385,6 +385,7 @@
       const card = snap(d, give(d, randCard(t + 1), 1)); save(d);
       return { card, gave: ids.length };
     },
+    vault_set_chase({ p_set }) { const d = need(); d.wallet.chase = p_set || null; save(d); return { chase: d.wallet.chase }; },
     vault_claim_login() {
       const d = need(), w = d.wallet, dn = day();
       if (w.last_login === dn) fail('Come back tomorrow.');
