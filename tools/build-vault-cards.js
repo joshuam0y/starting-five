@@ -118,17 +118,17 @@ const bestPer = list => { const m = {}; list.forEach(r => { const b = base(r); i
 const seasonLabel = y => (y - 1) + '-' + String(y).slice(2);
 const sets = [];
 function addSet(id, name, kind, cards) {
-  if (kind !== 'current') return;   // random packs can never finish a set of named historic cards (odds audit 2026-12-02), so only rosters you can chase with the weekly team pack remain
   cards = cards.slice().sort((a, b) => b[14] - a[14] || (a[0] < b[0] ? -1 : 1));
   if (kind === 'team' && cards.length > 8) cards = cards.slice(0, 8);   // team seasons stay 4 to 8 cards
   if (kind === 'current' && cards.length > 13) cards = cards.slice(0, 13);   // a current roster: up to 13
   if (cards.length < 3) return;
   const top = Math.max.apply(null, cards.map(r => r[5])), star = cards[0];
-  let coins = Math.max(300, Math.round(cards.reduce((t, r) => t + R.SELL[r[5]] * 3, 0) / 50) * 50);
+  // a set of named cards pays half the store price of its cards, below what a pinned chase costs, so sets are a goal and never a coin loop
+  let coins = Math.min(30000, Math.max(500, Math.round(cards.reduce((t, r) => t + R.CARD_PRICE[r[5]], 0) * 0.5 / 50) * 50));
   // a current roster pays 1.5x what about three weekly team packs cost at its median tier (price = CARD_PRICE x 7)
   if (kind === 'current') { const mt = cards.map(r => r[5]).sort((x, y) => x - y)[cards.length >> 1]; coins = Math.min(6000, Math.max(500, Math.round(1.5 * 3 * 7 * R.CARD_PRICE[mt] / 50) * 50)); }
   // a current roster pays a Collector card at its star's tier (Sapphire at most) and a pack at the median tier
-  const med = cards.map(r => r[5]).sort((a, b) => a - b)[cards.length >> 1], ct = kind === 'current' ? Math.min(4, star[5]) : Math.min(9, star[5] + 1), pk = kind === 'current' ? med : Math.min(R.PACKS.length - 1, top + 1);
+  const med = cards.map(r => r[5]).sort((a, b) => a - b)[cards.length >> 1], ct = kind === 'current' ? Math.min(4, star[5]) : Math.min(9, star[5] + 1), pk = Math.min(R.PACKS.length - 1, med);
   const rid = base(star) + '@' + star[2] + 'c-' + id;
   rows.push([rid, star[1], star[2], star[3], star[4], ct, 'COLLECTOR', star[7], Math.min(99, star[8] + 3), Math.min(99, star[9] + 3), Math.min(99, star[10] + 3), Math.min(99, star[11] + 3), star[12], star[13], star[14], null, id]);
   sets.push({ id, name, kind, cards: cards.map(r => r[0]), coins, reward: rid, pack: pk });

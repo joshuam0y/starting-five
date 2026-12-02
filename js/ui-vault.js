@@ -29,7 +29,7 @@
   const catSnap = id => { const c = catById(id); return c && Object.assign({}, c, { base: c.id.split('@')[0], level: 1, stars: 0, pro: false, pro_pct: 0, off: R.power(c.off, c.tier, 1, 0, 0), def: R.power(c.def, c.tier, 1, 0, 0), reb: R.power(c.reb, c.tier, 1, 0, 0), pm: R.power(c.pm, c.tier, 1, 0, 0) }); };
   async function refresh() { S.st = await rpc('vault_state'); return S.st; }
   // a sound for each thing that went through
-  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_trade_up: 'chime', vault_buy_cards: 'lock',
+  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_trade_up: 'chime', vault_set_chase: 'tick', vault_buy_cards: 'lock',
     vault_feed: 'chime', vault_combine: 'land', vault_claim_set: 'land', vault_start: 'chime', vault_refill_energy: 'chime', vault_start_match: 'whistle', vault_buy_boost: 'lock' };
   async function act(name, args, after) {
     if (S.busy) return null;
@@ -299,7 +299,7 @@
         <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span><span class="vx-each">${fmt(Math.round(pr / bu.n))} a card</span>${save ? `<em>SAVE ${save}%</em>` : ''}</button>`; }).join('')}</div>
       ${specialHtml(base, w, room)}
       <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="boostinfo" data-boost-k="${k}">${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>
-      <p class="vx-tip">The pack moves up as your board does. Odds are per card. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
+      <p class="vx-tip">The pack moves up as your board does. Odds are per card. Chase a set in SETS and about half the cards lean toward it. ${room < 25 ? `Room for ${room} more cards. <a href="#/vault/cards">Make room</a>` : ''}</p></div>`;
   }
   // team and position packs, two a week each: 5 cards, 40% over the normal per card price
   const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 700 / 100);
@@ -313,7 +313,7 @@
     const sp = S.st.special || { team_used: 0, pos_used: 0 }, pr = specialPrice(base), tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team);
     const teamLeft = sp.team_used < 1, teamN = Math.max(0, 1 - (sp.team_used || 0)), posLeft = Math.max(0, 2 - (sp.pos_used || 0));
     return `<h4 class="vx-sp-h">SPECIAL PACKS</h4><div class="vx-special">${holTile(sp, pr)}
-      <button type="button" class="vx-sp" data-act="specialinfo" data-kind="team"${teamLeft ? '' : ' disabled'}><b>${tm ? esc(tm.name.toUpperCase()) : 'TEAM'} PACK</b><small>5 CARDS FROM YOUR TEAM | ${teamLeft ? 'ONCE A WEEK' : 'BACK NEXT WEEK'}</small><span class="vx-price">${fmt(pr)}</span></button>
+      <button type="button" class="vx-sp" data-act="specialinfo" data-kind="team"${teamLeft ? '' : ' disabled'}><b>CURRENT PACK</b><small>5 CARDS FROM THIS SEASON, ANY TEAM | ${teamLeft ? 'ONCE A WEEK' : 'BACK NEXT WEEK'}</small><span class="vx-price">${fmt(pr)}</span></button>
       <div class="vx-sp pos"><b>POSITION PACK</b><small>5 CARDS | ${posLeft} LEFT THIS WEEK</small><span class="vx-sp-pos">${['G', 'F', 'C'].map(k => `<button type="button" class="vx-btn" data-act="specialinfo" data-kind="pos" data-pos="${k}"${posLeft ? '' : ' disabled'}>${POSN[k]}</button>`).join('')}</span><span class="vx-price">${fmt(pr)}</span></div></div>`;
   }
   // ---------- big moments: level up, Pro, stars, prestige ----------
@@ -396,11 +396,11 @@
     st.cards.forEach(c => { if (keep[c.card_id] !== c && st.lineup.indexOf(c.uid) < 0 && !c.pro) out.push(c); });
     return out;
   }
-  // trade up: the right number of one tier (Bronze to Emerald) for one random card a tier up
+  // trade-in: the right number of one tier (Bronze to Emerald) for one random card a tier up
   function tradeBtn(cs) {
     const t = cs.length ? cs[0].tier : -1, ok = cs.length && t <= 3 && cs.every(c => c.tier === t), need = ok ? R.TRADE_UP[t] : 0;
-    if (!ok) return `<button type="button" class="vx-btn" data-act="tradeup" disabled>TRADE UP</button>`;
-    return `<button type="button" class="vx-btn" data-act="tradeup"${cs.length === need ? '' : ' disabled'}>TRADE UP ${cs.length}/${need} | ${R.TIERS[t + 1]}</button>`;
+    if (!ok) return `<button type="button" class="vx-btn" data-act="tradeup" disabled>TRADE-IN</button>`;
+    return `<button type="button" class="vx-btn" data-act="tradeup"${cs.length === need ? '' : ' disabled'}>TRADE-IN ${cs.length}/${need} | ${R.TIERS[t + 1]}</button>`;
   }
   function cards() {
     const st = S.st, n = st.cards.length, list = st.cards.slice().sort(SORTS[S.sort]), sel = S.sel;
@@ -504,7 +504,7 @@
   function sets() {
     const all = window.VAULT_CARDS.sets || [], have = {}, claimed = S.st.sets_claimed || [];
     S.st.cards.forEach(c => { have[c.card_id] = true; have['K:' + c.card_id.replace(/t\d+$/, '')] = true; });
-    const kinds = [['current', 'CURRENT'], ['mine', 'MY SETS']], q = (S.setQ || '').trim().toLowerCase();
+    const kinds = [['mine', 'MY SETS'], ['current', 'CURRENT'], ['team', 'TEAM SEASONS'], ['franchise', 'FRANCHISES'], ['theme', 'THEMES'], ['tier', 'TIERS']], q = (S.setQ || '').trim().toLowerCase();
     const list = all.filter(s => q ? s.name.toLowerCase().indexOf(q) >= 0 : S.setKind === 'mine' ? s.cards.some(id => owns(have, s, id)) : s.kind === S.setKind).map(s => ({ s, got: s.cards.filter(id => owns(have, s, id)).length }))
       .sort((a, b) => (claimed.indexOf(a.s.id) >= 0) - (claimed.indexOf(b.s.id) >= 0) || b.got / b.s.cards.length - a.got / a.s.cards.length || (a.s.name < b.s.name ? -1 : 1));
     return `<input type="search" class="vx-sf-q vx-setq" data-setq="1" placeholder="Search sets, like CURRENT CELTICS" value="${esc(S.setQ || '')}" autocomplete="off">
@@ -523,6 +523,7 @@
           <span class="vx-bar"><i style="width:${Math.round(100 * got / s.cards.length)}%"></i><em>${got}/${s.cards.length}</em></span>
           <small>${fmt(s.coins)} COINS | ${R.PACKS[s.pack].name} PACK | COLLECTOR CARD | BADGE</small>
           <button type="button" class="vx-btn vx-setview" data-set="${esc(s.id)}">${open ? 'HIDE SET' : 'VIEW SET'}</button>
+          ${cl ? '' : `<button type="button" class="vx-btn${S.st.wallet.chase === s.id ? ' gold' : ''}" data-act="chase" data-id="${esc(s.id)}">${S.st.wallet.chase === s.id ? 'CHASING' : 'CHASE'}</button>`}
           ${cl ? '<span class="vx-done">CLAIMED</span>' : done ? `<button type="button" class="vx-btn gold" data-act="claimset" data-id="${esc(s.id)}">CLAIM</button>` : `<span class="vx-lockb" title="Own every card to claim">${LOCK}</span>`}</div>
           ${open ? `<div class="vx-grid">${s.cards.slice(0, 120).map(id => { const c = catSnap(id); if (!owns(have, s, id)) return silhouette(c);
           // show the version you actually own (his Gold starter, not the Amethyst the slot is named for)
@@ -809,8 +810,8 @@
         const kind = el.dataset.kind, pos = el.dataset.pos || null, w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
         const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
         const base = R.storeBase(lad, bt), pr = specialPrice(base), room = R.CARD_LIMIT - S.st.cards.length, can = w.coins >= pr && room >= 5;
-        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), hol = window.HOLIDAY && window.HOLIDAY.now(), name = kind === 'holiday' ? (hol ? hol.icon + ' ' + hol.name : 'HOLIDAY') + ' PACK' : kind === 'team' ? (tm ? tm.name.toUpperCase() : 'TEAM') + ' PACK' : POSN[pos] + ' PACK';
-        const html = `<div class="vx-info"><p><b>5 cards</b> ${kind === 'holiday' ? 'from any team' : kind === 'team' ? 'from the ' + esc(tm ? tm.city + ' ' + tm.name : 'your team') + ' 2026-27 roster' : 'who play ' + POSN[pos].toLowerCase()}, at your board tier (${R.TIERS[base]}).</p>
+        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), hol = window.HOLIDAY && window.HOLIDAY.now(), name = kind === 'holiday' ? (hol ? hol.icon + ' ' + hol.name : 'HOLIDAY') + ' PACK' : kind === 'team' ? 'CURRENT PACK' : POSN[pos] + ' PACK';
+        const html = `<div class="vx-info"><p><b>5 cards</b> ${kind === 'holiday' ? 'from any team' : kind === 'team' ? 'from the 2026-27 season, any team' : 'who play ' + POSN[pos].toLowerCase()}, at your board tier (${R.TIERS[base]}).</p>
           <p class="vx-tip">The first card is always a tier higher (${R.TIERS[Math.min(9, base + 1)]}). The rest follow the normal odds, and nobody repeats inside the pack. ${kind === 'holiday' ? 'A holiday treat, any team or position.' : kind === 'team' ? 'Good for the CURRENT team sets.' : 'Good for a weak spot in your five.'}</p>
           <p class="vx-tip">${kind === 'holiday' ? 'One per holiday.' : kind === 'team' ? 'One a week.' : 'Two a week.'} You have ${fmt(w.coins)} coins and room for ${room} cards.${w.coins < pr ? ' <b>Not enough coins.</b>' : room < 5 ? ' <b>Make room first.</b>' : ''}</p></div>`;
         ask(name, '', can ? 'BUY | ' + fmt(pr) : 'CLOSE', async () => { if (!can) return; const r = await act('vault_buy_special', { p_kind: kind, p_pos: pos }); if (r) { S.reveal = { title: name, cards: r.cards, open: r.cards.map(() => false) }; draw(); } }, false, [], html); break;
@@ -841,7 +842,8 @@
       case 'selldupes': { const d = dupes(); if (d.length) ask('SELL ' + d.length + (d.length === 1 ? ' DUPLICATE?' : ' DUPLICATES?'), 'You get ' + fmt(d.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins. Your best copy of each player stays.', 'SELL', () => act('vault_quick_sell', { p_cards: d.map(c => c.uid) }, r => UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins))), false, d); break; }
       case 'sell': { const ids = S.sel.slice(), cs = S.st.cards.filter(c => ids.indexOf(c.uid) >= 0); ask('SELL ' + ids.length + ' CARD' + (ids.length === 1 ? '' : 'S') + '?', 'You get ' + fmt(cs.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins.', 'SELL', () => act('vault_quick_sell', { p_cards: ids }, r => { S.sel = []; S.selMode = false; UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins)); }), false, cs); break; }
       case 'tradeup': { const ids = S.sel.slice(), cs = S.st.cards.filter(c => ids.indexOf(c.uid) >= 0), t = cs[0] ? cs[0].tier : 0, risk = cs.some(c => (c.level || 1) > 1 || c.pro || c.stars);
-        ask('TRADE UP?', cs.length + ' ' + R.TIERS[t] + ' cards for one random ' + R.TIERS[t + 1] + ' card.' + (risk ? ' Some are leveled or Pro. They are lost.' : ''), 'TRADE UP', () => act('vault_trade_up', { p_cards: ids }, r => { S.sel = []; S.selMode = false; S.reveal = { title: 'TRADED UP', sub: R.TIERS[t + 1] + ' card', cards: [r.card], open: [false] }; }), risk, cs); break; }
+        ask('TRADE-IN?', cs.length + ' ' + R.TIERS[t] + ' cards for one random ' + R.TIERS[t + 1] + ' card.' + (risk ? ' Some are leveled or Pro. They are lost.' : ''), 'TRADE-IN', () => act('vault_trade_up', { p_cards: ids }, r => { S.sel = []; S.selMode = false; S.reveal = { title: 'TRADED IN', sub: R.TIERS[t + 1] + ' card', cards: [r.card], open: [false] }; }), risk, cs); break; }
+      case 'chase': { const on = S.st.wallet.chase === el.dataset.id; act('vault_set_chase', { p_set: on ? null : el.dataset.id }, () => UI.toast(on ? 'Stopped chasing.' : 'Chasing. Packs lean toward this set.')); break; }
       case 'askno': S.ask = null; draw(); break;
       case 'upopen': S.up = S.detail; S.detail = null; S.upTab = el.dataset.tab || 'level'; S.upSel = []; S.upMate = null; location.hash = '#/vault/upgrade'; break;
       case 'uptab': S.upTab = el.dataset.tab; S.upSel = []; S.upMate = null; draw(); break;
