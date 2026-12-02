@@ -31,7 +31,7 @@
     Math.floor((5 + raw) * R.TIER_MULT[tier] * (100 + R.LEVEL_PCT * (level - 1) + pro + R.STAR_PCT * stars + R.PRESTIGE_PCT * (pres || 0)) / 10000);
   R.powers = c => { const o = {}; R.STATS.forEach(s => { o[s] = R.power(c['r_' + s], c.tier, c.level || 1, c.pro_pct || 0, c.stars || 0, c.prestige || 0); }); return o; };
   // what players see is the power itself: Bronze about 50s and 60s, Silver 90s, Gold 140s, up to Galaxy 1,000 and more
-  R.disp = p => p; R.disp1 = p => String(p); R.dispD = d => String(d); R.pts = x => Math.round(x / 10);   // game points are shown in tens so Galaxy games stay readable
+  R.disp = p => p; R.disp1 = p => String(p); R.dispD = d => String(d); R.pts = x => x;
   R.strength = p => Math.floor((p.off + p.def + p.reb + p.pm) / 4);
 
   // ---------- levels ----------
