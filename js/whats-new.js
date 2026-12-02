@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 712, t: "Profile: tabs for Daily, Vault, Head to Head and Settings, and your Vault five shows as real cards." },
   { v: 706, t: 'Holidays: a holiday line on the Daily, a holiday emoji when you share, and a holiday pack in the Vault store.' },
   { v: 704, t: 'Holidays: Christmas, New Year and more get a festive look, and Vault quest coins are +25% while they last.' },
   { v: 702, t: 'Vault: daily, mission and weekly quest coins grow with your rank.' },
