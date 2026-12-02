@@ -27,10 +27,17 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           test -n "$SUPABASE_DB_URL" || { echo "Add the SUPABASE_DB_URL repo secret first"; exit 1; }
-          if [ -n "$PICKED" ]; then files="$PICKED"; else files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- 'supabase/*.sql'); fi
+          if [ -n "$PICKED" ]; then files="$PICKED"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- 'supabase/*.sql')
+          else files=$(git ls-files 'supabase/*.sql'); fi
           for f in $files; do
             case "$f" in */vault-reset.sql) echo "Skipping $f (reset, run by hand only)"; continue;; esac
             test -f "$f" || continue
             echo "Running $f"
-            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f "$f"
+            ok=0
+            for try in 1 2 3; do
+              if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -1 -f "$f"; then ok=1; break; fi
+              echo "Attempt $try failed"; sleep 10
+            done
+            test "$ok" = 1 || exit 1
           done
