@@ -29,7 +29,7 @@
   const catSnap = id => { const c = catById(id); return c && Object.assign({}, c, { base: c.id.split('@')[0], level: 1, stars: 0, pro: false, pro_pct: 0, off: R.power(c.off, c.tier, 1, 0, 0), def: R.power(c.def, c.tier, 1, 0, 0), reb: R.power(c.reb, c.tier, 1, 0, 0), pm: R.power(c.pm, c.tier, 1, 0, 0) }); };
   async function refresh() { S.st = await rpc('vault_state'); return S.st; }
   // a sound for each thing that went through
-  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_buy_cards: 'lock',
+  const ACT_SND = { vault_claim_login: 'coin', vault_claim_weekly: 'coin', vault_claim_mission: 'coin', vault_quick_sell: 'coin', vault_trade_up: 'chime', vault_buy_cards: 'lock',
     vault_feed: 'chime', vault_combine: 'land', vault_claim_set: 'land', vault_start: 'chime', vault_refill_energy: 'chime', vault_start_match: 'whistle', vault_buy_boost: 'lock' };
   async function act(name, args, after) {
     if (S.busy) return null;
@@ -396,6 +396,12 @@
     st.cards.forEach(c => { if (keep[c.card_id] !== c && st.lineup.indexOf(c.uid) < 0 && !c.pro) out.push(c); });
     return out;
   }
+  // trade up: the right number of one tier (Bronze to Emerald) for one random card a tier up
+  function tradeBtn(cs) {
+    const t = cs.length ? cs[0].tier : -1, ok = cs.length && t <= 3 && cs.every(c => c.tier === t), need = ok ? R.TRADE_UP[t] : 0;
+    if (!ok) return `<button type="button" class="vx-btn" data-act="tradeup" disabled>TRADE UP</button>`;
+    return `<button type="button" class="vx-btn" data-act="tradeup"${cs.length === need ? '' : ' disabled'}>TRADE UP ${cs.length}/${need} | ${R.TIERS[t + 1]}</button>`;
+  }
   function cards() {
     const st = S.st, n = st.cards.length, list = st.cards.slice().sort(SORTS[S.sort]), sel = S.sel;
     const selCards = st.cards.filter(c => sel.indexOf(c.uid) >= 0), dup = dupes();
@@ -407,7 +413,7 @@
       ${n >= R.LIMIT_WARN ? `<div class="vx-note warn">${n >= R.CARD_LIMIT ? 'Full.' : 'Almost full.'} Packs need room for ${R.PACK_CARDS}. Board cards over ${R.CARD_LIMIT} turn into coins.</div>` : ''}
       <div class="vx-tools">${tgt ? `<span class="vx-note gold">FEED INTO ${esc(tgt.name.toUpperCase())} | ${fmt(R.feeFor(tgt.tier, sel.length))} COINS</span>
           <button type="button" class="vx-btn gold" data-act="feed"${sel.length ? '' : ' disabled'}>FEED ${sel.length}</button><button type="button" class="vx-btn" data-act="selcancel">CANCEL</button>`
-        : S.selMode ? `<button type="button" class="vx-btn gold" data-act="sell"${sel.length ? '' : ' disabled'}>SELL ${sel.length} | ${fmt(sellSum)}</button><button type="button" class="vx-btn" data-act="selcancel">CANCEL</button>`
+        : S.selMode ? `<button type="button" class="vx-btn gold" data-act="sell"${sel.length ? '' : ' disabled'}>SELL ${sel.length} | ${fmt(sellSum)}</button>${tradeBtn(selCards)}<button type="button" class="vx-btn" data-act="selcancel">CANCEL</button>`
         : `<button type="button" class="vx-btn" data-act="selmode">SELECT</button><button type="button" class="vx-btn" data-act="selldupes"${dup.length ? '' : ' disabled'}>SELL DUPLICATES (${dup.length})</button>`}</div>
       <div class="vx-grid">${list.map(c => cardHtml(c, { small: true, sel: sel.indexOf(c.uid) >= 0, lineup: st.lineup.indexOf(c.uid) >= 0, attr: ` data-card="${c.uid}"` })).join('')}</div>`;
   }
@@ -834,6 +840,8 @@
       case 'selcancel': S.selMode = false; S.feedFor = null; S.sel = []; draw(); break;
       case 'selldupes': { const d = dupes(); if (d.length) ask('SELL ' + d.length + (d.length === 1 ? ' DUPLICATE?' : ' DUPLICATES?'), 'You get ' + fmt(d.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins. Your best copy of each player stays.', 'SELL', () => act('vault_quick_sell', { p_cards: d.map(c => c.uid) }, r => UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins))), false, d); break; }
       case 'sell': { const ids = S.sel.slice(), cs = S.st.cards.filter(c => ids.indexOf(c.uid) >= 0); ask('SELL ' + ids.length + ' CARD' + (ids.length === 1 ? '' : 'S') + '?', 'You get ' + fmt(cs.reduce((t, c) => t + R.sellValue(c), 0)) + ' coins.', 'SELL', () => act('vault_quick_sell', { p_cards: ids }, r => { S.sel = []; S.selMode = false; UI.toast('Sold ' + r.sold + ' | +' + fmt(r.coins)); }), false, cs); break; }
+      case 'tradeup': { const ids = S.sel.slice(), cs = S.st.cards.filter(c => ids.indexOf(c.uid) >= 0), t = cs[0] ? cs[0].tier : 0, risk = cs.some(c => (c.level || 1) > 1 || c.pro || c.stars);
+        ask('TRADE UP?', cs.length + ' ' + R.TIERS[t] + ' cards for one random ' + R.TIERS[t + 1] + ' card.' + (risk ? ' Some are leveled or Pro. They are lost.' : ''), 'TRADE UP', () => act('vault_trade_up', { p_cards: ids }, r => { S.sel = []; S.selMode = false; S.reveal = { title: 'TRADED UP', sub: R.TIERS[t + 1] + ' card', cards: [r.card], open: [false] }; }), risk, cs); break; }
       case 'askno': S.ask = null; draw(); break;
       case 'upopen': S.up = S.detail; S.detail = null; S.upTab = el.dataset.tab || 'level'; S.upSel = []; S.upMate = null; location.hash = '#/vault/upgrade'; break;
       case 'uptab': S.upTab = el.dataset.tab; S.upSel = []; S.upMate = null; draw(); break;

@@ -63,6 +63,9 @@
     { name: 'DIAMOND', price: 16000, odds: [[6, 35], [7, 55], [8, 9], [9, 1]] }
   ];
   R.rollOdds = (odds, roll100) => { let acc = 0; for (const [t, p] of odds) { acc += p; if (roll100 < acc) return t; } return odds[odds.length - 1][0]; };
+  // trade up: spare cards of one tier for one random card a tier higher. The cards you give are worth about 60% of the next tier's store price
+  // (price = CARD_PRICE, spare cards count at their quick-sell), so Bronze 7, Silver 8, Gold 10, Emerald 10. Sapphire is the top, and Sapphire cards cannot be traded in.
+  R.TRADE_UP = [7, 8, 10, 10];
   R.SELL = [15, 25, 40, 65, 100, 160, 250, 400, 650, 1000];        // quick-sell coins by tier
   R.sellValue = c => R.SELL[c.tier] * (c.pro ? 2 : 1) * (1 + (c.stars || 0)) + 5 * ((c.level || 1) - 1);
 

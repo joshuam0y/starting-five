@@ -373,6 +373,18 @@
       d.cards = d.cards.filter(c => ids.indexOf(c.id) < 0); d.wallet.coins += total; save(d);
       return { coins: total, sold: ids.length };
     },
+    vault_trade_up({ p_cards }) {
+      const d = need(), ids = (p_cards || []).map(Number), os = ids.map(id => owned(d, id));
+      if (!ids.length || os.some(o => !o)) fail('Those cards are not yours.');
+      if (ids.some(id => d.lineup.indexOf(id) >= 0)) fail('Take them out of the lineup first.');
+      const t = CAT[os[0].card_id].tier;
+      if (os.some(o => CAT[o.card_id].tier !== t)) fail('Use cards of one tier.');
+      if (t > 3) fail('Sapphire is the top.');
+      if (ids.length !== R.TRADE_UP[t]) fail('Trade up takes ' + R.TRADE_UP[t] + ' cards.');
+      d.cards = d.cards.filter(c => ids.indexOf(c.id) < 0);
+      const card = snap(d, give(d, randCard(t + 1), 1)); save(d);
+      return { card, gave: ids.length };
+    },
     vault_claim_login() {
       const d = need(), w = d.wallet, dn = day();
       if (w.last_login === dn) fail('Come back tomorrow.');
