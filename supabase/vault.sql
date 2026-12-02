@@ -297,7 +297,7 @@ create or replace function public.vault_init(me uuid, p_team text) returns void 
 declare ids bigint[];
 begin
   if (select count(*) from vault_start where team = p_team) <> 5 then raise exception 'Pick a team.'; end if;
-  insert into vault_wallet (user_id, coins, energy, energy_at, boosts, fav_team) values (me, 1000, 10, now(), '{"hot":1,"clamp":1,"pass":1,"clutch":1}'::jsonb, p_team) on conflict do nothing;
+  insert into vault_wallet (user_id, coins, energy, energy_at, boosts, fav_team) values (me, 0, 10, now(), '{"hot":1,"clamp":1,"pass":1,"clutch":1}'::jsonb, p_team) on conflict do nothing;
   if not found then raise exception 'You already have your starter five.'; end if;
   with x as (insert into vault_cards (user_id, card_id) select me, c.id from vault_start s join vault_catalog c on c.id = s.card_id where s.team = p_team order by c.tier desc, c.ovr desc, c.id returning id)
   select array_agg(id order by id) into ids from x;
