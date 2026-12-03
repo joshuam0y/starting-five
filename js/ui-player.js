@@ -111,6 +111,15 @@
       const pg = UI.perGame(UI.seasonTotals()[p.id]);
       if (pg) rows.push({ year: g.year, team: p.team, s: pg, live: true });
     }
+    // no league open: the newest real season shows its games so far (data/today-YYYY.js, rebuilt daily)
+    if (!g && UI.viewNow) {
+      const vy = UI.viewYear || UI.newestYear(), T = window.TODAY_LEAGUES && window.TODAY_LEAGUES[vy], t = T && T.totals && T.totals[p.id];
+      if (t && t[0] && !seen.has(vy)) {
+        const line = {}; ['g', 'gs', 'min', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'td'].forEach((k, i) => { line[k] = t[i] || 0; });
+        const pg = UI.perGame(line);
+        if (pg) rows.push({ year: vy, team: p.team, s: pg, live: true });
+      }
+    }
     return rows.sort((a, b) => a.year - b.year);
   }
 
@@ -130,13 +139,14 @@
     const best = {};
     ['pts', 'reb', 'ast', 'stl', 'blk'].forEach(k => { best[k] = Math.max.apply(null, rows.map(r => Number(UI.fmt1(r.s[k])) || 0)); });
     const hi = (r, k) => (rows.length > 1 && best[k] > 0 && Number(UI.fmt1(r.s[k])) === best[k] ? ' class="pk-hi"' : '');
-    const cells = (st, r) => `<td>${esc(st.g == null ? '-' : st.g)}</td><td>${UI.fmt1(st.mpg)}</td><td${r ? hi(r, 'pts') : ''}><b>${UI.fmt1(st.pts)}</b></td><td${r ? hi(r, 'reb') : ''}>${UI.fmt1(st.reb)}</td><td${r ? hi(r, 'ast') : ''}>${UI.fmt1(st.ast)}</td><td${r ? hi(r, 'stl') : ''}>${UI.fmt1(st.stl)}</td><td${r ? hi(r, 'blk') : ''}>${UI.fmt1(st.blk)}</td><td>${UI.fmtPct(st.fgp)}</td><td>${st.tpm == null ? '-' : UI.fmt1(st.tpm)}</td><td>${UI.fmtPct(st.tpp)}</td><td>${UI.fmtPct(st.ftp)}</td><td>${st.tov == null ? '-' : UI.fmt1(st.tov)}</td><td>${st.pf == null ? '-' : UI.fmt1(st.pf)}</td><td>${st.pm == null ? '-' : (st.pm > 0 ? '+' : '') + UI.fmt1(st.pm)}</td><td>${st.td == null ? '-' : st.td}</td><td>${UI.fmtPct(st.ofg)}</td>`;
+    const col = {}; ['tov', 'pf', 'pm', 'td', 'ofg'].forEach(k => { col[k] = rows.some(r => r.s[k] != null); });
+    const cells = (st, r) => `<td>${esc(st.g == null ? '-' : st.g)}</td><td>${UI.fmt1(st.mpg)}</td><td${r ? hi(r, 'pts') : ''}><b>${UI.fmt1(st.pts)}</b></td><td${r ? hi(r, 'reb') : ''}>${UI.fmt1(st.reb)}</td><td${r ? hi(r, 'ast') : ''}>${UI.fmt1(st.ast)}</td><td${r ? hi(r, 'stl') : ''}>${UI.fmt1(st.stl)}</td><td${r ? hi(r, 'blk') : ''}>${UI.fmt1(st.blk)}</td><td>${UI.fmtPct(st.fgp)}</td><td>${st.tpm == null ? '-' : UI.fmt1(st.tpm)}</td><td>${UI.fmtPct(st.tpp)}</td><td>${UI.fmtPct(st.ftp)}</td>${col.tov ? `<td>${st.tov == null ? '-' : UI.fmt1(st.tov)}</td>` : ''}${col.pf ? `<td>${st.pf == null ? '-' : UI.fmt1(st.pf)}</td>` : ''}${col.pm ? `<td>${st.pm == null ? '-' : (st.pm > 0 ? '+' : '') + UI.fmt1(st.pm)}</td>` : ''}${col.td ? `<td>${st.td == null ? '-' : st.td}</td>` : ''}${col.ofg ? `<td>${UI.fmtPct(st.ofg)}</td>` : ''}`;
     const known = abbr => UI.teams().some(t => t.abbr === abbr);
     const teamCell = abbr => {
       const parts = String(abbr || '').split('/');
       return parts.length > 1 ? `<span class="pk-tot">${esc(parts.join(', '))}</span>` : `<span class="pk-tm">${known(abbr) ? UI.logo(abbr, 18) : ''}${esc(abbr || '')}</span>`;
     };
-    return `<div class="tscroll"><table class="stats pk-career"><thead><tr><th class="l">SEASON</th><th class="l">TEAM</th><th>G</th><th>MPG</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG%</th><th title="Threes made per game">3PM</th><th>3P%</th><th>FT%</th><th title="Turnovers per game">TOV</th><th title="Personal fouls per game">PF</th><th title="Plus-minus per game">+/-</th><th title="Triple-doubles">TD</th><th title="Field goal percentage of the shots he guarded">OPP FG%</th></tr></thead>
+    return `<div class="tscroll"><table class="stats pk-career"><thead><tr><th class="l">SEASON</th><th class="l">TEAM</th><th>G</th><th>MPG</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG%</th><th title="Threes made per game">3PM</th><th>3P%</th><th>FT%</th>${col.tov ? '<th title="Turnovers per game">TOV</th>' : ''}${col.pf ? '<th title="Personal fouls per game">PF</th>' : ''}${col.pm ? '<th title="Plus-minus per game">+/-</th>' : ''}${col.td ? '<th title="Triple-doubles">TD</th>' : ''}${col.ofg ? '<th title="Field goal percentage of the shots he guarded">OPP FG%</th>' : ''}</tr></thead>
       <tbody>${rows.map(r => `<tr${r.live ? ' class="pk-live"' : ''}><td class="l">${esc(UI.seasonLabel(r.year))}${r.live ? ' <small>so far</small>' : ''}</td><td class="l">${teamCell(r.team)}</td>${cells(r.s, r)}</tr>`).join('')}</tbody>
       <tfoot><tr><td class="l">CAREER</td><td class="l">${rows.length} season${rows.length > 1 ? 's' : ''}</td>${cells(total)}</tr></tfoot></table></div>
       <p class="pk-note">Regular season, per game. Gold marks a career high. TD counts triple-doubles. OPP FG% is how often the shots he guarded went in (tracked in this save only).</p>
