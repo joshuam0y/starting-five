@@ -836,3 +836,8 @@
 .vx-sp b { font: 700 18px Oswald, sans-serif; color: var(--vx-gold); } .vx-sp small { color: var(--vx-muted); font-size: 12px; }
 .vx-sp.pos { cursor: default; } .vx-sp-pos { display: flex; gap: 6px; flex-wrap: wrap; }
 .vx-sp-pos .vx-btn { padding: 8px 10px; font-size: 13px; }
+
+.vx-sp.used { opacity: .6; }
+.vx-info .vx-tip { margin: 8px 0 2px; letter-spacing: .08em; }
+.vx-bal { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--vx-gold); font: 600 14px Oswald, sans-serif; letter-spacing: .1em; color: var(--vx-muted); }
+.vx-bal b { color: var(--vx-gold); font-size: 18px; }
