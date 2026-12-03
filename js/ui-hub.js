@@ -135,6 +135,7 @@
         : 'VERSION ' + f(run || live);
       // tap the version: what changed in the last five updates (js/whats-new.js)
       if (window.WHATS_NEW && window.WHATS_NEW.length) el.insertAdjacentHTML('beforeend', ' <button type="button" class="app-new" id="appNew">WHAT\'S NEW</button>');
+      el.insertAdjacentHTML('beforeend', '<div class="app-soc"><a href="https://www.tiktok.com/@playstartingfive" target="_blank" rel="noopener">TIKTOK</a><a href="https://www.instagram.com/playstartingfive" target="_blank" rel="noopener">INSTAGRAM</a></div>');
       const nw = document.getElementById('appNew');
       if (nw) nw.addEventListener('click', () => {
         const list = window.WHATS_NEW.slice(0, 5).map(x => `<li><b>${f(x.v)}</b><span>${UI.esc(x.t)}</span></li>`).join('');

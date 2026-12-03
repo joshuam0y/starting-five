@@ -1158,3 +1158,6 @@ html.tg[data-theme="light"] .mm-holiday, html.tg[data-theme="light"] .mm-brand .
   .navmore-list a.nm-tile { min-height: 56px; font-size: 15px; padding: 12px 12px 10px; }
 }
 body.no-assoc-nav .nm-tab[data-grp="MY TEAM"], body.no-assoc-nav .nm-tab[data-grp="SEASON"], body.no-assoc-nav .nm-tab[data-grp="LEAGUE"] { display: none; }
+
+.app-soc { display: flex; justify-content: center; gap: 18px; margin-top: 10px; }
+.app-soc a { color: var(--gold2); text-decoration: none; border-bottom: 1px solid var(--gold-dim); padding: 6px 0 2px; letter-spacing: .18em; }
