@@ -852,3 +852,11 @@
 .vx-bundle.used { opacity: .6; }
 .vx-sp.elite { border-color: #b46cff; background: linear-gradient(135deg, #2a1640, #120a1c); }
 .vx-sp.elite b { color: #d9b3ff; }
+@media (max-width: 560px) {
+  .vx-ladder { display: none; }
+  .vx-hunt small { display: none; }
+  .vx-hunt { padding: 5px 10px; }
+  .vx-nopick { font-size: 12px; padding: 4px 10px; }
+  .vx-rank { padding: 6px 10px; } .vx-pw-l { display: none; }
+  .vx-bd { width: 92%; } .vx-rank-mid > small { display: none; }
+}
