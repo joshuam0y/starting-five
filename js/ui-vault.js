@@ -164,7 +164,7 @@
       const b = d.b || {}, n = Object.keys(b).length;
       return `<div class="vx-t-count"><b>${n}</b> / 25 FLIPPED</div>
         <div class="vx-bd vx-bd-t">${T.map((t, j) => `<div class="vx-tile${b[j] ? ' open' : ''}${d.last === j ? ' just' : ''}" data-act="tourdemo" data-k="tile" data-v="${j}"><div class="vx-tile-in"><div class="vx-tb vt0"><span class="vc-shine"></span></div><div class="vx-tf">${b[j] ? tileFace(t) : ''}</div></div></div>`).join('')}</div>
-        <p class="vx-t-help">${b[12] ? 'THE TOP CARD: a better player, bonus coins and a fresh board.' : n >= 8 ? 'One tile hides the TOP CARD. Find it.' : n ? 'Players, coins and boosts hide on the board.' : 'TAP A TILE'}</p>`;
+        <p class="vx-t-help">${b[12] ? 'THE TOP CARD: a better player and a fresh board.' : n >= 8 ? 'One tile hides the TOP CARD. Find it.' : n ? 'Players, coins and boosts hide on the board.' : 'TAP A TILE'}</p>`;
     }
     const c = five[four(five)] || five[0], lv = d.fed ? 2 : 1, a = (k, l) => R.power(rawOf(c.card_id)[k], c.tier, l, 0, 0, 0);
     return `<div class="vx-t-up"><div class="vx-t-card${d.fed ? ' pop' : ''}">${cardHtml(Object.assign({}, c, d.fed ? { level: 2, off: a('off', 2), def: a('def', 2), reb: a('reb', 2), pm: a('pm', 2) } : {}), {})}</div>
@@ -679,9 +679,9 @@
       </section>
       <div class="vx-ladder">${R.TIERS.map((n, i) => `<span class="vx-lt ${TIER_CLS(i)}${i < bt ? ' done' : i === bt ? ' now' : ''}" title="${n}"><svg viewBox="0 0 64 74"><path d="M32 4 58 14v25c0 17-11 27-26 31C17 66 6 56 6 39V14z"/></svg><small>${esc(n)}</small></span>`).join('')}</div>
       <div class="vx-hunt ${TIER_CLS(bt)}"><span class="vx-hunt-card"><span class="vc-shine"></span>&#9733;</span>
-        <span><b>FIND THE TOP CARD</b><small>A ${R.TIERS[tc[0]]} player (LV ${tc[1]}) and ${fmt(R.topCoins(b.step))} coins are hiding in the 25. Finding it deals a new board.</small></span>
+        <span><b>FIND THE TOP CARD</b><small>A ${R.TIERS[tc[0]]} player is hiding. Find it for a new board.</small></span>
         <em>${found}/25</em></div>
-      ${picks ? '' : `<div class="vx-nopick"><span>No picks left. Win a game for 2, a loss gives 1.</span><a class="vx-btn gold" href="#/vault/home">PLAY</a></div>`}
+      ${picks ? '' : `<div class="vx-nopick"><span>No picks. A win gives 2, a loss 1.</span><a class="vx-btn gold" href="#/vault/home">PLAY</a></div>`}
       <div class="vx-bd">${b.tiles.map(t => `<div class="vx-tile${t.open ? ' open' : ''}${S.flipped === t.i ? ' just' : ''}" data-tile="${t.i}"><div class="vx-tile-in"><div class="vx-tb ${TIER_CLS(bt)}"><span class="vc-shine"></span></div><div class="vx-tf">${t.open ? tileFace(t) : ''}</div></div></div>`).join('')}</div>`;
   }
   function tileFace(t) {
@@ -752,7 +752,7 @@
       const r = await act('vault_pick_board', { p_idx: t.i });
       if (!r) return;
       snd('flip'); if (r.leveled) setTimeout(() => snd('land'), 200);
-      if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: '+' + fmt(r.bonus || 0) + ' coins | a new board. Put him in your five to rank up.', cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
+      if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: 'A new board. Put him in your five to rank up.', cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
       else {
         S.flipped = t.i;
         const tl = S.st.board.tiles[t.i]; if (tl) Object.assign(tl, r.tile);

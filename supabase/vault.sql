@@ -297,8 +297,8 @@ begin
   base := least(lad, bt);
   -- the top card: a player one tier above the rank (at the top rank, Galaxy at a higher level)
   tiles := tiles || jsonb_build_array(jsonb_build_object('k', 'top', 'card', case when bt < 9
-    then vault_cat_snap(vault_rand_card(bt + 1), (array[1,3,5])[p_step % 3 + 1], 0, 0)
-    else vault_cat_snap(vault_rand_card(9), (array[4,7,10])[p_step % 3 + 1], 0, 0) end));
+    then vault_cat_snap(vault_rand_card(bt + 1), 1, 0, 0)
+    else vault_cat_snap(vault_rand_card(9), 1, 0, 0) end));
   for k in 0..20 loop
     if k < 2 then t := least(base + 1, bt);
     else x := random(); t := greatest(0, case when x < 0.5 then base when x < 0.85 then base - 1 else base - 2 end); end if;
@@ -887,7 +887,7 @@ begin
   perform vault_bump(me, 'picks', 1);
   if tile->>'k' = 'top' then
     -- the top card resets the board at your five's rank, with coins
-    leveled := true; bonus := 100 * (b.step / 3 + 1);
+    leveled := true; bonus := 0;
     update vault_wallet set coins = coins + bonus where user_id = me;
     perform vault_new_board(me, vault_rank_step(vault_avg(vault_lineup_cards(me))));
   end if;
@@ -1061,6 +1061,7 @@ grant execute on function public.vault_buy_boost(text) to authenticated;
 grant execute on function public.vault_play_quarter(bigint, bigint[], text) to authenticated;
 grant execute on function public.vault_forfeit(bigint) to authenticated;
 grant execute on function public.vault_pick_board(int) to authenticated;
+grant execute on function public.vault_set_chase(text) to authenticated;
 grant execute on function public.vault_feed(bigint, bigint[]) to authenticated;
 grant execute on function public.vault_combine(bigint, bigint) to authenticated;
 grant execute on function public.vault_quick_sell(bigint[]) to authenticated;

@@ -199,9 +199,9 @@
   R.rankBand = t => [R.RANK_AT[t], R.RANK_AT[t + 1]];
   R.rankStep = avg => { const t = R.ladderTier(avg), [f, n] = R.rankBand(t); return t * 3 + Math.max(0, Math.min(2, Math.floor(3 * (avg - f) / (n - f)))); };
   R.rankNext = step => { const t = Math.floor(step / 3), s = step % 3, [f, n] = R.rankBand(t); return s < 2 ? Math.ceil(f + (n - f) * (s + 1) / 3) : n; };
-  // the top card resets the board: a player one tier above your rank (the top rank: Galaxy at a higher level), plus coins
-  R.topCard = step => { const t = Math.floor(step / 3), s = step % 3; return t < R.TIERS.length - 1 ? [t + 1, [1, 3, 5][s]] : [t, [4, 7, 10][s]]; };
-  R.topCoins = step => 100 * (Math.floor(step / 3) + 1);
+  // the top card resets the board: a level 1 player one tier above your rank
+  R.topCard = step => { const t = Math.floor(step / 3), s = step % 3; return t < R.TIERS.length - 1 ? [t + 1, 1] : [t, 1]; };
+  R.topCoins = step => 0;   // no coins on the top card, coins are found on their own tiles
   R.incomeMult = bt => Math.floor((100 + 50 * bt) * (window.HOLIDAY ? window.HOLIDAY.pct() : 100) / 100);   // percent on daily, mission, weekly and timed quest coins: x1 at Bronze, +50% a tier, +25% on holidays (vault_holiday_pct)
   R.boardCoins = bt => 150 + 75 * bt;   // a coin pile on the board, about 150 to 825 by rank
   // a regular card's tier: mostly at or below your ladder tier (capped by the board's), two of the 24 one above

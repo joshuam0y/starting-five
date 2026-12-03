@@ -841,3 +841,11 @@
 .vx-info .vx-tip { margin: 8px 0 2px; letter-spacing: .08em; }
 .vx-bal { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--vx-gold); font: 600 14px Oswald, sans-serif; letter-spacing: .1em; color: var(--vx-muted); }
 .vx-bal b { color: var(--vx-gold); font-size: 18px; }
+
+/* board: less scrolling */
+.vx-rank { padding: 8px 12px; margin-bottom: 6px; gap: 10px; } .vx-rank-mid h3 { font-size: 22px; }
+.vx-ladder { margin-bottom: 6px; } .vx-lt small { display: none; }
+.vx-hunt { padding: 6px 12px; margin-bottom: 6px; } .vx-hunt-card { width: 26px; font-size: 14px; }
+.vx-nopick { padding: 5px 10px; margin-bottom: 6px; }
+.vx-bd { width: min(100%, 760px, calc((100dvh - 330px) / 1.22)); }
+@media (min-width: 700px) { .vx-bd { width: min(100%, 560px, calc((100dvh - 330px) / 1.22)); } }
