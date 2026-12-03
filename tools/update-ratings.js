@@ -118,7 +118,8 @@ function load(f, marker, tail) {
   const set = (p, t) => { if (p.ovr === t) return; if (p.attrs) P.setOvr(p, t, { keepPot: true }); else p.ovr = t; p.ovr = t; };
   let n = 0;
   trades.forEach(x => { x.p.team = x.to; cards.forEach(c => { if (c.id === x.p.id) c.team = x.to; }); }); fitRosters(trades);
-  players.forEach(p => { const t = b0(p) + (move[p.id] || 0); if (p.ovr !== t) { set(p, t); n++; } });
+  // a player the update has no move for keeps his current rating (start today has its own: Acuff 85 vs 75 on opening night); only a real move is measured from the baseline
+  players.forEach(p => { const t = move[p.id] ? b0(p) + move[p.id] : p.ovr; if (p.ovr !== t) { set(p, t); n++; } });
   cards.forEach(p => { const t = b0(p) + (move[p.id] || 0); if (p.ovr !== t) { set(p, t); n++; } });
   if (!fs.existsSync(BF)) fs.writeFileSync(BF, JSON.stringify(base));
   fs.writeFileSync('data/start-2027.js', st.s.slice(0, st.a) + JSON.stringify(st.obj) + st.s.slice(st.b + 1));

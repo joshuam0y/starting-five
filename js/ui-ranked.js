@@ -884,8 +884,8 @@
         ${fiveCards(five)}
         <div class="rk-fsc"><small>LINEUP SCORE</small><b id="fsN">0.0</b></div>
         <div class="rk-fpc"><h2 class="rk-pop-n" id="fpN">0.0%</h2><p class="rk-fof">OF A PERFECT FIVE</p><div class="rk-tier" id="fTier"></div><p class="rk-frk" id="fRank"></p></div>
-        <p class="rk-pop-m" id="popMile"></p><p class="rk-pop-s" id="popStd"></p><div class="rk-tour-go rk-fgo">${isP ? '<a class="btn btn-gold btn-big" id="popShare" href="#/daily/practice/' + esc(prKey) + '/' + Date.now() + '">PLAY AGAIN</a>' : '<button type="button" class="btn btn-gold btn-big" id="popShare">SHARE YOUR SCORE</button>' + '<a class="btn" href="#/squad" data-sqbtn>SQUADS</a>'}<button type="button" class="btn" id="popClose">CLOSE</button></div><button type="button" class="rk-skip" id="fSkip">TAP TO SKIP</button></div>`;
-      document.body.appendChild(ov); if (!isP) squadBtns(ov);
+        <p class="rk-pop-m" id="popMile"></p><p class="rk-pop-s" id="popStd"></p><div class="rk-tour-go rk-fgo">${isP ? '<a class="btn btn-gold btn-big" id="popShare" href="#/daily/practice/' + esc(prKey) + '/' + Date.now() + '">PLAY AGAIN</a>' : '<button type="button" class="btn btn-gold btn-big" id="popShare">SHARE YOUR SCORE</button>'}<button type="button" class="btn" id="popClose">CLOSE</button></div><button type="button" class="rk-skip" id="fSkip">TAP TO SKIP</button></div>`;
+      document.body.appendChild(ov);
       if (!isP) { const n = streakNow().n; if (MILES.includes(n)) ov.querySelector('#popMile').textContent = n + ' DAY STREAK'; }
       const shut = () => { ov.remove(); window.removeEventListener('hashchange', shut); };
       window.addEventListener('hashchange', shut);
@@ -927,8 +927,7 @@
     const five = (sv.names || []).map(n => pool.find(p => p.name === n)).filter(Boolean);   // the five players are looked up in the day's ten
     app.innerHTML = `<div class="ch-top"><div><div class="ch-top-k">DAILY #${dayNo(day)} | ${esc(day)} | ${esc(TH.title)}</div><div class="ch-top-t">YOU ALREADY PLAYED TODAY</div></div><a class="btn btn-small" href="#/daily">BACK</a></div>
       <section class="rk-score">${five.length === 5 ? fiveCards(five, true) : ''}<small>YOUR LINEUP SCORE</small><b>${Number(sv.score).toFixed(1)}</b>${pct == null ? '' : `<div class="rk-pct"><b>${pct.toFixed(1)}%</b> OF A PERFECT FIVE</div>`}<div class="rk-streak" id="rkStreak"></div><div class="rk-tier on rk-tier-pg" id="rkTierPg"></div><div class="rk-std" id="rkReach"></div><div class="rk-std" id="rkStd"></div>${five.length === 5 ? '' : '<span class="muted">' + (sv.names ? esc(sv.names.join(', ')) : 'Played on another device.') + '</span>'}</section>
-      <div class="ch-go"><a class="btn btn-gold" href="#/daily">SEE THE BOARD</a>${pct == null ? '' : '<button type="button" class="btn" id="dlShare">SHARE YOUR SCORE</button>'}<a class="btn" href="#/squad" data-sqbtn>SQUADS</a></div>${pct == null ? '' : sqKey(sv.ovrs)}`;
-    squadBtns(app);
+      <div class="ch-go"><a class="btn btn-gold" href="#/daily">SEE THE BOARD</a>${pct == null ? '' : '<button type="button" class="btn" id="dlShare">SHARE YOUR SCORE</button>'}</div>${pct == null ? '' : sqKey(sv.ovrs)}`;
     const sk = streakNow(), el = UI.$('#rkStreak', app); if (el && sk.n) el.innerHTML = '<b>' + sk.n + '</b> DAY DAILY STREAK';
     const doShare = async btn => { if (btn) btn.disabled = true; await shareCard({}, dailyShareText(day, TH.title, sv.ovrs, pct), '#/daily'); if (btn) btn.disabled = false; };
     const sh = UI.$('#dlShare', app); if (sh) sh.addEventListener('click', () => doShare(sh));
@@ -1016,12 +1015,11 @@
         <details class="rk-det rk-house"><summary>WHAT EACH PLAYER COST, AND THE HOUSE'S FIVE</summary><div class="vs-sides vs-compact">${sideBox(0, 'YOU')}${sideBox(1, 'THE HOUSE')}</div></details>
         <div id="rkSub" class="rkn"><span class="muted">Sending your score...</span></div>
         <div id="rkFr"></div>
-        <div class="ch-go">${isPr ? `<a class="btn btn-gold" href="#/daily/practice/${esc(prKey)}/${Date.now()}">PLAY AGAIN</a><a class="btn" href="#/daily/practice">ARCHIVE</a>` : `<a class="btn btn-gold" href="#/daily">SEE THE BOARD</a>${pct == null ? '' : '<button type="button" class="btn" id="dlShare">SHARE YOUR SCORE</button>'}<a class="btn" href="#/squad" data-sqbtn>SQUADS</a>`}</div>${!isPr && pct != null ? sqKey(five.map(ovrOf)) : ''}`;
+        <div class="ch-go">${isPr ? `<a class="btn btn-gold" href="#/daily/practice/${esc(prKey)}/${Date.now()}">PLAY AGAIN</a><a class="btn" href="#/daily/practice">ARCHIVE</a>` : `<a class="btn btn-gold" href="#/daily">SEE THE BOARD</a>${pct == null ? '' : '<button type="button" class="btn" id="dlShare">SHARE YOUR SCORE</button>'}`}</div>${!isPr && pct != null ? sqKey(five.map(ovrOf)) : ''}`;
       const dsh = UI.$('#dlShare', app);
       const doShare = async btn => { btn.disabled = true; const r = await shareCard({ k: 'DAILY #' + dayNo(day), title: 'OF A PERFECT FIVE', color: '#d4af37', big: pct.toFixed(1) + '%', sub: TH.title, name: UI.profile.account() || '' }, dailyShareText(day, TH.title, five.map(ovrOf), pct), '#/daily'); btn.disabled = false;  };
       if (dsh) dsh.addEventListener('click', () => doShare(dsh));
-      squadBtns(app);
-      if (pct != null) resultPop({ app, era, day, TH, five, score, pct, byId, doShare });   // the result pops up with the share button every time this screen opens
+        if (pct != null) resultPop({ app, era, day, TH, five, score, pct, byId, doShare });   // the result pops up with the share button every time this screen opens
       const paintStreak = () => { const sk = UI.$('#rkStreak', app), n = streakNow(); if (sk && n.n) sk.innerHTML = '<b>' + n.n + '</b> DAY DAILY STREAK' + (n.best > n.n ? ' | BEST ' + n.best : ''); };
       paintStreak();
       const showStd = async () => {   // where you finished and the average, once the score is on the board
@@ -1290,7 +1288,7 @@
       const rank = VT[Math.floor((v.step || 0) / 3)] + ' ' + ['I', 'II', 'III'][(v.step || 0) % 3];
       const five = UI.vaultCard && window.VAULT_CARDS && (v.five || []).length ? `<div class="pf-five">${v.five.map(c => UI.vaultCard(c, { small: true })).join('')}</div>` : (v.five || []).map(c => `<span>${esc(c.name)} <small>${esc(VT[c.tier] || '')}</small></span>`).join('');
       return `<div class="ch-step"><div class="ch-step-k">THE VAULT</div>
-        <div class="rk-cards"><div class="rk-card"><small>BOARD RANK</small><b>${esc(rank)}</b></div><div class="rk-card"><small>CARDS</small><b>${v.cards || 0}</b></div><div class="rk-card"><small>SETS</small><b>${(v.sets || []).length}</b></div><div class="rk-card"><small>BADGES</small><b>${(v.sets || []).length + (v.badges || []).length}</b></div></div>
+        <div class="rk-cards"><div class="rk-card rk-rank vt${Math.floor((v.step || 0) / 3)}"><small>BOARD RANK</small><span class="vx-shield pf-shield"><svg viewBox="0 0 64 74"><defs><linearGradient id="pfSg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--t1)"/><stop offset="1" stop-color="var(--t2)"/></linearGradient></defs><path d="M32 3 59 13v26c0 18-12 28-27 32C17 67 5 57 5 39V13z" fill="url(#pfSg)" stroke="var(--t1)" stroke-width="3"/><path d="M32 10 52 18v21c0 13-8 21-20 25-12-4-20-12-20-25V18z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/></svg><b>${['I', 'II', 'III'][(v.step || 0) % 3]}</b></span><em class="pf-tier">${esc(VT[Math.floor((v.step || 0) / 3)])}</em></div><div class="rk-card"><small>CARDS</small><b>${v.cards || 0}</b></div><div class="rk-card"><small>SETS</small><b>${(v.sets || []).length}</b></div><div class="rk-card"><small>BADGES</small><b>${(v.sets || []).length + (v.badges || []).length}</b></div></div>
         ${five ? (UI.vaultCard && window.VAULT_CARDS ? five : `<p class="rk-lineup">${five}</p>`) + `<small class="muted">Best five | ${v.strength || 0} power</small>` : ''}</div>`;
     } catch (e) { return ''; }
   }
@@ -1551,7 +1549,7 @@
         <div class="rk-bt" id="dyTabs"><button type="button" class="btn btn-small btn-gold" data-bt="today">TODAY</button><button type="button" class="btn btn-small" data-bt="friends">FRIENDS</button><button type="button" class="btn btn-small" data-bt="week">THIS WEEK</button></div>
         <p class="dy-live" id="dyLive"><i></i><span>LIVE</span></p><div id="dyBoard"></div>
         ${signed ? '' : '<p class="muted rk-sub">No account needed to play. Sign in to put your score on the board.</p>'}
-        <div class="ch-go dy-more">${(() => { const past = themePast(); return past.length ? `<label class="dy-past"><span class="sr-only">Play a past day</span><select id="dyPast"><option value="">PLAY A PAST DAY</option>${past.map(t => `<option value="${esc(t.key)}">#${dayNo(t.day)} | ${esc(t.title)}</option>`).join('')}</select></label>` : ''; })()}<a class="btn" href="#/daily/practice">ARCHIVE</a><a class="btn" href="#/squad">SQUADS</a><a class="btn" href="#/ranked">RANKED</a></div>`;
+        <div class="ch-go dy-more">${(() => { const past = themePast(); return past.length ? `<label class="dy-past"><span class="sr-only">Play a past day</span><select id="dyPast"><option value="">PLAY A PAST DAY</option>${past.map(t => `<option value="${esc(t.key)}">#${dayNo(t.day)} | ${esc(t.title)}</option>`).join('')}</select></label>` : ''; })()}<a class="btn" href="#/daily/practice">ARCHIVE</a><a class="btn" href="#/ranked">RANKED</a></div>`;
       const pastSel = UI.$('#dyPast', app); if (pastSel) pastSel.addEventListener('change', () => { if (pastSel.value) location.hash = '#/daily/practice/' + encodeURIComponent(pastSel.value) + '/' + Date.now(); });
       const board = UI.$('#dyBoard', app), msg = t => '<p class="muted">' + t + '</p>';
       const todayTbl = list => list && list.length ? table(perf > 0 ? ['#', 'PLAYER', 'SCORE', 'OF PERFECT FIVE'] : ['#', 'PLAYER', 'SCORE'], list.map((x, i) => [i + 1, nameCell(x, me), '<b>' + Number(x.score).toFixed(1) + '</b>'].concat(perf > 0 ? [pctOf(x.score)] : []))) : '';
@@ -1764,7 +1762,7 @@
       live.busy(); await show(sqTab, true); live.done(0);
     }, 10000);
   }
-  P.squad = function (app, arg) { const c = String(arg || '').split('/')[0]; return c ? squadPage(app, c) : squadList(app); };
+  P.squad = function () { location.replace('#/daily'); };   // Squads were removed from the Daily
 
   window.addEventListener('hashchange', () => { if (!/^#\/(ranked|daily)/.test(location.hash)) { stopRefresh(); stopFind(); } });
 })();

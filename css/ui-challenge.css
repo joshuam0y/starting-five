@@ -128,7 +128,7 @@
 .ch-res-main { display: flex; align-items: center; gap: 16px; margin: 12px 0; }
 .ch-res-main > div { min-width: 0; }
 .ch-res-t { font-family: var(--display); font-size: clamp(22px, 5vw, 38px); line-height: 1.05; }
-.ch-res-rec { font-family: var(--display); font-size: clamp(56px, 15vw, 104px); line-height: .95; font-variant-numeric: tabular-nums; }
+.ch-res-rec { font-family: var(--display); font-size: clamp(56px, 15vw, 104px); line-height: .95; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ch-res-seed { color: var(--text2); font-size: 14px; }
 .ch-res-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 14px; background: rgba(var(--lo), .45); border-left: 3px solid var(--gold); }
 .ch-res-banner b { font-family: var(--display); font-size: 22px; letter-spacing: .06em; color: var(--gold2); }
@@ -1669,3 +1669,12 @@ a.pr-i:hover { border-color: var(--gold); }
 .pf-tabs button { flex: 1 0 auto; padding: 11px 14px; background: transparent; border: 1px solid var(--line, #3a3630); color: inherit; font: inherit; letter-spacing: .12em; cursor: pointer; }
 .pf-tabs button.on { background: #d4b24c; color: #1a1712; border-color: #d4b24c; font-weight: 700; }
 .pf-tab[hidden] { display: none; }
+
+/* profile Vault box: the board rank shows as its tier shield */
+.rk-rank { gap: 2px; }
+.rk-rank .pf-shield { width: 44px; height: 51px; }
+.rk-rank .pf-shield b { font-size: 16px; }
+.pf-tier { font: normal 600 10px var(--display); letter-spacing: .14em; color: var(--t1); }
+
+/* scores and records never break across lines (67-15, 2-1) */
+.hist b, .hist-r, .hist-d, .rk-tag, .ch-step table b, .ch-res-rec { white-space: nowrap; }

@@ -21,7 +21,7 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
   };
   const NEWEST = ((C.SEASONS || []).filter(x => x.ready !== false).slice(-1)[0] || { year: 2013 }).year;   // a first visit opens on the newest season
-  let SETUP = Object.assign({ mode: 'year', year: NEWEST, build: 'free', team: '', name: '', injuries: true, era: 2013, cap: 0, ratings: true }, ls.get(KEY_SETUP) || {});
+  let SETUP = Object.assign({ mode: 'year', year: NEWEST, build: 'free', team: '', name: '', injuries: true, era: 2013, cap: 0, ratings: true }, {});   // every visit starts fresh, last game's setup is not remembered
   SETUP.skip = [];   // every visit starts with all seasons on, not the last game's picks
   let CUR = null;        // { cfg, used: [], respins, spin, dr }
   let RUN = null;        // the season being simmed { ch, fast, paused }
@@ -126,10 +126,12 @@
   // in a real league. Tap to add, tap again to remove. The first five start.
   // =====================================================================
   const KEY_ANY = 'a13-ch-any';
-  let ANY = Object.assign({ keys: [], ext: [], q: '', from: 'all', year: 0, team: '' }, ls.get(KEY_ANY) || {});
+  let ANY = Object.assign({ keys: [], ext: [], q: '', from: 'all', year: 0, team: '' }, {});   // a new visit starts with an empty five, not the last one you made
   if (!ANY.v2) { ANY.from = 'all'; ANY.v2 = 1; }   // the search now covers every player of every season by default
   ANY.keys = ANY.keys.slice(0, 5);   // Season Mode is five players (v633): the five play all 48
   const anySave = () => ls.set(KEY_ANY, ANY);
+  // leaving Pick Any Five (not into its setup, game or result) clears the five, so the next visit starts empty
+  window.addEventListener('hashchange', () => { if (!/^#\/challenge\/(any|setup|result|pick)/.test(location.hash)) { ANY.keys = []; ANY.ext = []; ANY.q = ''; anySave(); } });
   const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let POOLC = null;
   const poolList = () => POOLC || (POOLC = window.CHALLENGE_POOL.players.map(p => ({ p, key: p.id + '@' + p.season, n: norm(p.name) })).sort((a, b) => b.p.ovr - a.p.ovr));
