@@ -96,6 +96,15 @@
   }
   const tierIcon = (r, size) => '<span class="tier-ic">' + iconSvg(tierOf(r), size || 20) + '</span>';
   const tierBadge = r => { const t = tierOf(r); return `<span class="tier" style="--tc:${t.color}">${iconSvg(t, 16)}${esc(t.name)}</span>`; };
+
+  // Head to Head tab summary: current rank, highest rank and the record; an era table only when an era differs from Overall
+  function h2hSummary(rows, allRow, cur, peak) {
+    const ct = tierOf(cur), pt = tierOf(peak), w = allRow ? allRow.wins : rows.reduce((t, r) => t + (r.wins || 0), 0), l = allRow ? allRow.losses : rows.reduce((t, r) => t + (r.losses || 0), 0), g = w + l;
+    const tile = (k, r, t) => `<div class="rk-card pf-rank" style="--tc:${t.color}"><small>${k}</small>${iconSvg(t, 40)}<b>${esc(t.name)}</b><span>${r}</span></div>`;
+    const others = rows.filter(r => r.era !== 'ALL' && (r.rating !== (allRow ? allRow.rating : cur) || (r.wins || 0) + (r.losses || 0) > 0 && (r.wins !== (allRow ? allRow.wins : -1))));
+    const eraTable = others.length ? `<details class="rk-det pf-eras"><summary>BY ERA</summary>${specialist(rows)}${table(['ERA', 'RATING', 'W-L'], others.slice().sort((x, y) => y.rating - x.rating).map(r => [esc(eraName(r.era)), '<b>' + r.rating + '</b> ' + tierBadge(r.rating), wl(r.wins, r.losses)]), true)}</details>` : '';
+    return `<div class="ch-step"><div class="rk-cards pf-h2h">${tile('CURRENT RANK', cur, ct)}${tile('HIGHEST RANK', peak, pt)}<div class="rk-card"><small>RECORD</small><b>${wl(w, l)}</b><span>${g ? Math.round(100 * w / g) + '% WINS' : 'NO GAMES'}</span></div></div>${eraTable}</div>`;
+  }
   // a profile picture is a team logo the player picked, or the first letter of the name
   // a profile picture is a rank icon (your current rank by default, or any rank you have reached) or a team logo
   // profile pictures: the thirty current teams, always the same ones (not whatever league is loaded)
@@ -1174,13 +1183,13 @@
         <div class="pf-tab" data-p="daily">${dailyBlock(myDaily)}</div>
         <div class="pf-tab" data-p="vault" hidden>${vaultHtml || '<p class="muted">No Vault yet.</p>'}</div>
         <div class="pf-tab" data-p="h2h" hidden>
-        ${rat.data && rat.data.length ? `<div class="ch-step"><div class="ch-step-k">YOUR LADDER RATINGS</div>${specialist(rat.data)}${table(['ERA', 'RATING', 'W-L'], rat.data.slice().sort((x, y) => y.rating - x.rating).map(r => [esc(eraName(r.era)), '<b>' + r.rating + '</b> ' + tierBadge(r.rating), wl(r.wins, r.losses)]), true)}</div>` : ''}
-        ${(ser.data || []).length ? `<div class="ch-step"><div class="ch-step-k">MATCH HISTORY</div><div class="hist-l">${(ser.data || []).slice(0, 15).map(x => {
+        ${rat.data && rat.data.length ? h2hSummary(rat.data, allRow, curRating, peakRating) : ''}
+        ${(ser.data || []).length ? `<div class="ch-step"><div class="ch-step-k">MATCH HISTORY</div><div class="hist-l">${(ser.data || []).slice(0, 15).map((x, hi) => {
           const mine = x.p1 === id, mw = mine ? x.w1 : x.w2, tw = mine ? x.w2 : x.w1, won = mw > tw, dd = mine ? x.d1 : x.d2, who = names[mine ? x.p2 : x.p1] || '?';
           const lu = ((rep.data || []).find(r => r.key && r.key === x.key) || {}).lineup;
-          return `<details class="hist"><summary><span class="hist-r ${won ? 'w' : 'l'}">${won ? 'W' : 'L'}</span><b>${mw}-${tw}</b><span class="hist-v">${UI.userLink(who)}</span>${x.ranked ? '<span class="rk-tag">RANKED</span>' : '<span class="rk-tag dim">CASUAL</span>'}${dd != null ? `<span class="hist-d ${dd >= 0 ? 'w' : 'l'}">${dd > 0 ? '+' : ''}${dd}</span>` : ''}<small>${esc(String(x.created_at || '').slice(0, 10))}</small></summary>${lu && Array.isArray(lu.names) ? `<p class="muted">${esc(lu.names.join(', '))}</p>` : '<p class="muted">No lineup saved for this one.</p>'}</details>`;
-        }).join('')}</div></div>` : ''}
-        <div class="ch-step"><div class="ch-step-k">RIVALRIES</div>${rivals.length ? table(['VS', 'RECORD', ''], rivals.map(r => [UI.userLink(r.name), '<b>' + r.me + '-' + r.them + '</b>', r.me > r.them ? 'YOU LEAD' : r.me < r.them ? 'THEY LEAD' : 'TIED']), true) : '<p class="muted">Your rivalries show up here: one record for each friend you play, and one series counts for each draft.</p>'}</div>
+          return `<details class="hist${hi >= 5 ? ' more' : ''}"><summary><span class="hist-r ${won ? 'w' : 'l'}">${won ? 'W' : 'L'}</span><b>${mw}-${tw}</b><span class="hist-v">${UI.userLink(who)}</span>${x.ranked ? '' : '<span class="rk-tag dim">CASUAL</span>'}${dd != null ? `<span class="hist-d ${dd >= 0 ? 'w' : 'l'}">${dd > 0 ? '+' : ''}${dd}</span>` : ''}<small>${esc(String(x.created_at || '').slice(0, 10))}</small></summary>${lu && Array.isArray(lu.names) ? `<p class="muted">${esc(lu.names.join(', '))}</p>` : '<p class="muted">No lineup saved for this one.</p>'}</details>`;
+        }).join('')}</div>${(ser.data || []).length > 5 ? '<button type="button" class="btn btn-small pf-more" data-more="hist-l">SHOW MORE</button>' : ''}</div>` : ''}
+        <div class="ch-step"><div class="ch-step-k">RIVALRIES</div>${rivals.length ? `<div class="pf-riv">${rivals.map((r, ri) => `<div class="pf-riv-r${ri >= 3 ? ' more' : ''}"><span>${UI.userLink(r.name)}</span><b>${r.me}-${r.them}</b><small>${r.me > r.them ? 'YOU LEAD' : r.me < r.them ? 'THEY LEAD' : 'TIED'}</small></div>`).join('')}</div>${rivals.length > 3 ? '<button type="button" class="btn btn-small pf-more" data-more="pf-riv">SHOW MORE</button>' : ''}` : '<p class="muted">Your rivalries show up here: one record for each friend you play, and one series counts for each draft.</p>'}</div>
         </div>
         <div class="pf-tab" data-p="set" hidden>
         <details class="rk-det" open><summary>ABOUT YOU</summary><div class="ch-step">
@@ -1195,6 +1204,7 @@
       tabs.forEach(x => x.addEventListener('click', () => showTab(x.dataset.t)));
       try { if (sessionStorage.pfTab) showTab(sessionStorage.pfTab); } catch (e) { /* private mode */ }
       fillHist(app, row.username || UI.profile.account());
+      app.querySelectorAll('.pf-more').forEach(b => b.addEventListener('click', () => { const st = b.closest('.ch-step'); const o = st.classList.toggle('open'); b.textContent = o ? 'SHOW LESS' : 'SHOW MORE'; }));
       const setAv = async v => {
         const m = UI.$('#avMsg', app); if (m) m.textContent = 'Saving...';
         const u = await c.from('profiles').update({ avatar: v }).eq('id', id);

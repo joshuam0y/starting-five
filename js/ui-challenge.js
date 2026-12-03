@@ -131,7 +131,7 @@
   ANY.keys = ANY.keys.slice(0, 5);   // Season Mode is five players (v633): the five play all 48
   const anySave = () => ls.set(KEY_ANY, ANY);
   // leaving Pick Any Five (not into its setup, game or result) clears the five, so the next visit starts empty
-  window.addEventListener('hashchange', () => { if (!/^#\/challenge\/(any|setup|result|pick)/.test(location.hash)) { ANY.keys = []; ANY.ext = []; ANY.q = ''; anySave(); } });
+  window.addEventListener('hashchange', () => { if (!/^#\/challenge\/(any|setup|result|pick)/.test(location.hash)) { ANY.keys = []; ANY.ext = []; ANY.q = ''; ANY.ft = ''; ANY.fp = ''; ANY.sort = 'ovr'; ANY.rev = false; anySave(); } });
   const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let POOLC = null;
   const poolList = () => POOLC || (POOLC = window.CHALLENGE_POOL.players.map(p => ({ p, key: p.id + '@' + p.season, n: norm(p.name) })).sort((a, b) => b.p.ovr - a.p.ovr));
@@ -203,13 +203,23 @@
     }
     const teams = C.seasonData(ANY.year).teams.slice().sort((a, b) => tName(a).localeCompare(tName(b)));
     if (!teams.some(t => t.abbr === ANY.team)) ANY.team = teams[Math.floor(Math.random() * teams.length)].abbr;
-    const src = ANY.from === 'pool' ? poolList() : ANY.from === 'all' ? allList() : seasonList(+ANY.from);
+    const SORTS = { ovr: ['Best overall'], three: ['Best shooters', ['three']], inside: ['Best inside scorers', ['close', 'layup', 'dunk', 'post']], play: ['Best playmakers', ['pass', 'handle']], def: ['Best defenders', ['perD', 'intD', 'steal', 'block']], reb: ['Best rebounders', ['oreb', 'dreb']], ath: ['Most athletic', ['speed', 'vert', 'strength']], new: ['Newest first'], name: ['Name A to Z'] };
+    if (!SORTS[ANY.sort]) ANY.sort = 'ovr';
+    const attrSort = SORTS[ANY.sort][1] || null;
+    const swapped = attrSort && ANY.from === 'all';   // skill scores exist for one season at a time and for the all-time stars
+    const src = ANY.from === 'pool' || swapped ? poolList() : ANY.from === 'all' ? allList() : seasonList(+ANY.from);
     const q = norm(ANY.q).trim();
-    // a search over every season lists each match's seasons together, newest first
-    // no search: each player once, at his best season (the list is sorted best first)
+    const score = e => attrSort ? attrSort.reduce((t, k) => t + ((e.p.attrs || {})[k] || 0), 0) / attrSort.length : 0;
     const once = list => { const seen = {}; return list.filter(e => !seen[e.p.id] && (seen[e.p.id] = 1)); };
-    const hits = (q ? src.filter(e => e.n.indexOf(q) >= 0) : ANY.from === 'pool' || ANY.from === 'all' ? once(src) : src).slice().sort(q && ANY.from === 'all' ? ((a, b) => a.p.name.localeCompare(b.p.name) || b.p.season - a.p.season) : () => 0).slice(0, q ? 60 : 40);
-    const nMatch = q ? new Set(src.filter(e => e.n.indexOf(q) >= 0).map(e => e.p.id)).size : 0;
+    const posOk = e => !ANY.fp || String(e.p.pos || '').split(/[-\/]/).indexOf(ANY.fp) >= 0;
+        const teamList = [...new Set(src.map(e => e.p.team).filter(Boolean))].sort();
+    if (ANY.ft && teamList.indexOf(ANY.ft) < 0) ANY.ft = '';
+    let base = src.filter(e => posOk(e) && (!ANY.ft || e.p.team === ANY.ft) && (!q || e.n.indexOf(q) >= 0));
+    if (!q && (ANY.from === 'pool' || ANY.from === 'all' || swapped)) base = once(base);
+    const sorter = ANY.sort === 'name' ? (a, b) => a.p.name.localeCompare(b.p.name) : ANY.sort === 'new' ? (a, b) => b.p.season - a.p.season || b.p.ovr - a.p.ovr : attrSort ? (a, b) => score(b) - score(a) : q && ANY.from === 'all' ? (a, b) => a.p.name.localeCompare(b.p.name) || b.p.season - a.p.season : null;
+    const dir = ANY.rev ? -1 : 1;
+    const hits = (sorter ? base.slice().sort((a, b) => dir * sorter(a, b)) : ANY.rev ? base.slice().reverse() : base).slice(0, 60);
+    const nMatch = q ? new Set(base.map(e => e.p.id)).size : 0;
     const ent = k => { const e = C.customEntry(k); return e; };
     const lab = y => "'" + String(y - 1).slice(2) + '-' + String(y).slice(2);
     // five boxes, filled in order; tap one to take him off
@@ -227,8 +237,12 @@
       <div class="pk-slots">${slots}</div>
       ${n ? '<div class="pk-ideas"><button type="button" class="pk-clear" id="anyClear">CLEAR ALL</button></div>' : ''}
       <div class="pk-find"><input id="anyQ" type="search" placeholder="Search any player" value="${esc(ANY.q)}" autocomplete="off" autocorrect="off" spellcheck="false"><select id="anyFrom" aria-label="Players from">${seasonOpts}</select></div>
-      <p class="pk-note">${q ? (nMatch ? nMatch + (nMatch === 1 ? ' player' : ' players') + (ANY.from === 'all' ? ', every season he played' : '') + '. Tap a season to add it.' : '') : ANY.from === 'all' ? 'Each player at his best season. Search a name to pick another season.' : ANY.from === 'pool' ? 'The best of every season.' : 'The whole league that season.'}</p>
-      <ul class="pk-list">${hits.map(e => { const on = ANY.keys.filter(k => k === e.key).length; return `<li${on ? ' class="in"' : ''}><button type="button" data-add="${esc(e.key)}"${n >= 5 ? ' disabled' : ''}>${face(e.p, '#444', 'pk-hs')}<span class="pk-n"><b>${esc(e.p.name)}</b><small>${esc(lab(e.p.season))} ${esc(e.p.team || '')} | ${esc(String(e.p.pos || '').replace(/-/g, '/'))}${on ? ' | <em>ON YOUR TEAM' + (on > 1 ? ' x' + on : '') + '</em>' : ''}</small></span>${ovrSpan(e.p.ovr)}<i class="pk-plus" aria-hidden="true">+</i></button></li>`; }).join('') || `<li class="muted pk-none">No player by that name${ANY.from === 'all' ? '' : ' here. Try Every season'}.</li>`}</ul>
+      <div class="pk-filt"><select id="anyTeam" aria-label="Team"><option value="">All teams</option>${teamList.map(t => `<option value="${esc(t)}"${ANY.ft === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <div class="pk-pos">${['', 'PG', 'SG', 'SF', 'PF', 'C'].map(x => `<button type="button" class="ch-chip${(ANY.fp || '') === x ? ' on' : ''}" data-pos="${x}">${x || 'ALL'}</button>`).join('')}</div>
+        <select id="anySort" aria-label="Sort">${Object.keys(SORTS).map(k => `<option value="${k}"${ANY.sort === k ? ' selected' : ''}>${esc(SORTS[k][0])}</option>`).join('')}</select>
+        <button type="button" class="ch-chip pk-dir" id="anyDir" aria-label="Flip the order">${ANY.rev ? 'WORST FIRST' : 'BEST FIRST'}</button></div>
+      <p class="pk-note">${swapped ? 'Skill sorts use the all-time stars. Pick one season to sort its whole league.' : q ? (nMatch ? nMatch + (nMatch === 1 ? ' player' : ' players') + (ANY.from === 'all' ? ', every season he played' : '') + '. Tap a season to add it.' : '') : ANY.from === 'all' ? 'Each player at his best season. Search a name to pick another season.' : ANY.from === 'pool' ? 'The best of every season.' : 'The whole league that season.'}</p>
+      <ul class="pk-list">${hits.map(e => { const on = ANY.keys.filter(k => k === e.key).length; return `<li${on ? ' class="in"' : ''}><button type="button" data-add="${esc(e.key)}"${n >= 5 ? ' disabled' : ''}>${face(e.p, '#444', 'pk-hs')}<span class="pk-n"><b>${esc(e.p.name)}</b><small>${esc(lab(e.p.season))} ${esc(e.p.team || '')} | ${esc(String(e.p.pos || '').replace(/-/g, '/'))}${on ? ' | <em>ON YOUR TEAM' + (on > 1 ? ' x' + on : '') + '</em>' : ''}</small></span>${attrSort ? '<span class="pk-sc">' + Math.round(score(e)) + '</span>' : ''}${ovrSpan(e.p.ovr)}<i class="pk-plus" aria-hidden="true">+</i></button></li>`; }).join('') || `<li class="muted pk-none">No player by that name${ANY.from === 'all' ? '' : ' here. Try Every season'}.</li>`}</ul>
       <a class="pk-league-link" href="#/challenge/setup">PLAYING IN <b>${esc((ready.find(x => x.year === ANY.year) || {}).label || '')}</b> AS THE <b>${esc((me && me.name) || '')}</b> <span>CHANGE</span></a>
       <div class="pk-go"><div class="pk-go-n"><b>${n}/5</b><small>${n >= 5 ? 'Your five is set' : 'Pick ' + (5 - n) + ' more'}</small></div><button type="button" class="btn btn-gold btn-big" id="anyStart"${n >= 5 ? '' : ' disabled'}>SIM THE SEASON</button></div>
     </section>`;
@@ -247,6 +261,10 @@
     app.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { ANY.keys.splice(+b.getAttribute('data-rm'), 1); redraw(); }));
     app.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => { ANY.keys = ANY_IDEAS[+b.getAttribute('data-idea')][1](poolList()); redraw(); }));
     const clr = UI.$('#anyClear', app); if (clr) clr.addEventListener('click', () => { ANY.keys = []; redraw(); });
+    UI.$('#anyTeam', app).addEventListener('change', e => { ANY.ft = e.target.value; redraw(); });
+    UI.$('#anyDir', app).addEventListener('click', () => { ANY.rev = !ANY.rev; redraw(); });
+    UI.$('#anySort', app).addEventListener('change', e => { ANY.sort = e.target.value; redraw(); });
+    app.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => { ANY.fp = b.dataset.pos; redraw(); }));
     UI.$('#anyFrom', app).addEventListener('change', e => { ANY.from = e.target.value === 'pool' || e.target.value === 'all' ? e.target.value : +e.target.value; redraw(); });
     UI.$('#anyStart', app).addEventListener('click', () => {
       if (ANY.keys.length < 5) return;
@@ -919,10 +937,12 @@
       const pi = inPlayIn(ch), ser = mySeries(ch);
       act = pi ? next('playIn', 'PLAY THE PLAY-IN') : ser.length ? next('round', 'START THE PLAYOFFS') : next('end', 'SEE THE FULL SEASON');
       const opp = ser.length ? (ser[0].x.hi === ch.user ? ser[0].x.lo : ser[0].x.hi) : null;
-      html = `<div class="ss-card"><small class="ss-k">REGULAR SEASON FINAL</small><div class="ss-big">${st.w}-${st.l}</div>
+      const pct = st.w + st.l ? Math.round(st.w / (st.w + st.l) * 100) : 0;
+      html = `<div class="ss-card ss-reg" style="--tc:${esc((me.colors && me.colors[0]) || '#d4af37')}"><div class="ss-hero">${logo(me, 72)}<div><small class="ss-k">REGULAR SEASON FINAL</small><div class="ss-big">${st.w}-${st.l}</div></div></div>
+        <div class="ss-chips"><span>#${seed} ${esc(conf.toUpperCase())}</span><span>${pct}% WINS</span><span class="${pi ? 'pi' : ser.length ? 'in' : 'out'}">${pi ? 'PLAY-IN' : ser.length ? 'PLAYOFFS' : 'MISSED'}</span></div>
         <p class="ss-sub">#${seed} in the ${esc(conf)}${pi ? ' | INTO THE PLAY-IN' : ser.length ? ' | PLAYOFFS: ' + esc(roundName(ch, 0)) + ' vs ' + esc(teamOf(ch.teams, opp).name) : ' | MISSED THE PLAYOFFS'}</p>
         <div class="ss-grid">
-          <section><h4>YOUR FIVE</h4><table class="ss-t"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${S.five.map(p => `<tr><td>${esc(lastName(p.name))}${p.tags && p.tags.length ? ' <em>' + esc(p.tags[0]) + '</em>' : ''}</td><td>${p.line ? f1(p.line.pts) : '-'}</td><td>${p.line ? f1(p.line.reb) : '-'}</td><td>${p.line ? f1(p.line.ast) : '-'}</td></tr>`).join('')}</tbody></table></section>
+          <section class="ss-five"><h4>YOUR FIVE</h4><ul class="ss-pl">${S.five.map(p => `<li><div class="ss-pn"><b>${esc(lastName(p.name))}</b>${p.tags && p.tags.length ? '<em>' + esc(p.tags.slice(0, 2).join(' | ')) + '</em>' : ''}</div><div class="ss-sts"><span><i>PTS</i><b>${p.line ? f1(p.line.pts) : '-'}</b></span><span><i>REB</i><b>${p.line ? f1(p.line.reb) : '-'}</b></span><span><i>AST</i><b>${p.line ? f1(p.line.ast) : '-'}</b></span></div></li>`).join('')}</ul></section>
           <section><h4>AWARDS</h4><ul class="ss-aw">${awRow('mvp', 'MVP')}${awRow('dpoy', 'DEFENSIVE PLAYER')}${awRow('roy', 'ROOKIE')}${awRow('smoy', 'SIXTH MAN')}</ul></section>
           <section><h4>${esc(conf.toUpperCase())}</h4><ol class="ss-conf">${list.slice(0, 10).map((x, i) => `<li class="${x.abbr === ch.user ? 'mine' : ''}${i === 5 || i === 9 ? ' cut' : ''}"><span>${i + 1}</span>${logo(teamOf(ch.teams, x.abbr), 20)}<b>${esc(teamOf(ch.teams, x.abbr).name)}</b><small>${x.w}-${x.l}</small></li>`).join('')}</ol></section>
         </div>${go(act.label)}</div>`;
@@ -938,13 +958,13 @@
         const alive = won && !champ;
         act = alive ? next('round', 'SIM THE ' + roundName(ch, last.ri + 1)) : next('end', champ ? 'SEE THE FULL SEASON' : 'FINISH THE PLAYOFFS');
         if (champ) {
-          html = `<div class="ss-card ss-champ"><div class="ss-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div><small class="ss-k">${esc(roundName(ch, last.ri))} | ${w}-${l} vs ${esc(opp.name)}</small>${logo(me, 96)}<div class="ss-big">CHAMPIONS</div><p class="ss-sub">${esc(tName(me))} | ${st.w}-${st.l}</p>${go(act.label)}</div>`;
+          html = `<div class="ss-card ss-champ" style="--tc:${esc((me.colors && me.colors[0]) || '#d4af37')}"><div class="ss-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div><small class="ss-k">${esc(roundName(ch, last.ri))} | ${w}-${l} vs ${esc(opp.name)}</small>${logo(me, 96)}<div class="ss-big">CHAMPIONS</div><p class="ss-sub">${esc(tName(me))} | ${st.w}-${st.l}</p>${go(act.label)}</div>`;
           if (window.SFX) { try { window.SFX.play('crowd'); } catch (e) { /* */ } }
         } else if (lostPI) {
           html = `<div class="ss-card ss-out"><small class="ss-k">PLAY-IN</small><div class="ss-big">OUT IN THE PLAY-IN</div><p class="ss-sub">So close. ${st.w}-${st.l} and one game short.</p>${go(act.label)}</div>`;
           if (window.SFX) { try { window.SFX.play('buzzer'); } catch (e) { /* */ } }
         } else {
-          html = `<div class="ss-card${won ? ' ss-won' : ' ss-out'}"><small class="ss-k">${esc(roundName(ch, last.ri))}</small>
+          html = `<div class="ss-card${won ? ' ss-won' : ' ss-out'}" style="--tc:${esc((me.colors && me.colors[0]) || '#d4af37')}"><small class="ss-k">${esc(roundName(ch, last.ri))}</small>
             <div class="ss-vs">${logo(me, 64)}<div class="ss-score"><b>${w}</b><span>-</span><b>${l}</b></div>${logo(opp, 64)}</div>
             <div class="ss-big">${won ? 'SERIES WON' : 'ELIMINATED'}</div><p class="ss-sub">${won ? 'Past the ' : 'Out to the '}${esc(tName(opp))}</p><div class="ss-dots">${dots}</div>${go(act.label)}</div>`;
           if (window.SFX) { try { window.SFX.play(won ? 'land' : 'buzzer'); } catch (e) { /* */ } }
