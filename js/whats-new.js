@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 726, t: 'Vault: tap any pack to see its odds by tier. Your balance shows at the bottom.' },
   { v: 722, t: 'Vault: all sets are back. Chase one and packs lean toward it. New CURRENT pack, and trade-ins for spare cards.' },
   { v: 720, t: 'Vault: trade up spare cards (7 Bronze, 8 Silver, 10 Gold or Emerald) for one random card a tier higher.' },
   { v: 718, t: 'Vault sets: only rosters you can actually finish now, and they pay more.' },
