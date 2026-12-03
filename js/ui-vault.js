@@ -295,7 +295,7 @@
     const base = R.storeBase(lad, bt), odds = R.storeOddsFor(lad, bt), room = R.CARD_LIMIT - S.st.cards.length;
     return `<div class="vx-store ${TIER_CLS(base)}"><div class="vx-pack-art big"><span class="vc-shine"></span><b>${R.TIERS[base]} PACK</b><small>MATCHES YOUR BOARD | ${esc(R.stepName(S.st.board.step))}</small></div>
       <ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
-      <div class="vx-bundles">${R.BUNDLES.map((bu, i) => { const pr = R.bundlePrice(base, i), save = Math.round(100 * (1 - bu.pay / bu.n)); return `<button type="button" class="vx-bundle" data-act="packinfo" data-pack="${i}"${w.coins < pr || room < bu.n ? ' disabled' : ''}>
+      <div class="vx-bundles">${R.BUNDLES.map((bu, i) => { const pr = R.bundlePrice(base, i), save = Math.round(100 * (1 - bu.pay / bu.n)); return `<button type="button" class="vx-bundle${w.coins < pr || room < bu.n ? ' used' : ''}" data-act="packinfo" data-pack="${i}">
         <b>${bu.n}</b><small>CARDS</small><span class="vx-price">${fmt(pr)}</span><span class="vx-each">${fmt(Math.round(pr / bu.n))} a card</span>${save ? `<em>SAVE ${save}%</em>` : ''}</button>`; }).join('')}</div>
       ${specialHtml(base, w, room)}
       <div class="vx-store-boosts">${R.BOOST_KEYS.map(k => `<button type="button" class="vx-btn" data-act="boostinfo" data-boost-k="${k}">${bIcon(k)}<span>${R.BOOSTS[k].name}<br><small>${fmt(R.BOOST_PRICE)} COINS | OWN ${(w.boosts || {})[k] || 0}</small></span></button>`).join('')}</div>

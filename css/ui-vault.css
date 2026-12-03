@@ -849,3 +849,4 @@
 .vx-nopick { padding: 5px 10px; margin-bottom: 6px; }
 .vx-bd { width: min(100%, 760px, calc((100dvh - 330px) / 1.22)); }
 @media (min-width: 700px) { .vx-bd { width: min(100%, 560px, calc((100dvh - 330px) / 1.22)); } }
+.vx-bundle.used { opacity: .6; }

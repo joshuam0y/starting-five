@@ -219,7 +219,8 @@
       const mine = lineupCards(d);
       if (mine.length !== 5) fail('Set a lineup of five first.');
       const a = avg(mine), t = R.ladderTier(a);
-      const m = { id: d.matches.length + 1, kind: p_kind, tier: t, my_cards: mine, opp_cards: null, quarters: R.genQuarters(rnd), ot_q: R.genOt(rnd),
+      d.mid = (d.mid || 0) + 1;
+      const m = { id: d.mid, kind: p_kind, tier: t, my_cards: mine, opp_cards: null, quarters: R.genQuarters(rnd), ot_q: R.genOt(rnd),
         q: 0, q_at: Date.now(), log: [], my_used: [], opp_used: [], my_wins: 0, opp_wins: 0, status: 'live', opp_rating: null };
       if (p_kind === 'chal') {
         if (p_tier == null || p_idx == null || p_tier < 0 || p_tier > Math.floor(d.board.step / 3) || p_idx < 0 || p_idx > 4) fail('That challenge is locked.');
