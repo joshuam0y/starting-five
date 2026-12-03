@@ -135,7 +135,7 @@
         : 'VERSION ' + f(run || live);
       // tap the version: what changed in the last five updates (js/whats-new.js)
       if (window.WHATS_NEW && window.WHATS_NEW.length) el.insertAdjacentHTML('beforeend', ' <button type="button" class="app-new" id="appNew">WHAT\'S NEW</button>');
-      el.insertAdjacentHTML('beforeend', '<div class="app-soc"><a href="https://www.tiktok.com/@playstartingfive" target="_blank" rel="noopener">TIKTOK</a><a href="https://www.instagram.com/playstartingfive" target="_blank" rel="noopener">INSTAGRAM</a></div>');
+      el.insertAdjacentHTML('beforeend', '<div class="app-soc"><a href="https://www.tiktok.com/@playstartingfive" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.8 5.8 0 1 0 5 5.7V9a7.3 7.3 0 0 0 4.2 1.3V7.2a4.3 4.3 0 0 1-3.2-1.4z"/></svg></a><a href="https://www.instagram.com/playstartingfive" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg></a></div>');
       const nw = document.getElementById('appNew');
       if (nw) nw.addEventListener('click', () => {
         const list = window.WHATS_NEW.slice(0, 5).map(x => `<li><b>${f(x.v)}</b><span>${UI.esc(x.t)}</span></li>`).join('');
