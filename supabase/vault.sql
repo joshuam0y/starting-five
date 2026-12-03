@@ -790,7 +790,7 @@ begin
       select rating into orat from vault_ladder where user_id = f.user_id; orat := coalesce(orat, 1000);
       insert into vault_opps (user_id, opp, week) values (me, f.user_id, vault_week()) on conflict do nothing;
     else oname := (array['Night Shift','Glass Cleaners','Bench Mob','Iron Five','Fast Break Club','Paint Patrol','Corner Three','Full Court','Pick and Roll','Backdoor Bunch','Shot Clock','The Rim Rattlers'])[floor(random() * 12)::int + 1]; orat := myr;
-      oppc := vault_bot_five(t, case when vault_life_val(me, 'games') = 0 then av * 80 / 96 else av * 100 / 96 end); end if;   -- the first game is easier
+      oppc := vault_bot_five(t, case when vault_life_val(me, 'games') = 0 then av * 55 / 96 else av * 100 / 96 end); end if;   -- the first game is easier
     -- a saved five is played with its own slot numbers
     select jsonb_agg(c || jsonb_build_object('uid', o - 1) order by o) into oppc from jsonb_array_elements(oppc) with ordinality a(c, o);
   else

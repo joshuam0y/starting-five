@@ -225,7 +225,7 @@
       if (p_kind === 'chal') {
         if (p_tier == null || p_idx == null || p_tier < 0 || p_tier > Math.floor(d.board.step / 3) || p_idx < 0 || p_idx > 4) fail('That challenge is locked.');
         m.opp_cards = botFive(p_tier, Math.floor(a * 100 / R.BOT_FACTOR)); m.opp_name = R.CHAL_RULES[p_idx]; m.chal_tier = p_tier; m.chal_idx = p_idx;
-      } else { m.opp_cards = botFive(t, Math.floor(a * (lifeVal(d, 'games') === 0 ? 80 : 100) / R.BOT_FACTOR)); m.opp_name = pickOne(R.BOT_NAMES); }
+      } else { m.opp_cards = botFive(t, Math.floor(a * (lifeVal(d, 'games') === 0 ? 55 : 100) / R.BOT_FACTOR)); m.opp_name = pickOne(R.BOT_NAMES); }
       if (d.wallet.energy >= R.ENERGY_MAX) d.wallet.energy_at = Date.now();
       d.wallet.energy -= R.GAME_COST;
       d.matches.push(m); if (d.matches.length > 30) d.matches = d.matches.slice(-30);

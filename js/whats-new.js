@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 742, t: 'Vault: your first game is a guided tutorial, then a tour. Tap ALL SET to start.' },
   { v: 741, t: 'Pick Any Five: filter by team and position, sort best or worst by shooting, defense and more. Cleaner season recap cards. Profile shows your current and highest rank.' },
   { v: 740, t: 'Quests fold away the long milestone list, and scores like 67-15 never split across lines.' },
   { v: 738, t: 'Squads are gone from the Daily. Pick Any Five and season setup start fresh, no old picks. Records like 67-15 stay on one line.' },

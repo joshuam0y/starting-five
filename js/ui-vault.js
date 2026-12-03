@@ -106,7 +106,7 @@
     const live = S.st.match;
     const v = S.view === 'game' || (live && S.view === 'home' && S.resume) ? 'game' : S.view;
     const body = { home, board, store, cards, sets, quests, ladder, game, upgrade }[v] || home;
-    APP.innerHTML = `<div class="vx${v === 'game' ? ' vx-g' : ''}">${v === 'game' ? topBar().split('<nav')[0] : topBar()}<div class="vx-body">${body()}</div>${S.anim ? animHtml() : ''}${S.ask ? askHtml() : ''}${S.tour != null ? tourHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}${S.fx ? fxHtml() : ''}</div>`;
+    APP.innerHTML = `<div class="vx${v === 'game' ? ' vx-g' : ''}">${v === 'game' ? topBar().split('<nav')[0] : topBar()}<div class="vx-body">${body()}</div>${S.anim ? animHtml() : ''}${S.ask ? askHtml() : ''}${S.tour != null ? tourHtml() : ''}${S.pt != null ? ptHtml() : ''}${S.reveal ? revealHtml() : ''}${S.slot != null ? slotPicker() : ''}${S.detail ? detailHtml() : ''}${S.fx ? fxHtml() : ''}</div>`;
     if (S.fx && !S.fx.started) startFx();
   }
 
@@ -178,6 +178,30 @@
     return `<div class="vx-ov reveal"><div class="vx-rev vx-tour vx-tour2"><div class="vx-tdots">${TOUR.map((x, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</div>
       <h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><div class="vx-t-body" key="${i}">${tourBody(i, d)}</div>
       <div class="vx-tnav">${i ? '<button type="button" class="vx-btn" data-act="tourback">BACK</button>' : '<span></span>'}<button type="button" class="vx-btn gold big" data-act="${last ? 'tourdone' : 'tournext'}">${last ? 'OPEN YOUR TEAM' : 'NEXT'}</button></div></div></div>`;
+  }
+
+  // first ever game: coach marks per quarter, then a tour after the win
+  const TIPS = ['FIRST GAME: TAP A CARD, THEN LOCK IN. THE HIGHER NUMBER WINS THE QUARTER.', 'EACH CARD PLAYS ONCE. BOOSTS ARE OPTIONAL: TAP ONE TO ADD A BONUS.', 'SAVE YOUR BEST CARD FOR THE HARD QUARTERS.', 'WIN 3 OF 4 QUARTERS TO WIN THE GAME.'];
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  function firstTip(m) {
+    if (((S.st.life || []).find(x => x.id === 'l_game25') || {}).val !== 0 || lsGet('a13-vault-tour')) return '';
+    lsSet('a13-vault-first', '1');
+    return `<em class="vx-first">${TIPS[Math.min(m.q, TIPS.length - 1)]}</em>`;
+  }
+  const PT = [
+    ['NICE WIN', 'That is how every game works. Now a quick look around.', 'Win games to earn board picks and coins.'],
+    ['THE BOARD', 'Each win gives you picks. Flip tiles for cards, coins and boosts.', 'One tile hides the TOP CARD. Find it for a fresh board.'],
+    ['THE STORE', 'Spend coins on packs and boosts.', 'Bronze is cheap. Higher packs give better cards.'],
+    ['YOUR CARDS', 'Swap who plays, or feed spares to level a card up.', 'Two copies make a Pro. Tap a card for details.'],
+    ['SETS', 'Collect a full set for coins and packs. Chase one to aim your packs at it.', 'Tap CHASE on a set you like.'],
+    ['QUESTS', 'Daily and weekly goals pay coins. Claim them from Home.', 'Easy coins, check back each day.'],
+    ['RANKED', 'Climb the ladder as you win. Your rank shows on your profile.', 'Higher ranks, bigger rewards.']
+  ];
+  function ptHtml() {
+    const i = S.pt, last = i >= PT.length - 1, t = PT[i];
+    return `<div class="vx-ov reveal"><div class="vx-rev vx-tour vx-tour2"><div class="vx-tdots">${PT.map((x, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('')}</div>
+      <h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><p class="vx-t-help">${esc(t[2])}</p>
+      <div class="vx-tnav">${i ? '<button type="button" class="vx-btn" data-act="ptback">BACK</button>' : '<span></span>'}<button type="button" class="vx-btn gold big" data-act="${last ? 'ptdone' : 'ptnext'}">${last ? 'ALL SET, READY TO PLAY' : 'NEXT'}</button></div></div></div>`;
   }
 
   // ---------- home ----------
@@ -552,14 +576,14 @@
       ${q ? `<div class="vx-arena">
         <div class="a-opp"><small class="vx-lbl">${esc(m.opp_name.toUpperCase())}</small><div class="vx-gr" id="vxOpp">${gp.opp}</div></div>
         <div class="a-q vx-qcard${q.n === 2 ? ' dbl' : ''}"><small>${ot ? 'OVERTIME' : 'QUARTER ' + (m.q + 1)}</small><b>${quarterLabel(q)}</b>
-          <span>${q.n === 2 ? 'PICK TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'PICK ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span>${((S.st.life || []).find(x => x.id === 'l_game25') || {}).val === 0 && m.q === 0 ? '<em class="vx-first">FIRST GAME: TAP A CARD, THEN LOCK IN. THE HIGHER NUMBER WINS THE QUARTER.</em>' : ''}</div>
+          <span>${q.n === 2 ? 'PICK TWO CARDS, ADDED UP' : ot ? 'ANY ONE CARD' : 'PICK ONE CARD'}${q.rule ? ' | ' + ruleLabel(q.rule) : ''}</span>${firstTip(m)}</div>
         <div class="a-mine"><small class="vx-lbl">YOUR FIVE | TAP ${q.n === 2 ? 'TWO' : 'ONE'}</small><div class="vx-gr mine" id="vxMine">${gp.mine}</div></div>
         <div class="a-boost" id="vxBoost">${gp.boost}</div>
         <div class="a-play vx-play g" id="vxPlay">${gp.play}</div>
       </div>`
-      : `<div class="vx-end ${m.status}"><h2>${m.status === 'won' ? 'WIN' : 'LOSS'}</h2><p>${shownWins(m).join('-')}${m.log.length === 5 ? ' | OT' : ''}</p>
+      : (m.status === 'won' && lsGet('a13-vault-first') === '1' && !lsGet('a13-vault-tour') && S.pt == null && !S.ptSeen && (S.pt = 0, S.ptSeen = 1), `<div class="vx-end ${m.status}"><h2>${m.status === 'won' ? 'WIN' : 'LOSS'}</h2><p>${shownWins(m).join('-')}${m.log.length === 5 ? ' | OT' : ''}</p>
           ${m.reward ? `<p>${m.reward.coins ? '+' + fmt(m.reward.coins) + ' COINS | ' : ''}${m.reward.picks} BOARD PICK${m.reward.picks === 1 ? '' : 'S'}${m.reward.rating != null ? ' | ' + (m.reward.rating >= 0 ? '+' : '') + m.reward.rating + ' RATING' : ''}</p>` : ''}
-          <a class="vx-btn gold big" href="#/vault/board">TO THE BOARD</a><a class="vx-btn" href="#/vault/home">HOME</a></div>`}`;
+          <a class="vx-btn gold big" href="#/vault/board">TO THE BOARD</a><a class="vx-btn" href="#/vault/home">HOME</a></div>`)}`;
   }
   // the parts of the game screen that change when you tap a card or a boost (painted alone, so the clock bar never jumps)
   function gameParts(m, q, ot) {
@@ -773,6 +797,9 @@
       case 'wpack': act('vault_claim_wpack', {}, r => { S.reveal = { title: 'WEEKLY PACK', sub: r.pack + ' tier', cards: r.cards, open: r.cards.map(() => false) }; }); break;
       case 'chalclaim': act('vault_claim_chal', { p_tier: +el.dataset.tier, p_idx: +el.dataset.idx }, r => { S.reveal = { title: 'CHALLENGE PACK', sub: r.pack + ' tier', cards: r.cards, open: r.cards.map(() => false) }; }); break;
       case 'chalplay': { const r = await act('vault_start_match', { p_kind: 'chal', p_tier: +el.dataset.tier, p_idx: +el.dataset.idx }); if (r) { S.sel = []; S.boost = null; S.lastLog = null; S.view = 'game'; location.hash = '#/vault/game'; draw(); } break; }
+      case 'ptnext': S.pt++; snd('tick'); draw(); break;
+      case 'ptback': S.pt = Math.max(0, S.pt - 1); snd('tick'); draw(); break;
+      case 'ptdone': S.pt = null; lsSet('a13-vault-tour', '1'); lsSet('a13-vault-first', null); snd('chime'); location.hash = '#/vault/home'; draw(); break;
       case 'tournext': S.tour++; snd('tick'); draw(); break;
       case 'tourback': S.tour = Math.max(0, S.tour - 1); snd('tick'); draw(); break;
       case 'tourdemo': {
@@ -806,7 +833,7 @@
       case 'animskip': endAnim(); break;
       case 'sfclear': e.preventDefault(); S.sf = SF0(); draw(); break;
       case 'sound': window.SFX.set(!window.SFX.on); draw(); break;
-      case 'mockreset': ask('START OVER?', 'Your cards, coins and progress are wiped. You pick a team again.', 'WIPE IT', async () => { if (MOCK) window.VAULT_MOCK.reset(); else { try { await rpc('vault_reset_me'); } catch (e) { err(e); return; } } S.st = null; S.lastMatch = null; S.tour = null; S.pickTeam = null; location.hash = '#/vault'; location.reload(); }, true); break;
+      case 'mockreset': ask('START OVER?', 'Your cards, coins and progress are wiped. You pick a team again.', 'WIPE IT', async () => { if (MOCK) window.VAULT_MOCK.reset(); else { try { await rpc('vault_reset_me'); } catch (e) { err(e); return; } } lsSet('a13-vault-tour', null); lsSet('a13-vault-first', null); S.pt = null; S.ptSeen = 0; S.st = null; S.lastMatch = null; S.tour = null; S.pickTeam = null; location.hash = '#/vault'; location.reload(); }, true); break;
       case 'forfeit': ask('FORFEIT?', 'It counts as a loss with no rewards.', 'FORFEIT', async () => { const r = await act('vault_forfeit', { p_match: S.st.match.id }); if (r) { S.lastMatch = r; S.lastLog = null; S.deadline = null; draw(); } }, true); break;
       case 'pack': await buyPack(+el.dataset.pack); break;
       case 'specialinfo': {
