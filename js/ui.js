@@ -249,6 +249,8 @@
       UI.loadStart(vy).then(() => UI.route(), () => { UI.viewYear = null; UI.route(); });
       return;
     }
+    // viewing a real season with no league: career, awards and history tables must be that season's, not the 2012 base
+    if (UI.viewNow && window.LEAGUE && window.LEAGUE.useStart) { try { window.LEAGUE.useStart(vy); } catch (e) { console.warn('useStart', e); } }
     let decoded = arg;
     try { decoded = decodeURIComponent(arg); } catch (e) { /* keep raw */ }
     try {
