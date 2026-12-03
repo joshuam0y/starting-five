@@ -227,7 +227,7 @@
             ${c.claimed ? '<span class="vx-done">DONE</span>' : done ? `<button type="button" class="vx-btn gold" data-act="chalclaim" data-tier="${t}" data-idx="${i}">OPEN PACK</button>` : `<button type="button" class="vx-btn" data-act="chalplay" data-tier="${t}" data-idx="${i}"${st.wallet.energy < 1 || st.match ? ' disabled' : ''}>PLAY</button>`}</div>`; }).join('')}</div></div>`).join('')}
         ${bt < 9 ? `<div class="vx-chal-t locked"><b>${LOCK} ${R.TIERS[bt + 1]}</b><small>Reach a ${R.TIERS[bt + 1]} board to unlock 5 harder challenges.</small></div>` : ''}
         <p class="vx-tip">Harder tiers unlock as your board rank climbs.</p></section>
-      <section class="vx-card"><div class="vx-h"><h3>MILESTONES</h3><small>PAID ONCE | BADGE</small></div>${lifeGroups(st.life)}</section>`;
+      ${(() => { const rdy = (st.life || []).filter(q => !q.claimed && q.val >= q.goal).length; return `<details class="vx-card vx-fold"${rdy || window.__vxMs ? ' open' : ''} ontoggle="window.__vxMs=this.open"><summary class="vx-h"><h3>MILESTONES</h3><small>PAID ONCE | BADGE${rdy ? ' | ' + rdy + ' READY' : ''}</small></summary>${lifeGroups(st.life)}</details>`; })()}`;
   }
   const LIFE_G = [['wins', 'WINS'], ['games', 'GAMES'], ['sweeps', 'SWEEPS'], ['picks', 'TILES'], ['packs', 'PACKS'], ['fed', 'UPGRADES'], ['cards', 'CARDS'], ['pros', 'PROS'], ['sets', 'SETS'], ['rank', 'BOARD RANK']];
   function lifeGroups(life) {

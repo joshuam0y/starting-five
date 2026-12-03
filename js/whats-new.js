@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 740, t: 'Quests fold away the long milestone list, and scores like 67-15 never split across lines.' },
   { v: 738, t: 'Squads are gone from the Daily. Pick Any Five and season setup start fresh, no old picks. Records like 67-15 stay on one line.' },
   { v: 737, t: 'Profile: your Vault board rank shows as its tier badge. Start today and opening night each show the right ratings again (Acuff 85 today, 75 on opening night).' },
   { v: 736, t: 'Vault: the board fits a phone screen with almost no scrolling.' },

@@ -296,6 +296,13 @@
     // the top bar's real height (it wraps to two rows on phones), for anything that sticks just under it
     const tb = document.querySelector('.topbar');
     if (tb && 'ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--tb-h', tb.offsetHeight + 'px')).observe(tb);
+    // a record or score (67-15, W 4-1, 94.0%) never breaks across two lines on a phone: any short leaf that is just one gets nowrap
+    const SCORE = /^\s*(?:[WL]\s*)?\d{1,3}(?:\.\d+)?\s*-\s*\d{1,3}(?:\.\d+)?%?\s*$/;
+    let nwQueued = false;
+    const nwSweep = () => { nwQueued = false; const root = document.getElementById('app'); if (!root) return;
+      root.querySelectorAll('b, strong, td, span, small, em, i, div, li').forEach(el => { if (el.childElementCount === 0 && el.textContent.length < 14 && SCORE.test(el.textContent)) el.style.whiteSpace = 'nowrap'; }); };
+    const appEl = document.getElementById('app');
+    if (appEl && 'MutationObserver' in window) new MutationObserver(() => { if (!nwQueued) { nwQueued = true; requestAnimationFrame(nwSweep); } }).observe(appEl, { childList: true, subtree: true });
     window.addEventListener('hashchange', onHash);
     if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/home');
     onHash();

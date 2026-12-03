@@ -860,3 +860,16 @@
   .vx-rank { padding: 6px 10px; } .vx-pw-l { display: none; }
   .vx-bd { width: 92%; } .vx-rank-mid > small { display: none; }
 }
+
+/* quests on a phone: a narrower bar gives the label room, so rows stop wrapping to three lines */
+@media (max-width: 560px) {
+  .vx-mis { grid-template-columns: 1fr 64px auto; gap: 8px; padding: 6px 0; }
+  .vx-mis small { font-size: 11px; }
+}
+
+/* a folded section: tap the header to open (Milestones) */
+.vx-fold summary { list-style: none; cursor: pointer; margin-bottom: 0; }
+.vx-fold summary::-webkit-details-marker { display: none; }
+.vx-fold summary::after { content: '+'; margin-left: auto; font: 700 20px Oswald, sans-serif; color: var(--vx-gold); }
+.vx-fold[open] summary::after { content: '-'; }
+.vx-fold[open] summary { margin-bottom: 10px; }
