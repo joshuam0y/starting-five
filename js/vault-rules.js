@@ -175,7 +175,7 @@
   R.tierFloor = t => R.power(60, t, 1, 0, 0);
   // rank cutoffs: a tier's cutoff sits well above its level 1 median, so a fresh five stays Bronze 2 and leveling is what ranks you up.
   // Galaxy's band ends at 3,900. Same numbers as vault_rank_at in supabase/vault.sql.
-  R.RANK_AT = [88, 115, 158, 219, 301, 411, 563, 757, 1025, 1391, 1950];
+  R.RANK_AT = [88, 115, 158, 219, 301, 450, 650, 920, 1300, 1850, 2600];
   R.ladderTier = avg => { let t = 0; for (let i = 1; i < R.TIERS.length; i++) if (avg >= R.RANK_AT[i]) t = i; return t; };
   R.BOT_FACTOR = 96;   // a bot's average strength aims at 96% of yours (its level is set to get closest)
   R.BOT_NAMES = ['Night Shift', 'Glass Cleaners', 'Bench Mob', 'Iron Five', 'Fast Break Club', 'Paint Patrol', 'Corner Three', 'Full Court', 'Pick and Roll', 'Backdoor Bunch', 'Shot Clock', 'The Rim Rattlers'];
@@ -215,6 +215,9 @@
   // ---------- the store: one pack that follows your board ----------
   // the same tier as the board's cards (your ladder tier, capped by the board's), so coins never buy past your level
   R.storeBase = (ladder, bt) => Math.min(ladder, bt);
+  // elite pack (vault_buy_special 'elite'): opens at Emerald, a gamble: [tier offset, percent] per card
+  R.ELITE_MIN = 2; R.ELITE_ODDS = [[2, 10], [1, 35], [0, 35], [-1, 20]];
+  R.eliteOdds = base => { const out = []; R.ELITE_ODDS.forEach(([o, p]) => { const t = Math.max(0, Math.min(9, base + o)), x = out.find(y => y[0] === t); if (x) x[1] += p; else out.push([t, p]); }); return out; };
   R.storeOdds = base => {
     const raw = [[base + 1, 8], [base, 46], [base - 1, 32], [base - 2, 14]], out = [];
     raw.forEach(([t, p]) => { t = Math.max(0, Math.min(R.TIERS.length - 1, t)); const o = out.find(x => x[0] === t); if (o) o[1] += p; else out.push([t, p]); });

@@ -121,7 +121,7 @@ create or replace function public.vault_avg(cards jsonb) returns int language sq
   select coalesce(sum(public.vault_strength(c))::int / greatest(count(*), 1), 0)::int from jsonb_array_elements(cards) c
 $$;
 -- rank cutoffs (R.RANK_AT): well above each tier's level 1 median, so a fresh five stays Bronze 2; Galaxy's band ends at 3,900
-create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[88, 115, 158, 219, 301, 411, 563, 757, 1025, 1391, 1950])[t + 1] $$;
+create or replace function public.vault_rank_at(t int) returns int language sql immutable as $$ select (array[88, 115, 158, 219, 301, 450, 650, 920, 1300, 1850, 2600])[t + 1] $$;
 create or replace function public.vault_ladder_tier(avg int) returns int language sql immutable as $$
   select coalesce(max(t), 0) from generate_series(1, 9) t where avg >= public.vault_rank_at(t)
 $$;
@@ -1109,27 +1109,28 @@ end $$;
 create or replace function public.vault_buy_special(p_kind text, p_pos text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me uuid := vault_uid(); w vault_wallet; bt int; lad int; base int; price int; res jsonb := '[]'::jsonb; i int; r int; t int; nid bigint; cid text; per text; used int; skip text[] := '{}';
 begin
-  if p_kind not in ('team', 'pos', 'holiday') then raise exception 'No such pack.'; end if;
+  if p_kind not in ('team', 'pos', 'holiday', 'elite') then raise exception 'No such pack.'; end if;
   if p_kind = 'pos' and coalesce(p_pos, '') not in ('G', 'F', 'C') then raise exception 'Pick a position.'; end if;
   w := vault_wallet_lock(me);
-  per := case when p_kind = 'holiday' then (select start_day::text from vault_holidays where (now() at time zone 'America/Los_Angeles')::date between start_day and end_day order by start_day desc limit 1) else vault_week()::text end;
+  per := case when p_kind = 'elite' then 'x' when p_kind = 'holiday' then (select start_day::text from vault_holidays where (now() at time zone 'America/Los_Angeles')::date between start_day and end_day order by start_day desc limit 1) else vault_week()::text end;
   if per is null then raise exception 'No holiday pack right now.'; end if;
   select coalesce(sum(n), 0) into used from vault_special where user_id = me and kind = p_kind and period = per;
-  if used >= (case when p_kind = 'pos' then 2 else 1 end) then raise exception 'You bought all of these for now.'; end if;
+  if p_kind <> 'elite' and used >= (case when p_kind = 'pos' then 2 else 1 end) then raise exception 'You bought all of these for now.'; end if;
   if p_kind = 'team' and w.fav_team is null then raise exception 'Pick a team first.'; end if;
   select step / 3 into bt from vault_boards where user_id = me;
   bt := coalesce(bt, 0);
   lad := vault_ladder_tier(vault_avg(vault_lineup_cards(me)));
   base := least(lad, bt);
-  price := (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[base + 1] * 700 / 100;
+  price := case when p_kind = 'elite' then (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[least(base + 1, 9) + 1] * 12 else (array[80, 160, 320, 640, 1100, 1900, 3200, 5200, 8000, 12000])[base + 1] * 700 / 100 end;
+  if p_kind = 'elite' and base < 2 then raise exception 'Elite packs open at Emerald.'; end if;
   if vault_room(me) < 5 then raise exception 'Make room for 5 cards first (250 max).'; end if;
   if w.coins < price then raise exception 'Not enough coins.'; end if;
   update vault_wallet set coins = coins - price where user_id = me;
-  insert into vault_special (user_id, kind, period, n) values (me, p_kind, per, 1) on conflict (user_id, kind, period) do update set n = vault_special.n + 1;
+  if p_kind <> 'elite' then insert into vault_special (user_id, kind, period, n) values (me, p_kind, per, 1) on conflict (user_id, kind, period) do update set n = vault_special.n + 1; end if;
   for i in 1..5 loop
     r := floor(random() * 100);
     t := case when i = 1 or r < 8 then base + 1 when r < 54 then base when r < 86 then base - 1 else base - 2 end;
-    t := greatest(0, least(t, case when i = 1 then base + 1 else bt end, 9));
+    if p_kind = 'elite' then t := greatest(0, least(case when r < 10 then base + 2 when r < 45 then base + 1 when r < 80 then base else base - 1 end, 9)); else t := greatest(0, least(t, case when i = 1 then base + 1 else bt end, 9)); end if;
     cid := case when p_kind = 'team' then vault_chase_card(me, t, skip) end;
     if cid is null then cid := vault_rand_card_f(t, case when p_kind = 'team' then '*' end, case when p_kind = 'pos' then p_pos end, skip); end if;
     if cid is null then cid := vault_rand_card_f(t, case when p_kind = 'team' then '*' end, case when p_kind = 'pos' then p_pos end, '{}'); end if;

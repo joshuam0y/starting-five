@@ -850,3 +850,5 @@
 .vx-bd { width: min(100%, 760px, calc((100dvh - 330px) / 1.22)); }
 @media (min-width: 700px) { .vx-bd { width: min(100%, 560px, calc((100dvh - 330px) / 1.22)); } }
 .vx-bundle.used { opacity: .6; }
+.vx-sp.elite { border-color: #b46cff; background: linear-gradient(135deg, #2a1640, #120a1c); }
+.vx-sp.elite b { color: #d9b3ff; }

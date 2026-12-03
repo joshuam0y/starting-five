@@ -303,6 +303,7 @@
   }
   // team and position packs, two a week each: 5 cards, 40% over the normal per card price
   const specialPrice = base => Math.floor(R.CARD_PRICE[base] * 700 / 100);
+  const elitePrice = base => R.CARD_PRICE[Math.min(9, base + 1)] * 12;
   const POSN = { G: 'GUARDS', F: 'FORWARDS', C: 'CENTERS' };
   const holTile = (sp, pr) => {
     const h = window.HOLIDAY && window.HOLIDAY.now(); if (!h) return '';
@@ -314,7 +315,8 @@
     const teamLeft = sp.team_used < 1, teamN = Math.max(0, 1 - (sp.team_used || 0)), posLeft = Math.max(0, 2 - (sp.pos_used || 0));
     return `<h4 class="vx-sp-h">SPECIAL PACKS</h4><div class="vx-special">${holTile(sp, pr)}
       <button type="button" class="vx-sp${teamLeft ? '' : ' used'}" data-act="specialinfo" data-kind="team"><b>CURRENT PACK</b><small>5 CARDS | ${teamLeft ? '1 A WEEK' : 'BACK NEXT WEEK'} | TAP FOR ODDS</small><span class="vx-price">${fmt(pr)}</span></button>
-      <div class="vx-sp pos"><b>POSITION PACK</b><small>5 CARDS | ${posLeft} LEFT THIS WEEK | TAP TO SEE ODDS</small><span class="vx-sp-pos">${['G', 'F', 'C'].map(k => `<button type="button" class="vx-btn" data-act="specialinfo" data-kind="pos" data-pos="${k}">${POSN[k]}</button>`).join('')}</span><span class="vx-price">${fmt(pr)}</span></div></div>`;
+      <div class="vx-sp pos"><b>POSITION PACK</b><small>5 CARDS | ${posLeft} LEFT THIS WEEK | TAP TO SEE ODDS</small><span class="vx-sp-pos">${['G', 'F', 'C'].map(k => `<button type="button" class="vx-btn" data-act="specialinfo" data-kind="pos" data-pos="${k}">${POSN[k]}</button>`).join('')}</span><span class="vx-price">${fmt(pr)}</span></div>
+      ${base >= R.ELITE_MIN ? `<button type="button" class="vx-sp elite${w.coins < elitePrice(base) ? ' used' : ''}" data-act="specialinfo" data-kind="elite"><b>ELITE PACK</b><small>5 CARDS | HIGH RISK | NO LIMIT | TAP FOR ODDS</small><span class="vx-price">${fmt(elitePrice(base))}</span></button>` : ''}</div>`;
   }
   // ---------- big moments: level up, Pro, stars, prestige ----------
   // o: { kind: 'level'|'pro'|'star'|'prestige', before, after, title, sub }. Queued, shown one after another, tap to go on.
@@ -809,13 +811,13 @@
       case 'specialinfo': {
         const kind = el.dataset.kind, pos = el.dataset.pos || null, w = S.st.wallet, bt = Math.floor(S.st.board.step / 3), by = {}; S.st.cards.forEach(c => { by[c.uid] = c; });
         const five = (S.st.lineup || []).map(id => by[id]).filter(Boolean), lad = R.ladderTier(five.length ? Math.floor(five.reduce((t, c) => t + R.strength(c), 0) / five.length) : 0);
-        const base = R.storeBase(lad, bt), pr = specialPrice(base), room = R.CARD_LIMIT - S.st.cards.length, spx = S.st.special || {}, lf = kind === 'holiday' ? !(spx.holiday_used || 0) : kind === 'team' ? (spx.team_used || 0) < 1 : (spx.pos_used || 0) < 2, can = lf && w.coins >= pr && room >= 5;
-        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), hol = window.HOLIDAY && window.HOLIDAY.now(), name = kind === 'holiday' ? (hol ? hol.icon + ' ' + hol.name : 'HOLIDAY') + ' PACK' : kind === 'team' ? 'CURRENT PACK' : POSN[pos] + ' PACK';
-        const odds = R.storeOddsFor(lad, bt), left = kind === 'holiday' ? !((S.st.special || {}).holiday_used || 0) : kind === 'team' ? ((S.st.special || {}).team_used || 0) < 1 : ((S.st.special || {}).pos_used || 0) < 2;
-        const what = kind === 'holiday' ? 'Any team, any position' : kind === 'team' ? '2026-27 season, any team' : POSN[pos] + ' only';
+        const base = R.storeBase(lad, bt), pr = kind === 'elite' ? elitePrice(base) : specialPrice(base), room = R.CARD_LIMIT - S.st.cards.length, spx = S.st.special || {}, lf = kind === 'elite' ? true : kind === 'holiday' ? !(spx.holiday_used || 0) : kind === 'team' ? (spx.team_used || 0) < 1 : (spx.pos_used || 0) < 2, can = lf && w.coins >= pr && room >= 5;
+        const tm = (window.VAULT_CARDS.teams || []).find(x => x.abbr === w.fav_team), hol = window.HOLIDAY && window.HOLIDAY.now(), name = kind === 'holiday' ? (hol ? hol.icon + ' ' + hol.name : 'HOLIDAY') + ' PACK' : kind === 'team' ? 'CURRENT PACK' : kind === 'elite' ? 'ELITE PACK' : POSN[pos] + ' PACK';
+        const odds = R.storeOddsFor(lad, bt), left = kind === 'elite' ? true : kind === 'holiday' ? !((S.st.special || {}).holiday_used || 0) : kind === 'team' ? ((S.st.special || {}).team_used || 0) < 1 : ((S.st.special || {}).pos_used || 0) < 2;
+        const what = kind === 'elite' ? 'Any team, any position. A gamble, no sure top card' : kind === 'holiday' ? 'Any team, any position' : kind === 'team' ? '2026-27 season, any team' : POSN[pos] + ' only';
         const html = `<div class="vx-info"><p><b>5 cards</b> | ${what}</p>
-          <p class="vx-tip">CARD 1</p><ul class="vx-odds"><li><span class="dot ${TIER_CLS(Math.min(9, base + 1))}"></span>${R.TIERS[Math.min(9, base + 1)]}<b>100%</b></li></ul>
-          <p class="vx-tip">CARDS 2 TO 5</p><ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>
+          ${kind === 'elite' ? `<p class="vx-tip">EVERY CARD</p><ul class="vx-odds">${R.eliteOdds(base).map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>` : `<p class="vx-tip">CARD 1</p><ul class="vx-odds"><li><span class="dot ${TIER_CLS(Math.min(9, base + 1))}"></span>${R.TIERS[Math.min(9, base + 1)]}<b>100%</b></li></ul>
+          <p class="vx-tip">CARDS 2 TO 5</p><ul class="vx-odds">${odds.map(([t, pc]) => `<li><span class="dot ${TIER_CLS(t)}"></span>${R.TIERS[t]}<b>${pc}%</b></li>`).join('')}</ul>`}
           <p class="vx-tip">No repeats in the pack.${left ? '' : ' <b>Used up for now.</b>'}${room < 5 && left ? ' <b>Make room first.</b>' : ''}</p>
           <p class="vx-bal">BALANCE <b>${fmt(w.coins)}</b>${w.coins < pr && left ? ' | <b>need ' + fmt(pr - w.coins) + ' more</b>' : ''}</p></div>`;
         ask(name, '', can ? 'BUY | ' + fmt(pr) : 'CLOSE', async () => { if (!can) return; const r = await act('vault_buy_special', { p_kind: kind, p_pos: pos }); if (r) { S.reveal = { title: name, cards: r.cards, open: r.cards.map(() => false) }; draw(); } }, false, [], html); break;
