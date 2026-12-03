@@ -3,9 +3,7 @@ name: Apply ratings update
 on:
   schedule:
     - cron: '5 8 * * 3'
-    - cron: '0 16 * * 2'
-  issues:
-    types: [closed]
+    - cron: '0 10 * * 2'
   workflow_dispatch:
 permissions:
   contents: write

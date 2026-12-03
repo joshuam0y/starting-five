@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 745, t: 'Offline play fixed, and updates now land overnight only.' },
   { v: 744, t: 'Follow us: TikTok and Instagram icons at the bottom of every page.' },
   { v: 742, t: 'Vault: your first game is a guided tutorial, then a tour. Tap ALL SET to start.' },
   { v: 741, t: 'Pick Any Five: filter by team and position, sort best or worst by shooting, defense and more. Cleaner season recap cards. Profile shows your current and highest rank.' },
