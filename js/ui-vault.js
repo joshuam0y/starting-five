@@ -185,6 +185,7 @@
     const st = S.st, w = st.wallet, ri = rankInfo(), five = ri.five, chem = five.map(c => R.chemPct(c, five));
     const live = st.match, firstGame = ((st.life || []).find(q => q.id === 'l_game25') || {}).val === 0;
     return `${st.prize ? `<div class="vx-note gold">LAST WEEK: #${st.prize.rank} | ${fmt(st.prize.coins)} COINS <button type="button" class="vx-btn gold" data-act="weekly">CLAIM</button></div>` : ''}
+      ${(() => { const n = ((st.weekly || {}).quests || []).filter(q => !q.claimed && q.prog >= q.goal).length + (st.life || []).filter(q => !q.claimed && q.val >= q.goal).length; return n ? `<a class="vx-note gold" href="#/vault/quests">${n} QUEST${n === 1 ? '' : 'S'} READY TO CLAIM <span class="vx-btn gold">VIEW</span></a>` : ''; })()}
       ${w.login_ready ? `<div class="vx-note">DAILY REWARD | DAY ${w.streak + 1 > 7 ? 7 : w.streak + 1} <button type="button" class="vx-btn gold" data-act="login">CLAIM</button></div>` : ''}
       <section class="vx-card"><div class="vx-h"><h3>YOUR FIVE</h3><small>${R.disp1(ri.pw)} POWER</small></div>
         <div class="vx-row lineup">${five.map((c, i) => `<div class="vx-slot">${cardHtml(c, { small: true, attr: ` data-slot="${i}"` })}${chem[i] ? `<em class="vx-chem">+${chem[i]}% TEAM</em>` : ''}</div>`).join('')}</div>
