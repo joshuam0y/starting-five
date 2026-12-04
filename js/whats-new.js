@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 749, t: 'Awards fixed: All-NBA, All-Star and All-Rookie are now complete for 2013 to 2016.' },
   { v: 748, t: 'Career stats now show turnovers, fouls and triple-doubles for past seasons.' },
   { v: 747, t: 'Rosters: career stats show for every player, with this season so far. Empty columns are hidden.' },
   { v: 745, t: 'Offline play fixed, and updates now land overnight only.' },

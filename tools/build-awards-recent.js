@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const WRITE = process.argv.includes('--write');
-const FIRST = 2017, LAST = 2026;
+const FIRST = +process.env.FIRST || 2017, LAST = 2026;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function page(url) {
   for (let k = 0; k < 4; k++) {
