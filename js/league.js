@@ -55,6 +55,20 @@
   // 2013 (the 2012-13 season, data/league2012.js) needs no start file.
   var PRIOR_BASE = null, PRIOR_FOR = {};
   function startData(year) { year = +year || 2013; return year === 2013 ? null : (W.START_LEAGUES && W.START_LEAGUES[year]) || null; }
+  // real turnovers, fouls (per game) and triple-doubles onto career rows (data/career-extra.js), so every page that reads a career shows them
+  function addExtra(career) {
+    var X = W.CAREER_EXTRA; if (!X) return career;
+    Object.keys(career || {}).forEach(function (id) {
+      var e = X[id]; if (!e) return;
+      (career[id] || []).forEach(function (r) {
+        var v = r && e[r.year]; if (!v) return;
+        if (r.tov == null && v[0] != null) r.tov = v[0];
+        if (r.pf == null && v[1] != null) r.pf = v[1];
+        if (r.td == null && v[2] != null) r.td = v[2];
+      });
+    });
+    return career;
+  }
   function mergePrior(base, add, year, S) {
     var career = {}, awards = {};
     function merge(dst, src, keyOf) {
@@ -67,7 +81,7 @@
       });
     }
     Object.keys(base.career || {}).forEach(function (id) { var l = base.career[id].filter(function (x) { return x.year < year; }); if (l.length) career[id] = l; });
-    merge(career, add.career, function (x) { return x.year + "|" + x.team; });
+    merge(career, addExtra(add.career), function (x) { return x.year + "|" + x.team; });
     Object.keys(base.awards || {}).forEach(function (id) { var l = base.awards[id].filter(function (x) { return x.year < year; }); if (l.length) awards[id] = l; });
     merge(awards, add.awards, function (x) { return x.year + "|" + x.award; });
     // the start files stop after 2015-16 except titles: real awards from 2016-17 on (data/awards-recent.js), seasons before this start
@@ -102,7 +116,7 @@
   }
   function useStart(year) {
     year = +year || 2013;
-    if (!PRIOR_BASE) PRIOR_BASE = { career: W.CAREER_PRIOR, awards: W.AWARDS_PRIOR, history: W.HISTORY_PRIOR, alltime: W.ALLTIME_PRIOR, drafts: W.DRAFTS, targets: W.TARGETS };
+    if (!PRIOR_BASE) PRIOR_BASE = { career: addExtra(W.CAREER_PRIOR), awards: W.AWARDS_PRIOR, history: W.HISTORY_PRIOR, alltime: W.ALLTIME_PRIOR, drafts: W.DRAFTS, targets: W.TARGETS };
     var S = startData(year), m = PRIOR_BASE;
     if (S && S.prior) m = PRIOR_FOR[year] || (PRIOR_FOR[year] = mergePrior(PRIOR_BASE, S.prior, year, S));
     W.CAREER_PRIOR = m.career; W.AWARDS_PRIOR = m.awards; W.HISTORY_PRIOR = m.history; W.ALLTIME_PRIOR = m.alltime;

@@ -96,7 +96,7 @@
       const team = c.team === 'TOT' && Array.isArray(c.teams) && c.teams.length ? c.teams.join('/') : c.team;
       const x = ex && ex.s && ex.s[c.year], n = x && x[0];
       rows.push({ year: c.year, team, s: { g: c.g, mpg: c.mpg, pts: c.pts, reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, fgp: pct(c.fgp), tpp: pct(c.tpp), ftp: pct(c.ftp), tpm: c.tpm != null ? +c.tpm : null,
-        tov: n ? x[1] / n : null, pf: n ? x[2] / n : null, td: n ? x[3] : null } });
+        tov: n ? x[1] / n : (c.tov != null ? c.tov : null), pf: n ? x[2] / n : (c.pf != null ? c.pf : null), td: n ? x[3] : (c.td != null ? c.td : null) } });
     });
     const seen = new Set(rows.map(r => r.year));
     (Array.isArray(p.careerStats) ? p.careerStats : []).forEach(c => {
