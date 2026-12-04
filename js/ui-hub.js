@@ -365,7 +365,8 @@
     }
     const L = S || UI.state.league;
     const T = !summer && S && S.today && newToday ? S.today : null;
-    const seasonLbl = (start - 1) + '-' + String(start).slice(2), lastLbl = (start - 2) + '-' + String(start - 1).slice(2);
+    const seasonLbl = (start - 1) + '-' + String(start).slice(2), lastLbl0 = (start - 2) + '-' + String(start - 1).slice(2);
+    const lastLbl = T ? seasonLbl : lastLbl0;
     const teamLogo = (abbr, size) => (S ? UI.logoFor(L.teams.find(t => t.abbr === abbr) || { abbr }, size) : UI.logo(abbr, size));
     const rosters = {};
     // opening night shows the ratings before the season (p.ovr0, what js/league.js plays with); start today the current ones
