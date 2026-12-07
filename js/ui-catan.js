@@ -24,8 +24,8 @@
   };
   const VPC = ['mvp', 'roy', 'smoy', 'dpoy', 'fmvp'];
   const COLS = ['#e5383b', '#3a86ff', '#ff9f1c', '#2dc653'];
-  const DEF = { vp: 10, dice: 'random', timer: 90, limit: 7, friendly: false };
-  const OPTS = { vp: [8, 10, 12, 15], dice: ['random', 'balanced'], timer: [0, 30, 60, 90, 120, 180], limit: [7, 9, 11, 13], friendly: [false, true] };
+  const DEF = { vp: 10, dice: 'random', timer: 90, limit: 7, friendly: false, cpu: 'medium' };
+  const OPTS = { vp: [8, 10, 12, 15], dice: ['random', 'balanced'], timer: [0, 30, 60, 90, 120, 180], limit: [7, 9, 11, 13], friendly: [false, true], cpu: ['easy', 'medium', 'hard'] };
   const turnMs = g => ((g.opt && g.opt.timer !== undefined ? g.opt.timer : 90) * 1000);
   const dlFor = (g, ph) => { const t = turnMs(g); return t ? Date.now() + (ph === 'discard' ? Math.min(60000, t) : t) : 0; };
 
@@ -273,7 +273,7 @@
         const give = norm(a.give), get = norm(a.get);
         if (!sumOf(give) || !sumOf(get)) return 'Add cards';
         if (RES.some(r => give[r] > me.res[r])) return 'Not enough';
-        g.offer = { from: i, give, get, resp: {}, ctr: {} }; return null;
+        g.offer = { from: i, give, get, resp: {}, ctr: {}, t: Date.now() }; return null;
       }
       case 'cancelOffer': if (cur) g.offer = null; return null;
       case 'resp': {
@@ -298,7 +298,7 @@
       case 'end': {
         if (!cur || g.phase !== 'main') return 'Not now';
         me.dev = me.dev.concat(me.nd); me.nd = []; g.played = false; g.offer = null; g.free = 0;
-        g.turn = (g.turn + 1) % n; g.phase = 'roll'; return null;
+        g.turn = (g.turn + 1) % n; g.phase = 'roll'; g.boffer = false; return null;
       }
       default: return 'Unknown move';
     }
@@ -324,7 +324,7 @@
   // ---------- online ----------
   const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
-  const ST = { g: null, role: null, seat: null, name: '', tok: '', toks: [], net: null, timer: 0, miss: 0, code: '' };
+  const ST = { hostSeat: 0, spec: false, beat: 0, g: null, role: null, seat: null, name: '', tok: '', toks: [], net: null, timer: 0, miss: 0, code: '' };
   const V = { build: null, modal: null, tab: 'b', bg: null, br: null, tg: zero(), tr: zero(), cm: false, dc: zero(), pk: [] };
   const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } };
@@ -376,10 +376,10 @@
     }).catch(e => { UI.toast(e.message || 'No connection'); closeNet(); ST.g = null; render(); });
   }
   function closeNet() { const n = ST.net; ST.net = null; if (n && n.client) { try { n.client.end(true); } catch (e) { /* gone */ } } }
-  const hello = () => send({ t: 'hello', name: ST.name, tok: ST.tok, v: ST.g ? ST.g.v : 0 });
+  const hello = () => send({ t: 'hello', name: ST.name, tok: ST.tok, v: ST.g ? ST.g.v : 0, seat: ST.seat });
   function broadcast() {
     const g = ST.g; if (!g || ST.role !== 'host') return;
-    const copy = Object.assign({}, g, { rem: g.dl ? g.dl - Date.now() : 0, dn: g.deck ? g.deck.length : 0, deck: undefined, dd: undefined });
+    const copy = Object.assign({}, g, { rem: g.dl ? g.dl - Date.now() : 0 });
     send({ t: 'state', g: copy });
   }
   function commit() {
@@ -391,7 +391,7 @@
     const g = ST.g; if (!g || g.phase === 'lobby') return;
     const before = sig(g); let err;
     try { err = act(g, i, a); } catch (e) { err = 'Bad move'; }
-    if (err) { if (i === 0) UI.toast(err); else send({ t: 'err', tok: ST.toks[i], m: err }); return; }
+    if (err) { if (i === ST.hostSeat) UI.toast(err); else if (!g.pl[i].bot) send({ t: 'err', tok: ST.toks[i], m: err }); return; }
     if (g.phase !== 'setup' && g.phase !== 'over') { const t = g.turn; if (vpAll(g, t) >= g.opt.vp) { g.phase = 'over'; g.winner = t; say(g, g.pl[t].name + ' wins!'); } }
     if (sig(g) !== before) g.dl = dlFor(g, g.phase);
     g.v++; commit();
@@ -400,22 +400,26 @@
     if (!m || typeof m !== 'object' || (ST.net && m.from === ST.net.me)) return;
     if (ST.role === 'host') {
       const g = ST.g; if (!g) return;
+      if (m.t === 'state' && m.g && (m.g.ep || 0) > (g.ep || 0)) { UI.toast('Another phone took over as host'); leave(); return; }
       if (m.t === 'hello') {
-        const i = ST.toks.indexOf(m.tok);
+        let i = ST.toks.indexOf(m.tok);
+        if (i < 0 && Number.isInteger(m.seat) && g.pl[m.seat] && ST.toks[m.seat] === 'pending' + m.seat && typeof m.tok === 'string') { ST.toks[m.seat] = m.tok; i = m.seat; }
         if (i >= 0) { send({ t: 'seat', tok: m.tok, seat: i }); if (m.v !== g.v) broadcast(); }
         else if (g.phase === 'lobby' && g.pl.length < 4 && typeof m.tok === 'string' && m.tok) {
           ST.toks.push(m.tok); g.pl.push({ name: String(m.name || 'Player').slice(0, 14), col: COLS[g.pl.length] });
           g.v++; send({ t: 'seat', tok: m.tok, seat: g.pl.length - 1 }); commit();
-        } else send({ t: 'err', tok: m.tok, m: 'Room is full or already started' });
+        } else send({ t: 'seat', tok: m.tok, seat: -1 });
       } else if (m.t === 'act' && m.a && typeof m.a === 'object') { const i = ST.toks.indexOf(m.tok); if (i >= 0) hostAct(i, m.a); }
     } else if (m.t === 'state') {
-      ST.g = m.g; if (m.g.rem) ST.g.dl = Date.now() + m.g.rem; render();
-    } else if (m.t === 'seat' && m.tok === ST.tok) { ST.seat = m.seat; render(); }
+      if (ST.g && (m.g.ep || 0) < (ST.g.ep || 0)) return;
+      ST.beat = Date.now(); ST.g = m.g; if (m.g.rem) ST.g.dl = Date.now() + m.g.rem; render();
+    } else if (m.t === 'beat') ST.beat = Date.now();
+    else if (m.t === 'seat' && m.tok === ST.tok) { ST.spec = m.seat < 0; ST.seat = m.seat < 0 ? null : m.seat; render(); }
     else if (m.t === 'err' && m.tok === ST.tok) UI.toast(m.m);
   }
-  const mySeat = () => (ST.role === 'host' ? 0 : ST.seat);
+  const mySeat = () => (ST.role === 'host' ? ST.hostSeat : ST.seat);
   function doAct(a) {
-    if (ST.role === 'host') hostAct(0, a); else send({ t: 'act', tok: ST.tok, a });
+    if (ST.role === 'host') hostAct(ST.hostSeat, a); else send({ t: 'act', tok: ST.tok, a });
   }
   const newCode = () => { let c = ''; const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; for (let i = 0; i < 4; i++) c += A[rnd(A.length)]; return c; };
   const newTok = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -434,10 +438,21 @@
     lsSet('cb_guest', { code, tok: ST.tok, name });
     connect(code, 'guest'); render();
   }
+  function maybeTakeover() {
+    const g = ST.g;
+    if (!g || ST.role !== 'guest' || ST.seat === null || g.phase === 'lobby' || g.phase === 'over' || !ST.net || !ST.net.up) return;
+    const hs = g.hs || 0; if (ST.seat === hs) return;
+    let rank = 0; g.pl.forEach((p, k) => { if (k < ST.seat && k !== hs && !p.bot) rank++; });
+    if (Date.now() - (ST.beat || Date.now()) < 15000 + rank * 6000) return;
+    ST.role = 'host'; ST.hostSeat = ST.seat; g.pl[hs].bot = true; g.hs = ST.seat; g.ep = (g.ep || 0) + 1;
+    ST.toks = g.pl.map((p, k) => (k === ST.seat ? ST.tok : p.bot ? newTok() : 'pending' + k));
+    ST.beat = Date.now(); g.dl = dlFor(g, g.phase); g.v++; lsSet('cb_guest', null); commit(); UI.toast('You are the host now');
+  }
+  function stat(won) { const t = lsGet('cb_stats') || { g: 0, w: 0 }; t.g++; if (won) t.w++; lsSet('cb_stats', t); }
   function addBot() { const g = ST.g, k = g.pl.length; g.pl.push({ name: BOTS[(k - 1) % BOTS.length], col: COLS[k], bot: true }); ST.toks.push(newTok()); g.v++; }
   function startGame() {
     if (ST.role !== 'host' || ST.g.pl.length < 2) return;
-    const old = ST.g; ST.g = newGame(old.pl, old.opt); ST.g.pl.forEach((p, k) => { if (old.pl[k].bot) p.bot = true; });
+    const old = ST.g; ST.g = newGame(old.pl, old.opt); ST.g.hs = ST.hostSeat; ST.g.ep = old.ep || 0; ST.g.pl.forEach((p, k) => { if (old.pl[k].bot) p.bot = true; });
     ST.g.opt = Object.assign({}, DEF, old.opt || {}); ST.g.dl = dlFor(ST.g, 'setup'); ST.g.chat = old.chat; say(ST.g, 'Game on'); commit();
   }
   function leave() {
@@ -449,25 +464,36 @@
   // ---------- CPU players (run on the host's phone) ----------
   const BOTS = ['CPU Kobe', 'CPU Shaq', 'CPU Duncan', 'CPU Magic'];
   const pips = h => (h.n ? 6 - Math.abs(7 - h.n) : 0);
-  function vScore(g, v) { let s = 0; const k = new Set(); VX[v].h.forEach(h => { s += pips(g.hx[h]); if (g.hx[h].t !== 'D') k.add(g.hx[h].t); }); return s + k.size * 0.6 + Math.random() * 0.3; }
+  function vScoreBase(g, v) { let s = 0; const k = new Set(); VX[v].h.forEach(h => { s += pips(g.hx[h]); if (g.hx[h].t !== 'D') k.add(g.hx[h].t); }); return s + k.size * 0.6 + Math.random() * 0.3; }
   const best = (list, f) => { let b = null, bs = -1e9; list.forEach(x => { const v = f(x); if (v > bs) { bs = v; b = x; } }); return b; };
+  const portOf = (g, v) => { let r = null; g.ports.forEach(pt => { if (ED[pt.e].a === v || ED[pt.e].b === v) r = pt.t; }); return r; };
   function botPlan(g, i) {
-    const me = g.pl[i], vs = () => VX.map((x, v) => v);
+    const lvl = g.opt.cpu || 'medium', me = g.pl[i], vs = () => VX.map((x, v) => v);
+    const vScore = (gg, v) => { let sc = vScoreBase(gg, v); const pt = portOf(gg, v); if (pt && lvl === 'hard') sc += pt === '3' ? 1 : (VX[v].h.some(h => gg.hx[h].t === pt) ? 3 : 0.5); return sc; };
     if (g.phase === 'setup') {
       if (g.setup.step === 'jersey') return { a: 'jersey', v: best(vs().filter(v => legalJersey(g, i, v, true)), v => vScore(g, v)) };
       const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e));
       return { a: 'road', e: best(es, e => vScore(g, ED[e].a === g.setup.last ? ED[e].b : ED[e].a)) };
     }
     if (g.phase === 'roll') return { a: 'roll' };
-    if (g.phase === 'steal') return { a: 'steal', p: g.vic[0] };
+    if (g.phase === 'steal') return { a: 'steal', p: lvl === 'hard' ? best(g.vic, k => vpPub(g, k) + total(g.pl[k]) / 10) : g.vic[0] };
     if (g.phase === 'robber') {
-      const h = best(HX.map((x, k) => k).filter(k => k !== g.rob && robOk(g, i, k)), k => { let sc = Math.random(); HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
+      const h = best(HX.map((x, k) => k).filter(k => k !== g.rob && robOk(g, i, k)), k => { let sc = Math.random(); if (lvl === 'easy') return sc; HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1 + (lvl === 'hard' ? vpPub(g, j.p) / 4 : 0)) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
       return { a: 'robber', h };
     }
     if (g.phase !== 'main') return null;
     const jspots = vs().filter(v => legalJersey(g, i, v, false));
     if (g.free > 0) { const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e)); return es.length ? { a: 'road', e: best(es, e => Math.max(vScore(g, ED[e].a), vScore(g, ED[e].b))) } : { a: 'freeDone' }; }
-    if (!g.played && me.dev.includes('timeout')) return { a: 'play', c: 'timeout' };
+    if (g.offer && g.offer.from === i) {
+      const y = Object.keys(g.offer.resp).find(k => g.offer.resp[k] === 'y');
+      if (y !== undefined) return { a: 'confirm', with: +y };
+      if (g.pl.some((q, k) => k !== i && !q.bot && !g.offer.resp[k]) && Date.now() - g.offer.t < 14000) return { a: 'wait' };
+      return { a: 'cancelOffer' };
+    }
+    if (lvl === 'easy' && Math.random() < 0.2) return null;
+    if (lvl !== 'easy' && !g.played && me.dev.includes('timeout')) return { a: 'play', c: 'timeout' };
+    if (lvl === 'hard' && !g.played && me.dev.includes('fast') && ED.some((x, e) => legalRoad(g, i, e)) && roads(g, i) < 12) return { a: 'play', c: 'fast' };
+    if (lvl === 'hard' && !g.played && me.dev.includes('take')) { const r = best(RES, q => g.pl.reduce((a, p, k) => a + (k === i ? 0 : p.res[q]), 0)); if (g.pl.reduce((a, p, k) => a + (k === i ? 0 : p.res[r]), 0) >= 4) return { a: 'play', c: 'take', r }; }
     if (can(me, COST.trophy) && owned(g, i, 1) < 4) { const v = best(Object.keys(g.jer).filter(v => g.jer[v].p === i && !g.jer[v].c), v => vScore(g, v)); if (v !== null) return { a: 'trophy', v: +v }; }
     if (can(me, COST.jersey) && owned(g, i, 0) < 5 && jspots.length) return { a: 'jersey', v: best(jspots, v => vScore(g, v)) };
     if (can(me, COST.dev) && g.deck.length) return { a: 'buy' };
@@ -477,6 +503,12 @@
     }
     const goal = jspots.length || owned(g, i, 0) < 2 ? COST.jersey : COST.trophy;
     const need = RES.filter(r => (goal[r] | 0) > me.res[r] && g.bank[r] > 0);
+    if (lvl === 'hard' && !g.played && me.dev.includes('pick') && need.length) return { a: 'play', c: 'pick', x: need[0], y: need[1] || need[0] };
+    if (lvl === 'hard' && !g.boffer && need.length && !g.offer && g.pl.some(q => !q.bot)) {
+      const sur = RES.find(r => !(goal[r] | 0) && me.res[r] >= 2);
+      if (sur) { g.boffer = true; const give = zero(), get = zero(); give[sur] = 1; get[need[0]] = 1; return { a: 'offer', give, get }; }
+    }
+    if (lvl === 'easy') return null;
     if (need.length) {
       const give = RES.find(r => !(goal[r] | 0) && me.res[r] >= ratio(g, i, r)) || RES.find(r => me.res[r] >= ratio(g, i, r) + (goal[r] | 0) && me.res[r] > (goal[r] | 0));
       if (give && give !== need[0]) return { a: 'bank', give, get: need[0] };
@@ -492,9 +524,18 @@
       if (k !== undefined) { const p = g.pl[k], x = zero(); let need = g.disc[k]; while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } } run(+k, { a: 'discard', res: x }); }
       return;
     }
-    if (g.offer && !g.pl[g.offer.from].bot) { const b = g.pl.findIndex((p, k) => p.bot && !g.offer.resp[k]); if (b >= 0) { run(b, { a: 'resp', ok: false }); return; } }
+    if (g.offer) {
+      const b = g.pl.findIndex((p, k) => p.bot && k !== g.offer.from && !g.offer.resp[k]);
+      if (b >= 0) {
+        const o = g.offer, me = g.pl[b], lvl = g.opt.cpu || 'medium', goal = COST.jersey;
+        const helpful = RES.some(r => (goal[r] | 0) > me.res[r] && o.give[r] > 0), afford = RES.every(r => me.res[r] >= o.get[r]);
+        const keeps = RES.every(r => !(o.get[r] > 0) || me.res[r] - o.get[r] >= (goal[r] | 0));
+        const ok = lvl !== 'easy' && helpful && afford && keeps && sumOf(o.give) >= sumOf(o.get);
+        run(b, { a: 'resp', ok }); return;
+      }
+    }
     if (!g.pl[g.turn].bot) return;
-    run(g.turn, botPlan(g, g.turn) || { a: 'end' });
+    const plan = botPlan(g, g.turn); if (plan && plan.a === 'wait') return; run(g.turn, plan || { a: 'end' });
   }
 
   // ---------- drawing ----------
@@ -520,7 +561,8 @@
   }
   function boardSVG(g, my) {
     const you = g.turn === my;
-    let s = `<svg class="cb-board" viewBox="-235 -215 470 430"><defs><clipPath id="cbc"><circle r="22"/></clipPath><clipPath id="cbs"><circle cy="-5" r="9"/></clipPath></defs>`;
+    let s = `<svg class="cb-board" viewBox="-235 -215 470 430"><defs><pattern id="cbw" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#c9924e"/><path d="M0 11h44M0 22h44M0 33h44" stroke="#a9772f" stroke-width="1.2"/><path d="M14 0v11M30 11v11M8 22v11M36 33v11" stroke="#a9772f" stroke-width="1"/></pattern><clipPath id="cbc"><circle r="22"/></clipPath><clipPath id="cbs"><circle cy="-5" r="9"/></clipPath></defs><rect x="-235" y="-215" width="470" height="430" fill="url(#cbw)"/><g fill="none" stroke="#f6f0e0" stroke-opacity=".75" stroke-width="3"><rect x="-226" y="-206" width="452" height="412"/><line x1="0" y1="-206" x2="0" y2="206"/><circle r="72"/><rect x="-226" y="-62" width="96" height="124"/><rect x="130" y="-62" width="96" height="124"/><path d="M-226 -150A190 190 0 0 1 -226 150"/><path d="M226 150A190 190 0 0 1 226 -150"/></g>`;
+    const nw = k => { const f = V.seenOn && !V.seen[k]; V.seen[k] = 1; return f; };
     g.hx.forEach((h, i) => {
       const H = HX[i], pts = H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ');
       const hit = g.phase !== 'setup' && g.dice[0] && h.n === g.dice[0] + g.dice[1] && i !== g.rob;
@@ -543,12 +585,15 @@
     Object.keys(g.rd).forEach(k => {
       const e = ED[k], a = VX[e.a], b = VX[e.b], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L * 7, uy = dy / L * 7, col = g.pl[g.rd[k]].col;
       const ln = (w, c) => `<line x1="${(a.x + ux).toFixed(1)}" y1="${(a.y + uy).toFixed(1)}" x2="${(b.x - ux).toFixed(1)}" y2="${(b.y - uy).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-      s += ln(10, '#0b121a') + ln(6, col);
+      s += `<g${nw('r' + k) ? ' class="cb-pop"' : ''}>` + ln(10, '#0b121a') + ln(6, col) + '</g>';
     });
     Object.keys(g.jer).forEach(v => {
       const j = g.jer[v], X = VX[v], col = g.pl[j.p].col;
+      const pop = nw('j' + v + (j.c ? 'c' : '')) ? ' class="cb-pop"' : '';
+      s += `<g${pop}>`;
       if (j.c) s += `<g transform="translate(${X.x.toFixed(1)},${X.y.toFixed(1)})"><circle r="11" fill="${col}" stroke="#0b121a" stroke-width="2"/><text y="5" text-anchor="middle" font-size="13">🏆</text></g>`;
       else s += `<polygon transform="translate(${X.x.toFixed(1)},${X.y.toFixed(1)}) scale(1.15)" points="-7,-8 -3,-8 0,-5 3,-8 7,-8 6,-2 6,8 -6,8 -6,-2" fill="${col}" stroke="#0b121a" stroke-width="1.6"/>`;
+      s += '</g>';
     });
     const R = HX[g.rob]; s += `<g transform="translate(${(R.x + 18).toFixed(1)},${(R.y - 20).toFixed(1)})"><circle r="12" fill="#111" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">DEF</text></g>`;
     // clickable spots
@@ -586,7 +631,7 @@
     if (g.phase === 'main') {
       const b = (lab, k, ck) => `<button class="cb-b${V.build === k ? ' on' : ''}" data-do="build" data-k="${k}" ${can(me, COST[ck]) || (k === 'road' && g.free > 0) ? '' : 'disabled'}>${lab}</button>`;
       h += b('Pass', 'road', 'road') + b('Jersey', 'jersey', 'jersey') + b('Trophy', 'trophy', 'trophy');
-      h += `<button class="cb-b" data-do="buy" ${can(me, COST.dev) && g.dn !== 0 ? '' : 'disabled'}>Playbook</button><button class="cb-b" data-do="trade">Trade</button><button class="cb-b end" data-do="end">End turn</button>`;
+      h += `<button class="cb-b" data-do="buy" ${can(me, COST.dev) && g.deck && g.deck.length ? '' : 'disabled'}>Playbook</button><button class="cb-b" data-do="trade">Trade</button><button class="cb-b end" data-do="end">End turn</button>`;
     }
     return `<div class="cb-bar">${h}</div>`;
   }
@@ -641,13 +686,14 @@
       <button class="cb-b big" data-do="solo">Play vs CPU</button>
       <button class="cb-b big" data-do="create">Create room</button>
       <div class="cb-join"><input id="cb-code" maxlength="4" placeholder="CODE" value="${esc((ST.pre || '').toUpperCase())}"><button class="cb-b big" data-do="join">Join</button></div>
+      ${(() => { const st = lsGet('cb_stats'); return st ? `<p class="cb-sub">Your record: ${st.w} wins, ${st.g - st.w} losses</p>` : ''; })()}
       ${h && h.g ? `<button class="cb-b" data-do="resume">Resume your room ${esc(h.code)}</button>` : ''}
       ${gs ? `<button class="cb-b" data-do="rejoin">Rejoin room ${esc(gs.code)}</button>` : ''}
       <details class="cb-rules"><summary>Costs</summary><p>Pass: LeBron + Curry<br>Jersey: LeBron + Curry + KD + Harden<br>Trophy: 2 Harden + 3 Westbrook<br>Playbook: KD + Harden + Westbrook<br>Jersey 1 point, Trophy 2, Chain 5+ gives 2, 3+ Timeouts gives 2. The host sets the point goal.</p></details></div>`;
   }
   function optsHTML(g, host) {
     const o = Object.assign({}, DEF, g.opt || {});
-    const rows = [['vp', 'Victory points', o.vp], ['dice', 'Dice', o.dice === 'balanced' ? 'Balanced' : 'Random'], ['timer', 'Turn timer', o.timer ? o.timer + 's' : 'Off'], ['limit', 'Discard limit', o.limit], ['friendly', 'Friendly Defender', o.friendly ? 'On' : 'Off']];
+    const rows = [['vp', 'Victory points', o.vp], ['dice', 'Dice', o.dice === 'balanced' ? 'Balanced' : 'Random'], ['timer', 'Turn timer', o.timer ? o.timer + 's' : 'Off'], ['limit', 'Discard limit', o.limit], ['friendly', 'Friendly Defender', o.friendly ? 'On' : 'Off'], ['cpu', 'CPU level', o.cpu.charAt(0).toUpperCase() + o.cpu.slice(1)]];
     return `<div class="cb-opts">${rows.map(r => host ? `<button class="cb-o" data-do="opt" data-k="${r[0]}"><span>${r[1]}</span><b>${r[2]}</b></button>` : `<div class="cb-o"><span>${r[1]}</span><b>${r[2]}</b></div>`).join('')}</div>`;
   }
   function lobbyHTML(g) {
@@ -671,7 +717,7 @@
       else if (now.n > SN.n) p(Object.keys(g.jer).some(v => g.jer[v].c) && now.n - SN.n === 1 ? 'dunk' : 'swish');
       else if (now.t !== SN.t && now.t === mySeat()) p('chime');
       else if (now.c > SN.c) p('tick');
-      if (now.ph === 'over' && SN.ph !== 'over') p(g.winner === mySeat() ? 'win' : 'lose');
+      if (now.ph === 'over' && SN.ph !== 'over') { p(g.winner === mySeat() ? 'win' : 'lose'); if (mySeat() !== null && mySeat() !== undefined) stat(g.winner === mySeat()); }
     }
     const my = mySeat(), me = g && g.pl && g.pl[my];
     if (now && me && me.res) {
@@ -693,11 +739,11 @@
       wrap.style.display = 'none'; return;
     }
     wrap.style.display = '';
-    if (g.phase === 'lobby') { root.innerHTML = lobbyHTML(g); drawChat(); return; }
+    if (g.phase === 'lobby') { V.seen = {}; V.seenOn = false; V.sd = undefined; root.innerHTML = lobbyHTML(g); drawChat(); return; }
     const my = mySeat();
-    const d = g.dice, dice = d[0] ? `<span class="cb-die">${d[0]}</span><span class="cb-die">${d[1]}</span>` : '';
-    root.innerHTML = `${playersBar(g, my)}<div class="cb-pr"><span>${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? `<div class="cb-win">${esc(g.pl[g.winner].name)} wins with ${vpAll(g, g.winner)} points<br><button class="cb-b" data-do="leave">Leave room</button></div>` : '<div class="cb-lv"><button class="cb-b sm" data-do="leave">Leave</button></div>'}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
-    drawChat(); tickTimer();
+    const d = g.dice, ds = d.join(), rolled = V.sd !== undefined && V.sd !== ds && d[0], dice = d[0] ? `<span class="cb-die${rolled ? ' cb-roll' : ''}">${d[0]}</span><span class="cb-die${rolled ? ' cb-roll' : ''}">${d[1]}</span>` : ''; V.sd = ds;
+    root.innerHTML = `${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? `<div class="cb-win">${esc(g.pl[g.winner].name)} wins with ${vpAll(g, g.winner)} points<div class="cb-fin">${g.pl.map((q, i) => [q.name, vpAll(g, i)]).sort((a, b) => b[1] - a[1]).map(x => `<span>${esc(x[0])} ${x[1]}</span>`).join('')}</div>${ST.role === 'host' ? '<button class="cb-b" data-do="rematch">Rematch</button> ' : ''}<button class="cb-b" data-do="leave">Leave room</button></div>` : '<div class="cb-lv"><button class="cb-b sm" data-do="leave">Leave</button></div>'}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
+    V.seenOn = true; drawChat(); tickTimer();
   }
   function drawChat() {
     const el = document.getElementById('cb-log'), g = ST.g; if (!el || !g || !g.chat) return;
@@ -730,6 +776,7 @@
       case 'leave': leave(); break;
       case 'copy': { const u = location.origin + location.pathname + '#/catan/' + ST.code; try { navigator.clipboard.writeText(u); UI.toast('Link copied'); } catch (x) { UI.toast(u); } break; }
       case 'start': startGame(); break;
+      case 'rematch': if (ST.role === 'host' && g.phase === 'over') { ST.g = { v: g.v + 1, phase: 'lobby', pl: g.pl.map(q => ({ name: q.name, col: q.col, bot: q.bot })), chat: g.chat, opt: g.opt, hs: ST.hostSeat, ep: g.ep || 0 }; commit(); } break;
       case 'addbot': if (ST.role === 'host' && ST.g.phase === 'lobby' && ST.g.pl.length < 4) { addBot(); commit(); } break;
       case 'rmbot': if (ST.role === 'host' && ST.g.phase === 'lobby') { const k = ST.g.pl.map(p => !!p.bot).lastIndexOf(true); if (k > 0) { ST.g.pl.splice(k, 1); ST.toks.splice(k, 1); ST.g.v++; commit(); } } break;
       case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); addBot(); addBot(); addBot(); startGame(); break; }
@@ -786,7 +833,7 @@
     ST.timer = setInterval(() => {
       if (!document.getElementById('cb-root')) { if (++ST.miss >= 2) { clearInterval(ST.timer); closeNet(); ST.g = null; ST.role = null; } return; }
       ST.miss = 0; tickTimer();
-      if (ST.role === 'host') { try { botStep(); } catch (e) { /* keep going */ } }
+      if (ST.role === 'host') { send({ t: 'beat' }); try { botStep(); } catch (e) { /* keep going */ } } else maybeTakeover();
       const g = ST.g;
       if (ST.role === 'host' && g && g.dl && g.phase !== 'lobby' && g.phase !== 'over' && Date.now() > g.dl) {
         try { autoMove(g); } catch (e) { /* keep going */ }
