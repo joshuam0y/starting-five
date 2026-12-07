@@ -44,3 +44,5 @@
 #cb-log{height:120px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px}.cb-ev{opacity:.6;font-style:italic}
 .cb-ci{display:flex;gap:6px;margin-top:6px}.cb-ci input{flex:1;padding:8px}
 .cb-rules{text-align:left;opacity:.85}
+.cb-pulse{animation:cbp 1s ease-in-out infinite}@keyframes cbp{50%{stroke-opacity:.25}}
+.cb-hotl{stroke-width:13}

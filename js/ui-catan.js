@@ -457,7 +457,8 @@
     let s = `<svg class="cb-board" viewBox="-235 -215 470 430"><defs><clipPath id="cbc"><circle r="22"/></clipPath><clipPath id="cbs"><circle cy="-5" r="9"/></clipPath></defs>`;
     g.hx.forEach((h, i) => {
       const H = HX[i], pts = H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ');
-      s += `<polygon points="${pts}" fill="${h.t === 'D' ? '#c9a46a' : PL[h.t].col}" stroke="#12202b" stroke-width="2"/>`;
+      const hit = g.phase !== 'setup' && g.dice[0] && h.n === g.dice[0] + g.dice[1] && i !== g.rob;
+      s += `<polygon points="${pts}" fill="${h.t === 'D' ? '#c9a46a' : PL[h.t].col}" stroke="${hit ? '#fff' : '#12202b'}" stroke-width="${hit ? 4 : 2}"${hit ? ' class="cb-pulse"' : ''}/>`;
       if (h.t === 'D') s += `<text x="${H.x}" y="${H.y + 9}" text-anchor="middle" font-size="26">🏀</text>`;
       else {
         s += `<g transform="translate(${H.x},${H.y - 9})"><circle r="23" fill="#fff" fill-opacity=".9"/><g clip-path="url(#cbc)"><image href="${hs(PL[h.t].id)}" x="-25" y="-25" width="50" height="50" preserveAspectRatio="xMidYMin slice" data-n="${PL[h.t].n}" data-c="${PL[h.t].col}" onerror="CBfb(this)"/></g></g>`;
@@ -486,7 +487,7 @@
     const R = HX[g.rob]; s += `<g transform="translate(${(R.x + 18).toFixed(1)},${(R.y - 20).toFixed(1)})"><circle r="12" fill="#111" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">DEF</text></g>`;
     // clickable spots
     if (you && my !== null) {
-      const me = g.pl[my], hot = (x, y, attr) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" class="cb-hot" ${attr}/>`;
+      const me = g.pl[my], hot = (x, y, attr) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="cb-hot" ${attr}/>`;
       if (g.phase === 'setup' && g.setup.step === 'jersey') VX.forEach((X, v) => { if (legalJersey(g, my, v, true)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
       if (g.phase === 'main' && V.build === 'jersey' && can(me, COST.jersey)) VX.forEach((X, v) => { if (legalJersey(g, my, v, false)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
       if (g.phase === 'main' && V.build === 'trophy' && can(me, COST.trophy)) Object.keys(g.jer).forEach(v => { if (g.jer[v].p === my && !g.jer[v].c) s += hot(VX[v].x, VX[v].y, `data-v="${v}" data-k="trophy"`); });
@@ -509,7 +510,7 @@
     const cnt = {}; me.dev.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
     let dv = Object.keys(cnt).map(c => VPC.includes(c) ? `<span class="cb-dv">${DEV[c].n} +1</span>` : `<button class="cb-b sm" data-do="play" data-c="${c}" title="${DEV[c].d}" ${ok ? '' : 'disabled'}>${DEV[c].n}${cnt[c] > 1 ? ' x' + cnt[c] : ''}</button>`).join('');
     dv += me.nd.map(c => `<span class="cb-dv new">NEW ${VPC.includes(c) ? DEV[c].n : 'card'}</span>`).join('');
-    return h + (dv ? `<div class="cb-dvs">${dv}</div>` : '');
+    return h + (dv ? `<div class="cb-dvs">${dv}</div>` : '') + `<details class="cb-rules"><summary>Costs</summary><p>Pass: LeBron + Curry<br>Jersey: LeBron + Curry + KD + Harden<br>Trophy: 2 Harden + 3 Westbrook<br>Playbook: KD + Harden + Westbrook<br>Ports: tap Trade to use them.</p></details>`;
   }
   function barHTML(g, my) {
     const me = g.pl[my]; if (!me || g.turn !== my) return '';
