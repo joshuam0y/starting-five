@@ -283,43 +283,33 @@
         </ul>
         <h3>PRACTICE</h3>
         <p>Replay any past theme any time. It never touches the board or your streak. Today's theme opens tomorrow.</p>`;
-  const CATAN_HELP = `<p>Court Builder is a board game for 2 to 4 players, online. Collect the five stars, build, and be first to the point goal.</p>
-        <h3>THE STARS</h3>
-        <dl class="gd-dl">
-          <dt>LEBRON</dt><dd>Wood.</dd><dt>CURRY</dt><dd>Brick.</dd><dt>KD</dt><dd>Sheep.</dd><dt>HARDEN</dt><dd>Wheat.</dd><dt>WESTBROOK</dt><dd>Ore.</dd>
-        </dl>
-        <h3>A GAME IN FOUR STEPS</h3>
+  const CATAN_HELP = `<p>Race to the point goal. Collect the five stars as cards, then spend them to build.</p>
+        <h3>THE GOAL</h3>
+        <p>Be first to 10 points on your own turn (15 in 1v1). A jersey is 1 point, a trophy is 2. Your points show on your name.</p>
+        <h3>EACH TURN</h3>
         <ol class="gd-steps">
-          <li><b>Room.</b> Create one and share the code or link, or tap Play vs CPU. The host sets the rules and adds CPUs.</li>
-          <li><b>Setup.</b> Each player places two jerseys and two passes. The second jersey pays out the tiles around it.</li>
-          <li><b>Your turn.</b> Roll. Every tile with that number pays each jersey touching it (trophies pay double). Then build and trade.</li>
-          <li><b>Win.</b> First to the point goal on their own turn wins.</li>
+          <li><b>Roll.</b> Tiles with the number pay a card to every jersey touching them.</li>
+          <li><b>Build or trade.</b> Spend cards on the buttons below the board.</li>
+          <li><b>End turn.</b></li>
         </ol>
-        <h3>BUILDING</h3>
+        <h3>THE CARDS</h3>
+        <p>The tile and card for each star: LeBron, Curry, KD, Harden, Westbrook. You need different stars for different builds, so the cost shows on each button.</p>
         <dl class="gd-dl">
-          <dt>PASS</dt><dd>LeBron + Curry. Builds your road.</dd>
-          <dt>JERSEY</dt><dd>LeBron + Curry + KD + Harden. 1 point. Needs a pass next to it and no jersey one step away.</dd>
-          <dt>TROPHY</dt><dd>2 Harden + 3 Westbrook. Upgrades a jersey. 2 points.</dd>
-          <dt>PLAYBOOK</dt><dd>KD + Harden + Westbrook. A hidden card, played the turn after you buy it.</dd>
+          <dt>PASS</dt><dd>LeBron + Curry. Links your jerseys.</dd>
+          <dt>JERSEY</dt><dd>LeBron + Curry + KD + Harden. +1 point. Must touch your pass.</dd>
+          <dt>TROPHY</dt><dd>2 Harden + 3 Westbrook. Upgrades a jersey. +2 points, pays double.</dd>
+          <dt>PLAYBOOK</dt><dd>KD + Harden + Westbrook. A hidden card with a special move.</dd>
         </dl>
+        <h3>PLACING</h3>
+        <p>Tap a glowing spot, check it, then tap Confirm. Cancel or tap another spot to change.</p>
         <h3>A SEVEN</h3>
-        <p>Anyone over the discard limit loses half their cards. Then the roller moves the Defender onto a tile (it stops that tile paying) and steals a card.</p>
+        <p>Players with too many cards discard half. The roller moves the Defender onto a tile, which stops it paying, and steals a card.</p>
         <h3>TRADING</h3>
-        <p>Bank: 4 of one card for 1. A jersey on a port gives 3:1, or 2:1 for that star. Players: tap Trade, then Players, and make an offer. Others accept, decline or counter.</p>
-        <h3>PLAYBOOK CARDS</h3>
-        <dl class="gd-dl">
-          <dt>TIMEOUT</dt><dd>Move the Defender and steal. Three played gets Most Timeouts, 2 points.</dd>
-          <dt>FAST BREAK</dt><dd>Two free passes.</dd>
-          <dt>DRAFT PICK</dt><dd>Take any 2 cards.</dd>
-          <dt>TAKEOVER</dt><dd>Name a star. Every player hands you all of theirs.</dd>
-          <dt>AWARDS</dt><dd>MVP, Rookie of the Year, 6th Man, DPOY, Finals MVP. 1 point each, kept hidden.</dd>
-        </dl>
-        <h3>BONUS POINTS</h3>
-        <p>Longest pass chain of 5 or more: 2 points. Most Timeouts, 3 or more: 2 points. A rival jersey cuts your chain.</p>
-        <h3>ROOM SETTINGS</h3>
-        <p>3 to 4 players default to 10 points, discard over 7. 1v1 defaults to 15 points, discard over 9, friendly Defender on. The host can change points, dice (random or balanced), turn timer, friendly Defender (no robbing players with 2 points or less), CPU level, max players, map, starting cards, trading and playbook cards.</p>
-        <h3>OFFLINE AND LEAVING</h3>
-        <p>Locked your phone? Reopen the page and tap Rejoin. If the host goes quiet, the next player takes over and the host's seat becomes a CPU. Late joiners can spectate.</p>`;
+        <p>Bank: 4 of one star for 1 of another. A jersey on a port is better. Players: tap Trade, then Players, and make an offer.</p>
+        <h3>BONUS</h3>
+        <p>Longest pass chain (5 or more) and Most Timeouts (3 or more) are 2 points each.</p>
+        <h3>THE ROOM</h3>
+        <p>Everyone taps Ready up, then the host starts. The host sets points, dice, timer and more. CPUs can fill seats. Locked your phone? Reopen and tap Rejoin.</p>`;
   const HOME_HELP = `<p>Tap a tile on the main menu to start.</p>
         <h3>SEASON MODE</h3>
         <p>Draft five players from one season or from all of NBA history, then sim a full season. Your five play every minute and never get hurt.</p>
