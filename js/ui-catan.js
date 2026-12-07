@@ -665,7 +665,7 @@
     if (you && my !== null) {
       const me = g.pl[my], hot = (x, y, attr, cls) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="${cls || 'cb-hot'}" ${attr}/>`;
       const mainOn = g.phase === 'main', want = k => !V.build || V.build === k;
-      const roadOn = (g.phase === 'setup' && g.setup.step === 'road') || ((g.phase === 'main' || g.phase === 'roll') && (g.free > 0 || (mainOn && want('road') && can(me, COST.road))));
+      const roadOn = (g.phase === 'setup' && g.setup.step === 'road') || ((g.phase === 'main' || g.phase === 'roll') && (g.free > 0 || (mainOn && want('road') && can(me, COST.road)))) && roads(g, my) < 15;
       if (roadOn) ED.forEach((E, e) => { if (legalRoad(g, my, e)) { const a = VX[E.a], b = VX[E.b]; s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="cb-hotl" data-e="${e}"/>`; } });
       if (g.phase === 'setup' && g.setup.step === 'jersey') VX.forEach((X, v) => { if (legalJersey(g, my, v, true)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
       if (mainOn && want('jersey') && can(me, COST.jersey) && owned(g, my, 0) < 5) VX.forEach((X, v) => { if (legalJersey(g, my, v, false)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
@@ -733,7 +733,8 @@
     if (g.free > 0) h += `<span class="cb-dv">Free passes: ${g.free}</span><button class="cb-b" data-do="freeDone">Done</button>`;
     if (g.phase === 'main') {
       const cc = o => RES.filter(r => o[r] > 0).map(r => `<span class="cb-cc">${o[r]}${face(r, 'cb-xs')}</span>`).join('');
-      const b = (lab, k, ck, pt) => `<button class="cb-b cb-bb${V.build === k ? ' on' : ''}" data-do="build" data-k="${k}" ${can(me, COST[ck]) || (k === 'road' && g.free > 0) ? '' : 'disabled'}><span>${lab}${pt ? ' +' + pt : ''}</span><span class="cb-cs">${cc(COST[ck])}</span></button>`;
+      const out = k => (k === 'jersey' && owned(g, my, 0) >= 5) || (k === 'road' && roads(g, my) >= 15) || (k === 'trophy' && (owned(g, my, 1) >= 4 || owned(g, my, 0) === 0));
+      const b = (lab, k, ck, pt) => `<button class="cb-b cb-bb${V.build === k ? ' on' : ''}" data-do="build" data-k="${k}" title="${out(k) ? 'No pieces left' : ''}" ${!out(k) && (can(me, COST[ck]) || (k === 'road' && g.free > 0)) ? '' : 'disabled'}><span>${lab}${pt ? ' +' + pt : ''}</span><span class="cb-cs">${cc(COST[ck])}</span></button>`;
       h += b('Pass', 'road', 'road', 0) + b('Jersey', 'jersey', 'jersey', 1) + b('Trophy', 'trophy', 'trophy', 2);
       h += `${g.opt.playbook === false ? '' : '<button class="cb-b cb-bb" data-do="buy" ' + (can(me, COST.dev) && g.deck && g.deck.length ? '' : 'disabled') + '><span>Playbook</span><span class="cb-cs">' + RES.filter(r => COST.dev[r]).map(r => '<span class="cb-cc">1' + face(r, 'cb-xs') + '</span>').join('') + '</span></button>'}<button class="cb-b" data-do="trade">Trade</button><button class="cb-b end" data-do="end">End turn</button>`;
     }

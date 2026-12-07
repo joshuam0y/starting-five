@@ -3,6 +3,7 @@
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
   { v: 764, t: 'Court Builder: big dice on the board and a Defender pawn.' },
+  { v: 771, t: 'Court Builder: can no longer click a build button or spot once you are out of that piece.' },
   { v: 770, t: 'Court Builder: cards fly from the tile into your hand, and two hands in your team color hold them.' },
   { v: 769, t: 'Court Builder: every spot you can afford is highlighted, space bar rolls, Enter confirms, Esc cancels.' },
   { v: 768, t: 'Court Builder: big roll and build buttons under the board, bigger board, fixed the double check mark, and Friendly Defender only lets you tap tiles you can use.' },
