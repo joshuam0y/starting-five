@@ -686,9 +686,14 @@
       return `<div class="cb-p${g.turn === i ? ' on' : ''}${i === my ? ' me' : ''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span class="cb-vp">${i === my ? vpAll(g, i) : vpPub(g, i)} pts</span><small>${cards} card${cards === 1 ? '' : 's'}${devs ? ' | ' + devs + ' playbook' : ''}${p.kn ? ' | ' + p.kn + ' timeouts' : ''}</small>${g.longest === i ? '<em>CHAIN ' + chain(g, i) + '</em>' : ''}${g.army === i ? '<em>TIMEOUTS</em>' : ''}</div>`;
     }).join('')}</div>`;
   }
+  // two hands in your team's sleeves, holding the cards
+  const gripSVG = (side, col) => {
+    const f = `url(#sk${side})`, fi = (x, y, h) => `<rect x="${x}" y="${y}" width="17" height="${h}" rx="8.5" fill="${f}"/>`;
+    return `<svg class="cb-grip ${side}" viewBox="0 0 100 92"><defs><linearGradient id="sk${side}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2cba4"/><stop offset="1" stop-color="#cd9669"/></linearGradient></defs><g stroke="#5c3a1e" stroke-width="2.2" stroke-linejoin="round"><rect x="80" y="40" width="16" height="36" rx="8" transform="rotate(26 88 58)" fill="${f}"/><path d="M8 92 L8 44 Q8 32 22 32 L76 32 Q93 32 93 52 L93 92 Z" fill="${f}"/>${fi(11, 18, 36)}${fi(30, 10, 40)}${fi(49, 8, 42)}${fi(68, 16, 38)}</g><g stroke="#5c3a1e" stroke-width="1.4" stroke-linecap="round" opacity=".55"><path d="M20 36v14M39 32v18M58 30v20M77 36v16"/></g><rect x="3" y="76" width="94" height="18" rx="4" fill="${col}" stroke="#111" stroke-width="2.2"/></svg>`;
+  };
   function handHTML(g, my) {
     const me = g.pl[my]; if (!me) return '';
-    let h = `<div class="cb-hand">${RES.map(r => `<div class="cb-card" style="--c:${PL[r].col}">${face(r)}<b>${me.res[r]}</b><span>${PL[r].n}</span><i>${USE[r]}</i></div>`).join('')}</div>`;
+    let h = `<div class="cb-hand"><div class="cb-fan">${RES.map((r, k) => `<div class="cb-card" data-r="${r}" style="--c:${PL[r].col};--rot:${(k - 2) * 6}deg;--dy:${Math.abs(k - 2) * 7}px">${face(r)}<b>${me.res[r]}</b><span>${PL[r].n}</span><i>${USE[r]}</i></div>`).join('')}</div>${gripSVG('l', me.col)}${gripSVG('r', me.col)}</div>`;
     const you = g.turn === my, ok = you && !g.played && (g.phase === 'main' || g.phase === 'roll');
     const cnt = {}; me.dev.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
     let dv = Object.keys(cnt).map(c => VPC.includes(c) ? `<span class="cb-dv">${DEV[c].n} +1</span>` : `<button class="cb-b sm" data-do="play" data-c="${c}" title="${DEV[c].d}" ${ok ? '' : 'disabled'}>${DEV[c].n}${cnt[c] > 1 ? ' x' + cnt[c] : ''}</button>`).join('');
@@ -827,7 +832,13 @@
       const res = Object.assign({}, me.res);
       if (SN && SN.res && SN.d !== undefined && g.phase !== 'setup') {
         const gain = RES.filter(r => res[r] > SN.res[r]).map(r => '+' + (res[r] - SN.res[r]) + ' ' + PL[r].n);
-        if (gain.length && now.d !== SN.d) { UI.toast(gain.join('  ')); p('coin'); }
+        if (gain.length && now.d !== SN.d) {
+          UI.toast(gain.join('  ')); p('coin');
+          const sum = g.dice[0] + g.dice[1], left = {}; RES.forEach(r => { left[r] = Math.max(0, res[r] - SN.res[r]); });
+          const fl = [];
+          g.hx.forEach((h, hi) => { if (h.n !== sum || hi === g.rob || h.t === 'D') return; HX[hi].v.forEach(v => { const j = g.jer[v]; if (j && j.p === my) for (let q = 0; q < (j.c ? 2 : 1); q++) if (left[h.t] > 0) { left[h.t]--; fl.push({ r: h.t, h: hi }); } }); });
+          V.fly = fl;
+        }
       }
       now.res = res;
     }
@@ -852,6 +863,25 @@
     root.innerHTML = `<div class="cb-tb"><span class="cb-rc" data-do="copycode">Room ${esc(ST.code)}</span><span class="cb-tbs"><b>GOAL ${g.opt.vp} pts</b> | Jersey 1 | Trophy 2 | Chain 2 | Timeouts 2</span><button class="cb-b sm" data-do="snd" id="cb-snd">${window.SFX && window.SFX.on === false ? 'Sound off' : 'Sound on'}</button><button class="cb-b sm" data-do="chattog">Chat <i id="cb-ub"></i></button><button class="cb-b sm" data-do="leave">Leave</button></div>${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span id="cb-t"></span></div>${hintHTML(g, my)}<div class="cb-bw">${boardSVG(g, my)}${offerHTML(g, my)}<div class="cb-dbig">${dice}${d[0] ? '<small>' + (d[0] + d[1]) + '</small>' : ''}</div>${barHTML(g, my)}</div>${handHTML(g, my)}${g.phase === 'over' ? endHTML(g, my) : ''}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
     V.seenOn = true; drawChat(); tickTimer();
     if (V.cf) root.insertAdjacentHTML('beforeend', cfHTML());
+    runFly();
+  }
+  // cards lift off the tile that paid you and fly into your hand
+  function runFly() {
+    const f = V.fly; V.fly = null; if (!f || !f.length) return;
+    const svg = document.querySelector('.cb-board'); if (!svg || !svg.getScreenCTM) return;
+    const m = svg.getScreenCTM(); if (!m) return;
+    f.forEach((it, k) => {
+      const tgt = document.querySelector('.cb-card[data-r="' + it.r + '"]'); if (!tgt || !tgt.animate) return;
+      const H = HX[it.h], x = H.x * m.a + m.e, y = H.y * m.d + m.f, tr = tgt.getBoundingClientRect(), tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2;
+      const el = document.createElement('div'); el.className = 'cb-fly'; el.style.left = (x - 22) + 'px'; el.style.top = (y - 28) + 'px'; el.style.borderColor = PL[it.r].col; el.innerHTML = face(it.r, 'cb-flyimg');
+      document.body.appendChild(el);
+      const a = el.animate([
+        { transform: 'translate(0,0) scale(.7) rotate(-8deg)', opacity: 0 },
+        { offset: 0.18, transform: 'translate(0,-16px) scale(1.15) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(' + (tx - x) + 'px,' + (ty - y) + 'px) scale(.6) rotate(10deg)', opacity: 0.95 }
+      ], { duration: 850, delay: k * 140, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
+      a.onfinish = () => { el.remove(); const t2 = document.querySelector('.cb-card[data-r="' + it.r + '"]'); if (t2) { t2.classList.remove('cb-bump'); void t2.offsetWidth; t2.classList.add('cb-bump'); } };
+    });
   }
   function drawChat() {
     const el = document.getElementById('cb-log'), g = ST.g; if (!el || !g || !g.chat) return;
