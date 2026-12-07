@@ -283,11 +283,50 @@
         </ul>
         <h3>PRACTICE</h3>
         <p>Replay any past theme any time. It never touches the board or your streak. Today's theme opens tomorrow.</p>`;
+  const CATAN_HELP = `<p>Court Builder is a board game for 2 to 4 players, online. Collect the five stars, build, and be first to the point goal.</p>
+        <h3>THE STARS</h3>
+        <dl class="gd-dl">
+          <dt>LEBRON</dt><dd>Wood.</dd><dt>CURRY</dt><dd>Brick.</dd><dt>KD</dt><dd>Sheep.</dd><dt>HARDEN</dt><dd>Wheat.</dd><dt>WESTBROOK</dt><dd>Ore.</dd>
+        </dl>
+        <h3>A GAME IN FOUR STEPS</h3>
+        <ol class="gd-steps">
+          <li><b>Room.</b> Create one and share the code or link, or tap Play vs CPU. The host sets the rules and adds CPUs.</li>
+          <li><b>Setup.</b> Each player places two jerseys and two passes. The second jersey pays out the tiles around it.</li>
+          <li><b>Your turn.</b> Roll. Every tile with that number pays each jersey touching it (trophies pay double). Then build and trade.</li>
+          <li><b>Win.</b> First to the point goal on their own turn wins.</li>
+        </ol>
+        <h3>BUILDING</h3>
+        <dl class="gd-dl">
+          <dt>PASS</dt><dd>LeBron + Curry. Builds your road.</dd>
+          <dt>JERSEY</dt><dd>LeBron + Curry + KD + Harden. 1 point. Needs a pass next to it and no jersey one step away.</dd>
+          <dt>TROPHY</dt><dd>2 Harden + 3 Westbrook. Upgrades a jersey. 2 points.</dd>
+          <dt>PLAYBOOK</dt><dd>KD + Harden + Westbrook. A hidden card, played the turn after you buy it.</dd>
+        </dl>
+        <h3>A SEVEN</h3>
+        <p>Anyone over the discard limit loses half their cards. Then the roller moves the Defender onto a tile (it stops that tile paying) and steals a card.</p>
+        <h3>TRADING</h3>
+        <p>Bank: 4 of one card for 1. A jersey on a port gives 3:1, or 2:1 for that star. Players: tap Trade, then Players, and make an offer. Others accept, decline or counter.</p>
+        <h3>PLAYBOOK CARDS</h3>
+        <dl class="gd-dl">
+          <dt>TIMEOUT</dt><dd>Move the Defender and steal. Three played gets Most Timeouts, 2 points.</dd>
+          <dt>FAST BREAK</dt><dd>Two free passes.</dd>
+          <dt>DRAFT PICK</dt><dd>Take any 2 cards.</dd>
+          <dt>TAKEOVER</dt><dd>Name a star. Every player hands you all of theirs.</dd>
+          <dt>AWARDS</dt><dd>MVP, Rookie of the Year, 6th Man, DPOY, Finals MVP. 1 point each, kept hidden.</dd>
+        </dl>
+        <h3>BONUS POINTS</h3>
+        <p>Longest pass chain of 5 or more: 2 points. Most Timeouts, 3 or more: 2 points. A rival jersey cuts your chain.</p>
+        <h3>ROOM SETTINGS</h3>
+        <p>3 to 4 players default to 10 points, discard over 7. 1v1 defaults to 15 points, discard over 9, friendly Defender on. The host can change points, dice (random or balanced), turn timer, friendly Defender (no robbing players with 2 points or less), CPU level, max players, map, starting cards, trading and playbook cards.</p>
+        <h3>OFFLINE AND LEAVING</h3>
+        <p>Locked your phone? Reopen the page and tap Rejoin. If the host goes quiet, the next player takes over and the host's seat becomes a CPU. Late joiners can spectate.</p>`;
   const HOME_HELP = `<p>Tap a tile on the main menu to start.</p>
         <h3>SEASON MODE</h3>
         <p>Draft five players from one season or from all of NBA history, then sim a full season. Your five play every minute and never get hurt.</p>
         <h3>HEAD TO HEAD</h3>
         <p>Draft against a friend, online with a room code or on one phone, and play a best of 3, 5 or 7 series. It is casual.</p>
+        <h3>COURT BUILDER</h3>
+        <p>A 2 to 4 player online board game with LeBron, Curry, KD, Harden and Westbrook. Build, trade and race to the point goal. CPUs fill empty seats.</p>
         <h3>RANKED</h3>
         <p>Find a match against another player, bid in an auction draft and climb the ladder from Bronze to Legend.</p>
         <h3>DAILY</h3>
@@ -306,6 +345,7 @@
     const h = location.hash || '';
     if (/^#\/daily(\/|$)/.test(h)) return { tag: ': DAILY', body: DAILY_HELP, assoc: false };
     if (/^#\/(ranked|me|u)(\/|$)/.test(h)) return { tag: ': RANKED', body: RANKED_HELP, assoc: false };
+    if (/^#\/catan(\/|$)/.test(h)) return { tag: ': COURT BUILDER', body: CATAN_HELP, assoc: false };
     if (/^#\/challenge\/vs/.test(h)) return { tag: ': HEAD TO HEAD', body: VS_HELP, assoc: false };
     if (/^#\/challenge/.test(h)) return { tag: ': SEASON MODE', body: SEASON_HELP, assoc: false };
     if (document.body.classList.contains('no-assoc-nav')) return { tag: '', body: HOME_HELP, assoc: false };
