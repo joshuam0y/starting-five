@@ -312,7 +312,7 @@
     else if (g.phase === 'main') act(g, t, { a: 'end' });
   }
 
-  window.CB_RULES = { newGame, act, autoMove, vpAll, legalJersey, legalRoad, ratio, VX, ED, HX };
+  window.CB_RULES = { botPlan, newGame, act, autoMove, vpAll, legalJersey, legalRoad, ratio, VX, ED, HX };
   // ---------- online ----------
   const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
@@ -426,9 +426,67 @@
     lsSet('cb_guest', { code, tok: ST.tok, name });
     connect(code, 'guest'); render();
   }
+  function addBot() { const g = ST.g, k = g.pl.length; g.pl.push({ name: BOTS[(k - 1) % BOTS.length], col: COLS[k], bot: true }); ST.toks.push(newTok()); g.v++; }
+  function startGame() {
+    if (ST.role !== 'host' || ST.g.pl.length < 2) return;
+    const old = ST.g; ST.g = newGame(old.pl); ST.g.pl.forEach((p, k) => { if (old.pl[k].bot) p.bot = true; });
+    ST.g.dmode = old.dmode || 'random'; ST.g.chat = old.chat; say(ST.g, 'Game on'); commit();
+  }
   function leave() {
     closeNet(); lsSet('cb_host', null); lsSet('cb_guest', null);
     ST.g = null; ST.role = null; ST.seat = null; V.modal = null; V.build = null; render();
+  }
+
+
+  // ---------- CPU players (run on the host's phone) ----------
+  const BOTS = ['CPU Kobe', 'CPU Shaq', 'CPU Duncan', 'CPU Magic'];
+  const pips = h => (h.n ? 6 - Math.abs(7 - h.n) : 0);
+  function vScore(g, v) { let s = 0; const k = new Set(); VX[v].h.forEach(h => { s += pips(g.hx[h]); if (g.hx[h].t !== 'D') k.add(g.hx[h].t); }); return s + k.size * 0.6 + Math.random() * 0.3; }
+  const best = (list, f) => { let b = null, bs = -1e9; list.forEach(x => { const v = f(x); if (v > bs) { bs = v; b = x; } }); return b; };
+  function botPlan(g, i) {
+    const me = g.pl[i], vs = () => VX.map((x, v) => v);
+    if (g.phase === 'setup') {
+      if (g.setup.step === 'jersey') return { a: 'jersey', v: best(vs().filter(v => legalJersey(g, i, v, true)), v => vScore(g, v)) };
+      const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e));
+      return { a: 'road', e: best(es, e => vScore(g, ED[e].a === g.setup.last ? ED[e].b : ED[e].a)) };
+    }
+    if (g.phase === 'roll') return { a: 'roll' };
+    if (g.phase === 'steal') return { a: 'steal', p: g.vic[0] };
+    if (g.phase === 'robber') {
+      const h = best(HX.map((x, k) => k).filter(k => k !== g.rob), k => { let sc = Math.random(); HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
+      return { a: 'robber', h };
+    }
+    if (g.phase !== 'main') return null;
+    const jspots = vs().filter(v => legalJersey(g, i, v, false));
+    if (g.free > 0) { const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e)); return es.length ? { a: 'road', e: best(es, e => Math.max(vScore(g, ED[e].a), vScore(g, ED[e].b))) } : { a: 'freeDone' }; }
+    if (!g.played && me.dev.includes('timeout')) return { a: 'play', c: 'timeout' };
+    if (can(me, COST.trophy) && owned(g, i, 1) < 4) { const v = best(Object.keys(g.jer).filter(v => g.jer[v].p === i && !g.jer[v].c), v => vScore(g, v)); if (v !== null) return { a: 'trophy', v: +v }; }
+    if (can(me, COST.jersey) && owned(g, i, 0) < 5 && jspots.length) return { a: 'jersey', v: best(jspots, v => vScore(g, v)) };
+    if (can(me, COST.dev) && g.deck.length) return { a: 'buy' };
+    if (!jspots.length && can(me, COST.road) && roads(g, i) < 12) {
+      const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e));
+      if (es.length) return { a: 'road', e: best(es, e => { const far = v => (g.jer[v] || VX[v].n.some(n => g.jer[n])) ? 0 : vScore(g, v); return Math.max(far(ED[e].a), far(ED[e].b)); }) };
+    }
+    const goal = jspots.length || owned(g, i, 0) < 2 ? COST.jersey : COST.trophy;
+    const need = RES.filter(r => (goal[r] | 0) > me.res[r] && g.bank[r] > 0);
+    if (need.length) {
+      const give = RES.find(r => !(goal[r] | 0) && me.res[r] >= ratio(g, i, r)) || RES.find(r => me.res[r] >= ratio(g, i, r) + (goal[r] | 0) && me.res[r] > (goal[r] | 0));
+      if (give && give !== need[0]) return { a: 'bank', give, get: need[0] };
+    }
+    return null;
+  }
+  function botStep() {
+    const g = ST.g; if (!g || g.phase === 'lobby' || g.phase === 'over') return;
+    const v0 = g.v;
+    const run = (i, a) => { hostAct(i, a); if (g.v === v0) { ST.bf = (ST.bf || 0) + 1; if (ST.bf >= 2) { try { autoMove(g); } catch (e) { /* skip */ } g.dl = Date.now() + TURN_MS; g.v++; commit(); ST.bf = 0; } } else ST.bf = 0; };
+    if (g.phase === 'discard') {
+      const k = Object.keys(g.disc || {}).find(q => g.pl[q].bot);
+      if (k !== undefined) { const p = g.pl[k], x = zero(); let need = g.disc[k]; while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } } run(+k, { a: 'discard', res: x }); }
+      return;
+    }
+    if (g.offer && !g.pl[g.offer.from].bot) { const b = g.pl.findIndex((p, k) => p.bot && !g.offer.resp[k]); if (b >= 0) { run(b, { a: 'resp', ok: false }); return; } }
+    if (!g.pl[g.turn].bot) return;
+    run(g.turn, botPlan(g, g.turn) || { a: 'end' });
   }
 
   // ---------- drawing ----------
@@ -572,6 +630,7 @@
     const h = lsGet('cb_host'), gs = lsGet('cb_guest'), nm = ST.name || localStorage.getItem('cb_name') || '';
     return `<div class="cb-home"><h2>COURT BUILDER</h2><p class="cb-sub">2 to 4 players online. LeBron, Curry, KD, Harden, Westbrook.</p>
       <input id="cb-name" maxlength="14" placeholder="Your name" value="${esc(nm)}">
+      <button class="cb-b big" data-do="solo">Play vs CPU</button>
       <button class="cb-b big" data-do="create">Create room</button>
       <div class="cb-join"><input id="cb-code" maxlength="4" placeholder="CODE" value="${esc((ST.pre || '').toUpperCase())}"><button class="cb-b big" data-do="join">Join</button></div>
       ${h && h.g ? `<button class="cb-b" data-do="resume">Resume your room ${esc(h.code)}</button>` : ''}
@@ -583,6 +642,7 @@
     return `<div class="cb-home"><h2>ROOM ${esc(ST.code)}</h2><p class="cb-sub">${ST.net && ST.net.up ? 'Share the code or link' : 'Connecting...'}</p>
       <button class="cb-b" data-do="copy">Copy invite link</button>
       <div class="cb-pl">${g.pl.map(p => `<div class="cb-p on" style="--c:${p.col}"><b>${esc(p.name)}</b></div>`).join('')}</div>
+      ${host ? `<div class="cb-join"><button class="cb-b" data-do="addbot" ${g.pl.length < 4 ? '' : 'disabled'}>Add CPU</button>${g.pl.some(p => p.bot) ? '<button class="cb-b" data-do="rmbot">Remove CPU</button>' : ''}</div>` : ''}
       ${host ? `<button class="cb-b" data-do="dmode">Dice: ${g.dmode === 'balanced' ? 'Balanced' : 'Random'}</button>` : `<p class="cb-sub">Dice: ${g.dmode === 'balanced' ? 'Balanced' : 'Random'}</p>`}
       ${host ? `<button class="cb-b big" data-do="start" ${g.pl.length >= 2 ? '' : 'disabled'}>Start (${g.pl.length}/4)</button>` : '<p class="cb-sub">Waiting for the host</p>'}
       <button class="cb-b sm" data-do="leave">Leave</button></div>`;
@@ -656,7 +716,10 @@
       case 'rejoin': { const s = lsGet('cb_guest'); if (s) startGuest(s.name, s.code, s.tok); break; }
       case 'leave': leave(); break;
       case 'copy': { const u = location.origin + location.pathname + '#/catan/' + ST.code; try { navigator.clipboard.writeText(u); UI.toast('Link copied'); } catch (x) { UI.toast(u); } break; }
-      case 'start': { if (ST.role !== 'host' || ST.g.pl.length < 2) break; const old = ST.g; ST.g = newGame(old.pl); ST.g.dmode = old.dmode || 'random'; ST.g.chat = old.chat; say(ST.g, 'Game on'); commit(); break; }
+      case 'start': startGame(); break;
+      case 'addbot': if (ST.role === 'host' && ST.g.phase === 'lobby' && ST.g.pl.length < 4) { addBot(); commit(); } break;
+      case 'rmbot': if (ST.role === 'host' && ST.g.phase === 'lobby') { const k = ST.g.pl.map(p => !!p.bot).lastIndexOf(true); if (k > 0) { ST.g.pl.splice(k, 1); ST.toks.splice(k, 1); ST.g.v++; commit(); } } break;
+      case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); addBot(); addBot(); addBot(); startGame(); break; }
       case 'roll': doAct({ a: 'roll' }); break;
       case 'dmode': if (ST.role === 'host' && ST.g.phase === 'lobby') { ST.g.dmode = ST.g.dmode === 'balanced' ? 'random' : 'balanced'; ST.g.v++; commit(); } break;
       case 'build': V.build = V.build === D.k ? null : D.k; render(); break;
@@ -710,6 +773,7 @@
     ST.timer = setInterval(() => {
       if (!document.getElementById('cb-root')) { if (++ST.miss >= 2) { clearInterval(ST.timer); closeNet(); ST.g = null; ST.role = null; } return; }
       ST.miss = 0; tickTimer();
+      if (ST.role === 'host') { try { botStep(); } catch (e) { /* keep going */ } }
       const g = ST.g;
       if (ST.role === 'host' && g && g.dl && g.phase !== 'lobby' && g.phase !== 'over' && Date.now() > g.dl) {
         try { autoMove(g); } catch (e) { /* keep going */ }
