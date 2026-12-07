@@ -24,7 +24,10 @@
   };
   const VPC = ['mvp', 'roy', 'smoy', 'dpoy', 'fmvp'];
   const COLS = ['#e5383b', '#3a86ff', '#ff9f1c', '#2dc653'];
-  const TURN_MS = 90000;
+  const DEF = { vp: 10, dice: 'random', timer: 90, limit: 7, friendly: false };
+  const OPTS = { vp: [8, 10, 12, 15], dice: ['random', 'balanced'], timer: [0, 30, 60, 90, 120, 180], limit: [7, 9, 11, 13], friendly: [false, true] };
+  const turnMs = g => ((g.opt && g.opt.timer !== undefined ? g.opt.timer : 90) * 1000);
+  const dlFor = (g, ph) => { const t = turnMs(g); return t ? Date.now() + (ph === 'discard' ? Math.min(60000, t) : t) : 0; };
 
   // ---------- board geometry (the same on every phone) ----------
   const S = 44, R3 = Math.sqrt(3);
@@ -67,7 +70,7 @@
     const types = shuffle(['3', '3', '3', '3', 'L', 'C', 'K', 'H', 'W']);
     return { hexes, ports: PORT_AT.map((ix, i) => ({ e: COAST[ix], t: types[i] })) };
   }
-  function newGame(lobby) {
+  function newGame(lobby, opt) {
     const b = newBoard();
     const deck = [];
     for (let i = 0; i < 14; i++) deck.push('timeout');
@@ -77,7 +80,7 @@
       deck: shuffle(deck), bank: { L: 19, C: 19, K: 19, H: 19, W: 19 },
       pl: lobby.map(p => ({ name: p.name, col: p.col, res: zero(), dev: [], nd: [], kn: 0 })),
       turn: 0, setup: { i: 0, step: 'jersey', last: -1 }, dice: [0, 0], chat: [], longest: -1, army: -1, free: 0, played: false,
-      offer: null, disc: null, vic: null, ret: 'main', winner: -1, dl: Date.now() + TURN_MS
+      offer: null, disc: null, vic: null, ret: 'main', winner: -1, opt: Object.assign({}, DEF, opt || {}), dl: 0
     };
   }
 
@@ -146,6 +149,10 @@
       else if (who.size === 1) { g.pl[want[r][0][0]].res[r] += g.bank[r]; g.bank[r] = 0; }
     });
   }
+  function robOk(g, i, h) {
+    if (!g.opt.friendly) return true;
+    return !HX[h].v.some(v => { const j = g.jer[v]; return j && j.p !== i && vpPub(g, j.p) <= 2; });
+  }
   function steal(g, i, k) {
     const v = g.pl[k], hand = []; RES.forEach(r => { for (let n = 0; n < v.res[r]; n++) hand.push(r); });
     if (hand.length) { const r = hand[rnd(hand.length)]; v.res[r]--; g.pl[i].res[r]++; say(g, g.pl[i].name + ' stole a card from ' + v.name); }
@@ -165,13 +172,13 @@
       case 'roll': {
         if (!cur || g.phase !== 'roll') return 'Not now';
         let d1, d2;
-        if (g.dmode === 'balanced') {
+        if (g.opt.dice === 'balanced') {
           if (!g.dd || !g.dd.length) { g.dd = []; for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) g.dd.push([x, y]); shuffle(g.dd); }
           const pr = g.dd.pop(); d1 = pr[0]; d2 = pr[1];
         } else { d1 = 1 + rnd(6); d2 = 1 + rnd(6); }
         const s = d1 + d2; g.dice = [d1, d2]; say(g, me.name + ' rolled ' + s);
         if (s === 7) {
-          g.disc = {}; g.pl.forEach((p, k) => { const t = total(p); if (t > 7) g.disc[k] = Math.floor(t / 2); });
+          g.disc = {}; g.pl.forEach((p, k) => { const t = total(p); if (t > g.opt.limit) g.disc[k] = Math.floor(t / 2); });
           g.ret = 'main'; g.phase = Object.keys(g.disc).length ? 'discard' : 'robber';
         } else { produce(g, s); g.phase = 'main'; }
         return null;
@@ -188,6 +195,7 @@
       case 'robber': {
         if (!cur || g.phase !== 'robber') return 'Not now';
         if (!(a.h >= 0 && a.h < 19) || a.h === g.rob) return 'Pick another spot';
+        if (!robOk(g, i, a.h)) return 'Friendly Defender: that player has 2 points or less';
         g.rob = a.h;
         const vic = []; HX[a.h].v.forEach(v => { const j = g.jer[v]; if (j && j.p !== i && total(g.pl[j.p]) > 0 && !vic.includes(j.p)) vic.push(j.p); });
         if (!vic.length) g.phase = g.ret || 'main'; else if (vic.length === 1) steal(g, i, vic[0]); else { g.phase = 'steal'; g.vic = vic; }
@@ -307,7 +315,7 @@
         while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } }
         act(g, +k, { a: 'discard', res: x });
       });
-    } else if (g.phase === 'robber') { let h; do { h = rnd(19); } while (h === g.rob); act(g, t, { a: 'robber', h }); }
+    } else if (g.phase === 'robber') { let o = HX.map((x, k) => k).filter(k => k !== g.rob && robOk(g, t, k)); if (!o.length) o = HX.map((x, k) => k).filter(k => k !== g.rob); act(g, t, { a: 'robber', h: o[rnd(o.length)] }); }
     else if (g.phase === 'steal') act(g, t, { a: 'steal', p: g.vic[0] });
     else if (g.phase === 'main') act(g, t, { a: 'end' });
   }
@@ -384,8 +392,8 @@
     const before = sig(g); let err;
     try { err = act(g, i, a); } catch (e) { err = 'Bad move'; }
     if (err) { if (i === 0) UI.toast(err); else send({ t: 'err', tok: ST.toks[i], m: err }); return; }
-    if (g.phase !== 'setup' && g.phase !== 'over') { const t = g.turn; if (vpAll(g, t) >= 10) { g.phase = 'over'; g.winner = t; say(g, g.pl[t].name + ' wins!'); } }
-    if (sig(g) !== before) g.dl = Date.now() + (g.phase === 'discard' ? 60000 : TURN_MS);
+    if (g.phase !== 'setup' && g.phase !== 'over') { const t = g.turn; if (vpAll(g, t) >= g.opt.vp) { g.phase = 'over'; g.winner = t; say(g, g.pl[t].name + ' wins!'); } }
+    if (sig(g) !== before) g.dl = dlFor(g, g.phase);
     g.v++; commit();
   }
   function onMsg(m) {
@@ -413,12 +421,12 @@
   const newTok = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
   function startHost(name, code) {
     ST.name = name; ST.tok = newTok(); ST.toks = [ST.tok]; ST.seat = 0;
-    ST.g = { v: 1, phase: 'lobby', pl: [{ name, col: COLS[0] }], chat: [] };
+    ST.g = { v: 1, phase: 'lobby', pl: [{ name, col: COLS[0] }], chat: [], opt: Object.assign({}, DEF) };
     connect(code, 'host'); commit();
   }
   function resumeHost(s) {
     ST.name = s.name; ST.toks = s.toks; ST.tok = s.toks[0]; ST.seat = 0; ST.g = s.g;
-    if (ST.g.dl) ST.g.dl = Date.now() + TURN_MS;
+    ST.g.opt = ST.g.opt || Object.assign({}, DEF, { dice: ST.g.dmode || 'random' }); if (ST.g.dl) ST.g.dl = dlFor(ST.g, ST.g.phase);
     connect(s.code, 'host'); render();
   }
   function startGuest(name, code, tok) {
@@ -429,8 +437,8 @@
   function addBot() { const g = ST.g, k = g.pl.length; g.pl.push({ name: BOTS[(k - 1) % BOTS.length], col: COLS[k], bot: true }); ST.toks.push(newTok()); g.v++; }
   function startGame() {
     if (ST.role !== 'host' || ST.g.pl.length < 2) return;
-    const old = ST.g; ST.g = newGame(old.pl); ST.g.pl.forEach((p, k) => { if (old.pl[k].bot) p.bot = true; });
-    ST.g.dmode = old.dmode || 'random'; ST.g.chat = old.chat; say(ST.g, 'Game on'); commit();
+    const old = ST.g; ST.g = newGame(old.pl, old.opt); ST.g.pl.forEach((p, k) => { if (old.pl[k].bot) p.bot = true; });
+    ST.g.opt = Object.assign({}, DEF, old.opt || {}); ST.g.dl = dlFor(ST.g, 'setup'); ST.g.chat = old.chat; say(ST.g, 'Game on'); commit();
   }
   function leave() {
     closeNet(); lsSet('cb_host', null); lsSet('cb_guest', null);
@@ -453,7 +461,7 @@
     if (g.phase === 'roll') return { a: 'roll' };
     if (g.phase === 'steal') return { a: 'steal', p: g.vic[0] };
     if (g.phase === 'robber') {
-      const h = best(HX.map((x, k) => k).filter(k => k !== g.rob), k => { let sc = Math.random(); HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
+      const h = best(HX.map((x, k) => k).filter(k => k !== g.rob && robOk(g, i, k)), k => { let sc = Math.random(); HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
       return { a: 'robber', h };
     }
     if (g.phase !== 'main') return null;
@@ -478,7 +486,7 @@
   function botStep() {
     const g = ST.g; if (!g || g.phase === 'lobby' || g.phase === 'over') return;
     const v0 = g.v;
-    const run = (i, a) => { hostAct(i, a); if (g.v === v0) { ST.bf = (ST.bf || 0) + 1; if (ST.bf >= 2) { try { autoMove(g); } catch (e) { /* skip */ } g.dl = Date.now() + TURN_MS; g.v++; commit(); ST.bf = 0; } } else ST.bf = 0; };
+    const run = (i, a) => { hostAct(i, a); if (g.v === v0) { ST.bf = (ST.bf || 0) + 1; if (ST.bf >= 2) { try { autoMove(g); } catch (e) { /* skip */ } g.dl = dlFor(g, g.phase); g.v++; commit(); ST.bf = 0; } } else ST.bf = 0; };
     if (g.phase === 'discard') {
       const k = Object.keys(g.disc || {}).find(q => g.pl[q].bot);
       if (k !== undefined) { const p = g.pl[k], x = zero(); let need = g.disc[k]; while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } } run(+k, { a: 'discard', res: x }); }
@@ -635,7 +643,12 @@
       <div class="cb-join"><input id="cb-code" maxlength="4" placeholder="CODE" value="${esc((ST.pre || '').toUpperCase())}"><button class="cb-b big" data-do="join">Join</button></div>
       ${h && h.g ? `<button class="cb-b" data-do="resume">Resume your room ${esc(h.code)}</button>` : ''}
       ${gs ? `<button class="cb-b" data-do="rejoin">Rejoin room ${esc(gs.code)}</button>` : ''}
-      <details class="cb-rules"><summary>Costs</summary><p>Pass: LeBron + Curry<br>Jersey: LeBron + Curry + KD + Harden<br>Trophy: 2 Harden + 3 Westbrook<br>Playbook: KD + Harden + Westbrook<br>Win at 10 points. Jersey 1, Trophy 2, Chain 5+ gives 2, 3+ Timeouts gives 2.</p></details></div>`;
+      <details class="cb-rules"><summary>Costs</summary><p>Pass: LeBron + Curry<br>Jersey: LeBron + Curry + KD + Harden<br>Trophy: 2 Harden + 3 Westbrook<br>Playbook: KD + Harden + Westbrook<br>Jersey 1 point, Trophy 2, Chain 5+ gives 2, 3+ Timeouts gives 2. The host sets the point goal.</p></details></div>`;
+  }
+  function optsHTML(g, host) {
+    const o = Object.assign({}, DEF, g.opt || {});
+    const rows = [['vp', 'Victory points', o.vp], ['dice', 'Dice', o.dice === 'balanced' ? 'Balanced' : 'Random'], ['timer', 'Turn timer', o.timer ? o.timer + 's' : 'Off'], ['limit', 'Discard limit', o.limit], ['friendly', 'Friendly Defender', o.friendly ? 'On' : 'Off']];
+    return `<div class="cb-opts">${rows.map(r => host ? `<button class="cb-o" data-do="opt" data-k="${r[0]}"><span>${r[1]}</span><b>${r[2]}</b></button>` : `<div class="cb-o"><span>${r[1]}</span><b>${r[2]}</b></div>`).join('')}</div>`;
   }
   function lobbyHTML(g) {
     const host = ST.role === 'host';
@@ -643,7 +656,7 @@
       <button class="cb-b" data-do="copy">Copy invite link</button>
       <div class="cb-pl">${g.pl.map(p => `<div class="cb-p on" style="--c:${p.col}"><b>${esc(p.name)}</b></div>`).join('')}</div>
       ${host ? `<div class="cb-join"><button class="cb-b" data-do="addbot" ${g.pl.length < 4 ? '' : 'disabled'}>Add CPU</button>${g.pl.some(p => p.bot) ? '<button class="cb-b" data-do="rmbot">Remove CPU</button>' : ''}</div>` : ''}
-      ${host ? `<button class="cb-b" data-do="dmode">Dice: ${g.dmode === 'balanced' ? 'Balanced' : 'Random'}</button>` : `<p class="cb-sub">Dice: ${g.dmode === 'balanced' ? 'Balanced' : 'Random'}</p>`}
+      ${optsHTML(g, host)}
       ${host ? `<button class="cb-b big" data-do="start" ${g.pl.length >= 2 ? '' : 'disabled'}>Start (${g.pl.length}/4)</button>` : '<p class="cb-sub">Waiting for the host</p>'}
       <button class="cb-b sm" data-do="leave">Leave</button></div>`;
   }
@@ -721,7 +734,7 @@
       case 'rmbot': if (ST.role === 'host' && ST.g.phase === 'lobby') { const k = ST.g.pl.map(p => !!p.bot).lastIndexOf(true); if (k > 0) { ST.g.pl.splice(k, 1); ST.toks.splice(k, 1); ST.g.v++; commit(); } } break;
       case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); addBot(); addBot(); addBot(); startGame(); break; }
       case 'roll': doAct({ a: 'roll' }); break;
-      case 'dmode': if (ST.role === 'host' && ST.g.phase === 'lobby') { ST.g.dmode = ST.g.dmode === 'balanced' ? 'random' : 'balanced'; ST.g.v++; commit(); } break;
+      case 'opt': if (ST.role === 'host' && ST.g.phase === 'lobby' && OPTS[D.k]) { const o = ST.g.opt = Object.assign({}, DEF, ST.g.opt || {}), L = OPTS[D.k]; o[D.k] = L[(L.indexOf(o[D.k]) + 1) % L.length]; ST.g.v++; commit(); } break;
       case 'build': V.build = V.build === D.k ? null : D.k; render(); break;
       case 'buy': doAct({ a: 'buy' }); break;
       case 'end': V.build = null; doAct({ a: 'end' }); break;
@@ -777,7 +790,7 @@
       const g = ST.g;
       if (ST.role === 'host' && g && g.dl && g.phase !== 'lobby' && g.phase !== 'over' && Date.now() > g.dl) {
         try { autoMove(g); } catch (e) { /* keep going */ }
-        g.dl = Date.now() + TURN_MS; g.v++; commit();
+        g.dl = Date.now() + turnMs(g); g.v++; commit();
       } else if (ST.role === 'guest' && ST.net && ST.net.up) hello();
     }, 1000);
     if (ST.g && ST.net) render();   // came back to the page while still in a room

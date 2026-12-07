@@ -46,3 +46,4 @@
 .cb-rules{text-align:left;opacity:.85}
 .cb-pulse{animation:cbp 1s ease-in-out infinite}@keyframes cbp{50%{stroke-opacity:.25}}
 .cb-hotl{stroke-width:13}
+.cb-opts{display:grid;gap:6px}.cb-o{display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14px}.cb-o b{color:var(--gold2)}button.cb-o{cursor:pointer}
