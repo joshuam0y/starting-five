@@ -307,6 +307,7 @@
     else if (g.phase === 'main') act(g, t, { a: 'end' });
   }
 
+  window.CB_RULES = { newGame, act, autoMove, vpAll, legalJersey, legalRoad, ratio, VX, ED, HX };
   // ---------- online ----------
   const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
@@ -592,6 +593,15 @@
       else if (now.c > SN.c) p('tick');
       if (now.ph === 'over' && SN.ph !== 'over') p(g.winner === mySeat() ? 'win' : 'lose');
     }
+    const my = mySeat(), me = g && g.pl && g.pl[my];
+    if (now && me && me.res) {
+      const res = Object.assign({}, me.res);
+      if (SN && SN.res && SN.d !== undefined && g.phase !== 'setup') {
+        const gain = RES.filter(r => res[r] > SN.res[r]).map(r => '+' + (res[r] - SN.res[r]) + ' ' + PL[r].n);
+        if (gain.length && now.d !== SN.d) { UI.toast(gain.join('  ')); p('coin'); }
+      }
+      now.res = res;
+    }
     SN = now;
   }
   function render() {
@@ -606,7 +616,7 @@
     if (g.phase === 'lobby') { root.innerHTML = lobbyHTML(g); drawChat(); return; }
     const my = mySeat();
     const d = g.dice, dice = d[0] ? `<span class="cb-die">${d[0]}</span><span class="cb-die">${d[1]}</span>` : '';
-    root.innerHTML = `${playersBar(g, my)}<div class="cb-pr"><span>${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? `<div class="cb-win">${esc(g.pl[g.winner].name)} wins with ${g.pl[g.winner].dev ? '10+' : ''} points<br><button class="cb-b" data-do="leave">Leave room</button></div>` : '<div class="cb-lv"><button class="cb-b sm" data-do="leave">Leave</button></div>'}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
+    root.innerHTML = `${playersBar(g, my)}<div class="cb-pr"><span>${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? `<div class="cb-win">${esc(g.pl[g.winner].name)} wins with ${vpAll(g, g.winner)} points<br><button class="cb-b" data-do="leave">Leave room</button></div>` : '<div class="cb-lv"><button class="cb-b sm" data-do="leave">Leave</button></div>'}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
     drawChat(); tickTimer();
   }
   function drawChat() {
@@ -694,8 +704,8 @@
       ST.miss = 0; tickTimer();
       const g = ST.g;
       if (ST.role === 'host' && g && g.dl && g.phase !== 'lobby' && g.phase !== 'over' && Date.now() > g.dl) {
-        const before = sig(g); try { autoMove(g); } catch (e) { /* keep going */ }
-        g.dl = Date.now() + TURN_MS; if (sig(g) === before) g.turn = g.turn; g.v++; commit();
+        try { autoMove(g); } catch (e) { /* keep going */ }
+        g.dl = Date.now() + TURN_MS; g.v++; commit();
       } else if (ST.role === 'guest' && ST.net && ST.net.up) hello();
     }, 1000);
     if (ST.g && ST.net) render();   // came back to the page while still in a room
