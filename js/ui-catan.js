@@ -665,6 +665,12 @@
       if (roadOn) ED.forEach((E, e) => { if (legalRoad(g, my, e)) { const a = VX[E.a], b = VX[E.b]; s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="cb-hotl" data-e="${e}"/>`; } });
       if (g.phase === 'robber') HX.forEach((H, i) => { if (i !== g.rob) s += `<polygon points="${H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ')}" class="cb-hoth" data-h="${i}"/>`; });
     }
+    if (V.pend) {
+      const q = V.pend; let ax, ay;
+      if (q.k === 'road') { const m = emid(q.id); ax = m.x; ay = m.y; } else if (q.k === 'robber') { ax = HX[q.id].x; ay = HX[q.id].y; } else { ax = VX[q.id].x; ay = VX[q.id].y; }
+      ay = Math.max(-185, ay - 34); ax = Math.max(-170, Math.min(170, ax));
+      s += `<g class="cb-pc" transform="translate(${ax.toFixed(1)},${ay.toFixed(1)})"><rect x="-54" y="-23" width="108" height="46" rx="23" fill="#0b0b0b" stroke="#f3cf5e" stroke-width="2.5"/><g data-do="place" style="cursor:pointer"><circle cx="-28" r="19" fill="#2dc653" stroke="#fff" stroke-width="2"/><text x="-28" y="8" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">&#10003;</text></g><g data-do="unplace" style="cursor:pointer"><circle cx="28" r="19" fill="#e5383b" stroke="#fff" stroke-width="2"/><text x="28" y="8" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">&#10005;</text></g></g>`;
+    }
     return s + '</svg>';
   }
   function playersBar(g, my) {
@@ -698,7 +704,7 @@
   function hintHTML(g, my) {
     if (my === null || my === undefined || g.phase === 'over') return '';
     const you = g.turn === my; let t = '';
-    if (V.pend) t = 'Check the spot, then tap Confirm. Tap another glowing spot to change it.';
+    if (V.pend) t = 'Tap the green check on the board to place it, or the red X to cancel. Tap another glowing spot to move it.';
     else if (g.phase === 'setup') t = you ? (g.setup.step === 'jersey' ? 'Tap a glowing dot to place your jersey. It earns cards from the tiles touching it, so pick tiles with good numbers (6 and 8 roll most).' : 'Tap a glowing line next to your jersey to place a pass (road).') : 'Wait for your turn to place.';
     else if (g.phase === 'roll') t = you ? 'Tap ROLL. Every tile with the rolled number pays one card to each jersey touching it.' : '';
     else if (g.phase === 'main' && you) t = V.build ? 'Tap a glowing spot on the board, then Confirm.' : 'Spend cards to build: a Pass links your jerseys, a Jersey is +1 point, a Trophy upgrades a jersey for +2. Missing a card? Trade. Tap End turn when done.';
@@ -709,7 +715,7 @@
   }
   function barHTML(g, my) {
     const me = g.pl[my]; if (!me || g.turn !== my) return '';
-    if (V.pend) { const nm = { jersey: 'jersey', trophy: 'trophy', road: 'pass', robber: 'the Defender' }[V.pend.k]; return `<div class="cb-bar cb-conf"><span class="cb-dv">Put ${nm} here?</span><button class="cb-b big" data-do="place">Confirm</button><button class="cb-b" data-do="unplace">Cancel</button></div>`; }
+    if (V.pend) return '';
     let h = '';
     if (g.phase === 'roll') h += `<button class="cb-b big" data-do="roll">ROLL</button>`;
     if (g.free > 0) h += `<span class="cb-dv">Free passes: ${g.free}</span><button class="cb-b" data-do="freeDone">Done</button>`;
