@@ -269,3 +269,23 @@ body.cb-lock{overflow:hidden;overscroll-behavior:none}
 .cb-stk u{display:block;width:7px;height:12px;border-radius:2px;background:linear-gradient(160deg,#f3cf5e,#a8861a);border:1px solid #fff3b0;margin-left:-3px}
 .cb-ann{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:3000;pointer-events:none;background:rgba(0,0,0,.85);color:#ffb000;border:2px solid #f3cf5e;border-radius:14px;padding:14px 22px;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:22px;text-transform:uppercase;letter-spacing:.04em;text-align:center;animation:cbann 2s ease-out forwards;max-width:90vw}
 @keyframes cbann{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+
+/* wide screens: board centered on the court and as big as the height allows, controls in side columns */
+@media(min-width:900px){
+ #cb-root.cb-arena{--hand:132px}
+ #cb-root.cb-arena .cb-bw{left:0;right:0;top:46px;bottom:calc(var(--hand) - 8px)}
+ #cb-root.cb-arena .cb-pl{top:52px;left:10px;width:240px;max-height:calc(100% - 200px)}
+ #cb-root.cb-arena .cb-pr{left:auto;right:10px;width:290px;top:52px}
+ #cb-root.cb-arena .cb-hint{left:auto;right:10px;width:290px;top:90px;height:auto;min-height:60px;white-space:normal;line-height:1.35;padding:8px 10px;display:block;overflow:visible;text-overflow:clip}
+ #cb-root.cb-arena .cb-bw .cb-dbig{top:auto;bottom:8px;right:auto;left:260px}
+ #cb-root.cb-arena .cb-bar{left:auto;right:10px;width:290px;top:170px;bottom:auto;height:auto;min-height:0;max-height:none;flex-direction:column;gap:6px;overflow:visible}
+ #cb-root.cb-arena .cb-bar:empty{display:none}
+ #cb-root.cb-arena .cb-bar .cb-b{flex:0 0 46px;width:100%}
+ #cb-root.cb-arena .cb-bar .cb-b.big{flex:0 0 70px;font-size:26px}
+ #cb-root.cb-arena .cb-dvs{left:auto;right:10px;width:290px;bottom:auto;top:auto;bottom:calc(var(--hand) + 8px);height:auto;min-height:0;max-height:none;flex-wrap:wrap;overflow:visible}
+ #cb-root.cb-arena .cb-hand{height:var(--hand);min-height:var(--hand);max-height:var(--hand)}
+ #cb-root.cb-arena .cb-fan .cb-card{flex-basis:84px}
+}
+
+#cb-root.cb-arena .cb-hand{bottom:10px}
+@media(min-width:900px){#cb-root.cb-arena .cb-bw .cb-dbig{left:auto;right:320px;bottom:14px}#cb-root.cb-arena .cb-bw{bottom:calc(var(--hand) + 2px)}}
