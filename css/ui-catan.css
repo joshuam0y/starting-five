@@ -112,3 +112,5 @@ body.cb-lock{overflow:hidden;overscroll-behavior:none}
 .cb-conf2{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .cb-conf2 i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cbfall linear infinite}
 @keyframes cbfall{to{transform:translateY(105vh) rotate(720deg)}}
+.cb-fs .cb-p b{font-size:12px}.cb-fs .cb-vp{margin-left:auto}.cb-tbs{display:none}@media(min-width:560px){.cb-tbs{display:block}}
+.cb-join .cb-b{flex:1}

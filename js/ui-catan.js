@@ -650,7 +650,7 @@
   function playersBar(g, my) {
     return `<div class="cb-pl">${g.pl.map((p, i) => {
       const cards = total(p), devs = p.dev.length + p.nd.length;
-      return `<div class="cb-p${g.turn === i ? ' on' : ''}${i === my ? ' me' : ''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span class="cb-vp">${i === my ? vpAll(g, i) : vpPub(g, i)} pts</span><small>${cards} cards | ${devs} playbook | ${p.kn} timeouts</small>${g.longest === i ? '<em>CHAIN ' + chain(g, i) + '</em>' : ''}${g.army === i ? '<em>TIMEOUTS</em>' : ''}</div>`;
+      return `<div class="cb-p${g.turn === i ? ' on' : ''}${i === my ? ' me' : ''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span class="cb-vp">${i === my ? vpAll(g, i) : vpPub(g, i)} pts</span><small>${cards} cards${devs ? ' | ' + devs + ' playbook' : ''}${p.kn ? ' | ' + p.kn + ' timeouts' : ''}</small>${g.longest === i ? '<em>CHAIN ' + chain(g, i) + '</em>' : ''}${g.army === i ? '<em>TIMEOUTS</em>' : ''}</div>`;
     }).join('')}</div>`;
   }
   function handHTML(g, my) {
@@ -749,7 +749,8 @@
     const h = lsGet('cb_host'), gs = lsGet('cb_guest'), nm = ST.name || localStorage.getItem('cb_name') || '';
     return `<div class="cb-home"><h2>COURT BUILDER</h2><p class="cb-sub">2 to 4 players online. LeBron, Curry, KD, Harden, Westbrook.</p>
       <input id="cb-name" maxlength="14" placeholder="Your name" value="${esc(nm)}">
-      <button class="cb-b big" data-do="solo">Play vs CPU</button>
+      <div class="cb-sub">Play vs CPU</div>
+      <div class="cb-join"><button class="cb-b big" data-do="solo" data-n="1">1v1</button><button class="cb-b big" data-do="solo" data-n="2">3 players</button><button class="cb-b big" data-do="solo" data-n="3">4 players</button></div>
       <button class="cb-b big" data-do="create">Create room</button>
       <div class="cb-join"><input id="cb-code" maxlength="4" placeholder="CODE" value="${esc((ST.pre || '').toUpperCase())}"><button class="cb-b big" data-do="join">Join</button></div>
       <div class="cb-how"><b>How to win</b><ol><li>Place 2 jerseys and 2 passes.</li><li>Each turn, roll. Tiles with that number pay you cards (the five stars).</li><li>Spend cards to build passes, jerseys and trophies.</li><li>First to the point goal wins: jersey 1, trophy 2.</li></ol></div>
@@ -814,7 +815,7 @@
     if (g.phase === 'lobby') { V.seen = {}; V.seenOn = false; V.sd = undefined; root.innerHTML = lobbyHTML(g); drawChat(); return; }
     const my = mySeat();
     const d = g.dice, ds = d.join(), rolled = V.sd !== undefined && V.sd !== ds && d[0], dice = d[0] ? `<span class="cb-die${rolled ? ' cb-roll' : ''}">${d[0]}</span><span class="cb-die${rolled ? ' cb-roll' : ''}">${d[1]}</span>` : ''; V.sd = ds;
-    root.innerHTML = `<div class="cb-tb"><span class="cb-rc" data-do="copycode">Room ${esc(ST.code)}</span><span class="cb-tbs"><b>GOAL ${g.opt.vp} pts</b> | Jersey 1 | Trophy 2 | Chain 2 | Timeouts 2</span><button class="cb-b sm" data-do="chattog">Chat <i id="cb-ub"></i></button><button class="cb-b sm" data-do="leave">Leave</button></div>${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${hintHTML(g, my)}${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? endHTML(g, my) : ''}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
+    root.innerHTML = `<div class="cb-tb"><span class="cb-rc" data-do="copycode">Room ${esc(ST.code)}</span><span class="cb-tbs"><b>GOAL ${g.opt.vp} pts</b> | Jersey 1 | Trophy 2 | Chain 2 | Timeouts 2</span><button class="cb-b sm" data-do="snd" id="cb-snd">${window.SFX && window.SFX.on === false ? 'Sound off' : 'Sound on'}</button><button class="cb-b sm" data-do="chattog">Chat <i id="cb-ub"></i></button><button class="cb-b sm" data-do="leave">Leave</button></div>${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${hintHTML(g, my)}${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? endHTML(g, my) : ''}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
     V.seenOn = true; drawChat(); tickTimer();
     if (V.cf) root.insertAdjacentHTML('beforeend', cfHTML());
   }
@@ -871,7 +872,7 @@
       case 'rematch': if (ST.role === 'host' && g.phase === 'over') { ST.g = { v: g.v + 1, phase: 'lobby', pl: g.pl.map(q => ({ name: q.name, col: q.col, bot: q.bot, rdy: !!q.bot })), chat: g.chat, opt: g.opt, hs: ST.hostSeat, ep: g.ep || 0 }; commit(); } break;
       case 'addbot': if (ST.role === 'host' && ST.g.phase === 'lobby' && ST.g.pl.length < (ST.g.opt.maxp || 4)) { addBot(); commit(); } break;
       case 'rmbot': if (ST.role === 'host' && ST.g.phase === 'lobby') { const k = ST.g.pl.map(p => !!p.bot).lastIndexOf(true); if (k > 0) { ST.g.pl.splice(k, 1); ST.toks.splice(k, 1); ST.g.v++; commit(); } } break;
-      case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); ST.g.pl[0].rdy = true; addBot(); addBot(); addBot(); startGame(); break; }
+      case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); ST.g.pl[0].rdy = true; for (let q = 0; q < Math.max(1, Math.min(3, +D.n || 3)); q++) addBot(); autoOpts(ST.g); startGame(); break; }
       case 'place': {
         const q = V.pend; V.pend = null; if (!q) break;
         if (q.k === 'road') { if (!(g.free > 1)) V.build = null; doAct({ a: 'road', e: q.id }); }
@@ -916,6 +917,7 @@
       case 'pickok': { const x = V.pk[0], y = V.pk[1]; ask('Take ' + PL[x].n + ' and ' + PL[y].n + '?', () => { doAct({ a: 'play', c: 'pick', x, y }); V.modal = null; V.pk = []; render(); }); break; }
       case 'takeres': ask('Take every ' + PL[r].n + ' card from the other players?', () => { doAct({ a: 'play', c: 'take', r }); V.modal = null; render(); }); break;
       case 'chat': sendChat(); break;
+      case 'snd': { if (window.SFX) { window.SFX.set(!window.SFX.on); if (window.SFX.on) window.SFX.play('tick'); } t.textContent = window.SFX && window.SFX.on === false ? 'Sound off' : 'Sound on'; break; }
       case 'chattog': V.chatOpen = !V.chatOpen; render(); break;
       case 'quick': doAct({ a: 'chat', text: D.q }); break;
       case 'ctab': V.ct = D.t; V.cseen = V.cseen || {}; drawChat(); break;

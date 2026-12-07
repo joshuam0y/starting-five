@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 763, t: 'Court Builder: play vs CPU as 1v1, 3 players or 4 players; sound on/off button.' },
   { v: 762, t: 'Court Builder: ready up, confirm every move, clearer goal and hints, easier how to play, better chat with quick replies, nicer board graphics, locked full screen game, shorter clocks for roads, new You Won / You Lost screen.' },
   { v: 760, t: 'How to play: new Court Builder guide, and the main menu help lists it.' },
   { v: 759, t: 'Court Builder: 1v1 defaults to 15 points and discard at 9; 3 to 4 players default to 10 and 7.' },
