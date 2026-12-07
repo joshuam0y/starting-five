@@ -500,7 +500,8 @@
   const portOf = (g, v) => { let r = null; g.ports.forEach(pt => { if (ED[pt.e].a === v || ED[pt.e].b === v) r = pt.t; }); return r; };
   function botPlan(g, i) {
     const lvl = g.opt.cpu || 'medium', me = g.pl[i], vs = () => VX.map((x, v) => v);
-    const vScore = (gg, v) => { let sc = vScoreBase(gg, v); const pt = portOf(gg, v); if (pt && lvl === 'hard') sc += pt === '3' ? 1 : (VX[v].h.some(h => gg.hx[h].t === pt) ? 3 : 0.5); return sc; };
+    const mine = new Set(); Object.keys(g.jer).forEach(v => { if (g.jer[v].p === i) VX[v].h.forEach(h => mine.add(g.hx[h].t)); });
+    const vScore = (gg, v) => { let sc = vScoreBase(gg, v); if (lvl !== 'easy' && g.phase === 'setup') VX[v].h.forEach(h => { const t = g.hx[h].t; if (t !== 'D' && !mine.has(t)) sc += 1.1; }); const pt = portOf(gg, v); if (pt && lvl === 'hard') sc += pt === '3' ? 1 : (VX[v].h.some(h => gg.hx[h].t === pt) ? 3 : 0.5); return sc; };
     if (g.phase === 'setup') {
       if (g.setup.step === 'jersey') return { a: 'jersey', v: best(vs().filter(v => legalJersey(g, i, v, true)), v => vScore(g, v)) };
       const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e));
@@ -513,8 +514,14 @@
       return { a: 'robber', h };
     }
     if (g.phase !== 'main') return null;
+    const pickRoad = es => {
+      if (lvl !== 'hard') return best(es, e => Math.max(vScore(g, ED[e].a), vScore(g, ED[e].b)));
+      const open = vs().filter(v => !g.jer[v] && !VX[v].n.some(n => g.jer[n])).sort((a, b) => vScore(g, b) - vScore(g, a)).slice(0, 5);
+      const dist = open.map(t => { const d = new Array(VX.length).fill(99); d[t] = 0; const q = [t]; while (q.length) { const v = q.shift(); VX[v].e.forEach(e => { if (g.rd[e] !== undefined && g.rd[e] !== i) return; const u = ED[e].a === v ? ED[e].b : ED[e].a; if (d[u] > d[v] + 1) { d[u] = d[v] + 1; q.push(u); } }); } return d; });
+      return best(es, e => Math.max.apply(null, open.map((t, k) => vScore(g, t) / (1 + Math.min(dist[k][ED[e].a], dist[k][ED[e].b])))));
+    };
     const jspots = vs().filter(v => legalJersey(g, i, v, false));
-    if (g.free > 0) { const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e)); return es.length ? { a: 'road', e: best(es, e => Math.max(vScore(g, ED[e].a), vScore(g, ED[e].b))) } : { a: 'freeDone' }; }
+    if (g.free > 0) { const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e)); return es.length ? { a: 'road', e: pickRoad(es) } : { a: 'freeDone' }; }
     if (g.offer && g.offer.from === i) {
       const y = Object.keys(g.offer.resp).find(k => g.offer.resp[k] === 'y');
       if (y !== undefined) return { a: 'confirm', with: +y };
@@ -530,7 +537,7 @@
     if (g.opt.playbook !== false && can(me, COST.dev) && g.deck.length) return { a: 'buy' };
     if (!jspots.length && can(me, COST.road) && roads(g, i) < 12) {
       const es = ED.map((x, e) => e).filter(e => legalRoad(g, i, e));
-      if (es.length) return { a: 'road', e: best(es, e => { const far = v => (g.jer[v] || VX[v].n.some(n => g.jer[n])) ? 0 : vScore(g, v); return Math.max(far(ED[e].a), far(ED[e].b)); }) };
+      if (es.length) return { a: 'road', e: lvl === 'hard' ? pickRoad(es) : best(es, e => { const far = v => (g.jer[v] || VX[v].n.some(n => g.jer[n])) ? 0 : vScore(g, v); return Math.max(far(ED[e].a), far(ED[e].b)); }) };
     }
     const goal = jspots.length || owned(g, i, 0) < 2 ? COST.jersey : COST.trophy;
     const need = RES.filter(r => (goal[r] | 0) > me.res[r] && g.bank[r] > 0);
@@ -552,7 +559,16 @@
     const run = (i, a) => { hostAct(i, a); if (g.v === v0) { ST.bf = (ST.bf || 0) + 1; if (ST.bf >= 2) { try { autoMove(g); } catch (e) { /* skip */ } g.dl = dlFor(g, g.phase); g.v++; commit(); ST.bf = 0; } } else ST.bf = 0; };
     if (g.phase === 'discard') {
       const k = Object.keys(g.disc || {}).find(q => g.pl[q].bot);
-      if (k !== undefined) { const p = g.pl[k], x = zero(); let need = g.disc[k]; while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } } run(+k, { a: 'discard', res: x }); }
+      if (k !== undefined) {
+        const p = g.pl[k], x = zero(); let need = g.disc[k]; const smart = (g.opt.cpu || 'medium') !== 'easy';
+        const keep = Object.assign({}, COST.jersey); RES.forEach(r => { if (COST.trophy[r]) keep[r] = (keep[r] | 0) + 1; });
+        while (need > 0) {
+          let br = null, bs = -99;
+          RES.forEach(r => { const have = p.res[r] - x[r]; if (have <= 0) return; const sc = smart ? have - (keep[r] | 0) + Math.random() * 0.1 : Math.random(); if (sc > bs) { bs = sc; br = r; } });
+          x[br]++; need--;
+        }
+        run(+k, { a: 'discard', res: x });
+      }
       return;
     }
     if (g.offer) {
@@ -754,6 +770,7 @@
     return `<div class="cb-home"><h2>COURT BUILDER</h2><p class="cb-sub">2 to 4 players online. LeBron, Curry, KD, Harden, Westbrook.</p>
       <input id="cb-name" maxlength="14" placeholder="Your name" value="${esc(nm)}">
       <div class="cb-sub">Play vs CPU</div>
+      <div class="cb-join cb-lvl">${['easy', 'medium', 'hard'].map(l => `<button class="cb-b${(localStorage.getItem('cb_cpu') || 'medium') === l ? ' on' : ''}" data-do="lvl" data-l="${l}">${l.charAt(0).toUpperCase() + l.slice(1)}</button>`).join('')}</div>
       <div class="cb-join"><button class="cb-b big" data-do="solo" data-n="1">1v1</button><button class="cb-b big" data-do="solo" data-n="2">3 players</button><button class="cb-b big" data-do="solo" data-n="3">4 players</button></div>
       <button class="cb-b big" data-do="create">Create room</button>
       <div class="cb-join"><input id="cb-code" maxlength="4" placeholder="CODE" value="${esc((ST.pre || '').toUpperCase())}"><button class="cb-b big" data-do="join">Join</button></div>
@@ -876,7 +893,7 @@
       case 'rematch': if (ST.role === 'host' && g.phase === 'over') { ST.g = { v: g.v + 1, phase: 'lobby', pl: g.pl.map(q => ({ name: q.name, col: q.col, bot: q.bot, rdy: !!q.bot })), chat: g.chat, opt: g.opt, hs: ST.hostSeat, ep: g.ep || 0 }; commit(); } break;
       case 'addbot': if (ST.role === 'host' && ST.g.phase === 'lobby' && ST.g.pl.length < (ST.g.opt.maxp || 4)) { addBot(); commit(); } break;
       case 'rmbot': if (ST.role === 'host' && ST.g.phase === 'lobby') { const k = ST.g.pl.map(p => !!p.bot).lastIndexOf(true); if (k > 0) { ST.g.pl.splice(k, 1); ST.toks.splice(k, 1); ST.g.v++; commit(); } } break;
-      case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); ST.g.pl[0].rdy = true; for (let q = 0; q < Math.max(1, Math.min(3, +D.n || 3)); q++) addBot(); autoOpts(ST.g); startGame(); break; }
+      case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); ST.g.opt.cpu = localStorage.getItem('cb_cpu') || 'medium'; ST.g.pl[0].rdy = true; for (let q = 0; q < Math.max(1, Math.min(3, +D.n || 3)); q++) addBot(); autoOpts(ST.g); startGame(); break; }
       case 'place': {
         const q = V.pend; V.pend = null; if (!q) break;
         if (q.k === 'road') { if (!(g.free > 1)) V.build = null; doAct({ a: 'road', e: q.id }); }
@@ -885,6 +902,7 @@
         break;
       }
       case 'unplace': V.pend = null; render(); break;
+      case 'lvl': try { localStorage.setItem('cb_cpu', D.l); } catch (x) { /* private */ } render(); break;
       case 'ready': doAct({ a: 'ready' }); break;
       case 'roll': doAct({ a: 'roll' }); break;
       case 'opt': if (ST.role === 'host' && ST.g.phase === 'lobby' && OPTS[D.k]) { const o = ST.g.opt = Object.assign({}, DEF, ST.g.opt || {}), L = OPTS[D.k]; let ix = L.indexOf(o[D.k]); for (let q = 0; q < L.length; q++) { ix = (ix + 1) % L.length; if (D.k !== 'maxp' || L[ix] >= ST.g.pl.length) break; } o[D.k] = L[ix]; if (D.k === 'vp' || D.k === 'limit' || D.k === 'friendly') o.man = Object.assign({}, o.man, { [D.k]: 1 }); ST.g.v++; commit(); } break;
