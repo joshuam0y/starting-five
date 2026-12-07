@@ -393,7 +393,16 @@
     const copy = Object.assign({}, g, { rem: g.dl ? g.dl - Date.now() : 0 });
     send({ t: 'state', g: copy });
   }
+  // 3 or 4 players: 10 points, discard over 7, no friendly Defender. 1v1: 15 points, discard over 9, friendly Defender.
+  // A setting the host changed by hand is left alone.
+  function autoOpts(g) {
+    if (!g || g.phase !== 'lobby') return;
+    g.opt = Object.assign({}, DEF, g.opt || {});
+    const man = g.opt.man || {}, v = g.pl.length === 2 ? { vp: 15, limit: 9, friendly: true } : { vp: 10, limit: 7, friendly: false };
+    Object.keys(v).forEach(k => { if (!man[k]) g.opt[k] = v[k]; });
+  }
   function commit() {
+    autoOpts(ST.g);
     lsSet('cb_host', { code: ST.code, g: ST.g, toks: ST.toks, name: ST.name });
     broadcast(); render();
   }
@@ -793,7 +802,7 @@
       case 'rmbot': if (ST.role === 'host' && ST.g.phase === 'lobby') { const k = ST.g.pl.map(p => !!p.bot).lastIndexOf(true); if (k > 0) { ST.g.pl.splice(k, 1); ST.toks.splice(k, 1); ST.g.v++; commit(); } } break;
       case 'solo': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); addBot(); addBot(); addBot(); startGame(); break; }
       case 'roll': doAct({ a: 'roll' }); break;
-      case 'opt': if (ST.role === 'host' && ST.g.phase === 'lobby' && OPTS[D.k]) { const o = ST.g.opt = Object.assign({}, DEF, ST.g.opt || {}), L = OPTS[D.k]; let ix = L.indexOf(o[D.k]); for (let q = 0; q < L.length; q++) { ix = (ix + 1) % L.length; if (D.k !== 'maxp' || L[ix] >= ST.g.pl.length) break; } o[D.k] = L[ix]; ST.g.v++; commit(); } break;
+      case 'opt': if (ST.role === 'host' && ST.g.phase === 'lobby' && OPTS[D.k]) { const o = ST.g.opt = Object.assign({}, DEF, ST.g.opt || {}), L = OPTS[D.k]; let ix = L.indexOf(o[D.k]); for (let q = 0; q < L.length; q++) { ix = (ix + 1) % L.length; if (D.k !== 'maxp' || L[ix] >= ST.g.pl.length) break; } o[D.k] = L[ix]; if (D.k === 'vp' || D.k === 'limit' || D.k === 'friendly') o.man = Object.assign({}, o.man, { [D.k]: 1 }); ST.g.v++; commit(); } break;
       case 'build': V.build = V.build === D.k ? null : D.k; render(); break;
       case 'buy': doAct({ a: 'buy' }); break;
       case 'end': V.build = null; doAct({ a: 'end' }); break;

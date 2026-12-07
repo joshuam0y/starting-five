@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 759, t: 'Court Builder: 1v1 defaults to 15 points and discard at 9; 3 to 4 players default to 10 and 7.' },
   { v: 758, t: 'Court Builder: big room code, plus new settings (max players, map, starting cards, trading, playbook).' },
   { v: 757, t: 'Court Builder: arena court board, CPU levels, rematch, spectators, and the game survives if the host leaves.' },
   { v: 756, t: 'Court Builder room settings: points to win, dice, turn timer, discard limit, friendly Defender.' },
