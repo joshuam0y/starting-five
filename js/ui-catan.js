@@ -164,7 +164,12 @@
       case 'chat': g.chat.push({ p: i, t: String(a.text || '').slice(0, 140) }); if (g.chat.length > 60) g.chat.shift(); return null;
       case 'roll': {
         if (!cur || g.phase !== 'roll') return 'Not now';
-        const d1 = 1 + rnd(6), d2 = 1 + rnd(6), s = d1 + d2; g.dice = [d1, d2]; say(g, me.name + ' rolled ' + s);
+        let d1, d2;
+        if (g.dmode === 'balanced') {
+          if (!g.dd || !g.dd.length) { g.dd = []; for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) g.dd.push([x, y]); shuffle(g.dd); }
+          const pr = g.dd.pop(); d1 = pr[0]; d2 = pr[1];
+        } else { d1 = 1 + rnd(6); d2 = 1 + rnd(6); }
+        const s = d1 + d2; g.dice = [d1, d2]; say(g, me.name + ' rolled ' + s);
         if (s === 7) {
           g.disc = {}; g.pl.forEach((p, k) => { const t = total(p); if (t > 7) g.disc[k] = Math.floor(t / 2); });
           g.ret = 'main'; g.phase = Object.keys(g.disc).length ? 'discard' : 'robber';
@@ -366,7 +371,7 @@
   const hello = () => send({ t: 'hello', name: ST.name, tok: ST.tok, v: ST.g ? ST.g.v : 0 });
   function broadcast() {
     const g = ST.g; if (!g || ST.role !== 'host') return;
-    const copy = Object.assign({}, g, { rem: g.dl ? g.dl - Date.now() : 0, dn: g.deck ? g.deck.length : 0, deck: undefined });
+    const copy = Object.assign({}, g, { rem: g.dl ? g.dl - Date.now() : 0, dn: g.deck ? g.deck.length : 0, deck: undefined, dd: undefined });
     send({ t: 'state', g: copy });
   }
   function commit() {
@@ -577,6 +582,7 @@
     return `<div class="cb-home"><h2>ROOM ${esc(ST.code)}</h2><p class="cb-sub">${ST.net && ST.net.up ? 'Share the code or link' : 'Connecting...'}</p>
       <button class="cb-b" data-do="copy">Copy invite link</button>
       <div class="cb-pl">${g.pl.map(p => `<div class="cb-p on" style="--c:${p.col}"><b>${esc(p.name)}</b></div>`).join('')}</div>
+      ${host ? `<button class="cb-b" data-do="dmode">Dice: ${g.dmode === 'balanced' ? 'Balanced' : 'Random'}</button>` : `<p class="cb-sub">Dice: ${g.dmode === 'balanced' ? 'Balanced' : 'Random'}</p>`}
       ${host ? `<button class="cb-b big" data-do="start" ${g.pl.length >= 2 ? '' : 'disabled'}>Start (${g.pl.length}/4)</button>` : '<p class="cb-sub">Waiting for the host</p>'}
       <button class="cb-b sm" data-do="leave">Leave</button></div>`;
   }
@@ -649,8 +655,9 @@
       case 'rejoin': { const s = lsGet('cb_guest'); if (s) startGuest(s.name, s.code, s.tok); break; }
       case 'leave': leave(); break;
       case 'copy': { const u = location.origin + location.pathname + '#/catan/' + ST.code; try { navigator.clipboard.writeText(u); UI.toast('Link copied'); } catch (x) { UI.toast(u); } break; }
-      case 'start': { if (ST.role !== 'host' || ST.g.pl.length < 2) break; const old = ST.g; ST.g = newGame(old.pl); ST.g.chat = old.chat; say(ST.g, 'Game on'); commit(); break; }
+      case 'start': { if (ST.role !== 'host' || ST.g.pl.length < 2) break; const old = ST.g; ST.g = newGame(old.pl); ST.g.dmode = old.dmode || 'random'; ST.g.chat = old.chat; say(ST.g, 'Game on'); commit(); break; }
       case 'roll': doAct({ a: 'roll' }); break;
+      case 'dmode': if (ST.role === 'host' && ST.g.phase === 'lobby') { ST.g.dmode = ST.g.dmode === 'balanced' ? 'random' : 'balanced'; ST.g.v++; commit(); } break;
       case 'build': V.build = V.build === D.k ? null : D.k; render(); break;
       case 'buy': doAct({ a: 'buy' }); break;
       case 'end': V.build = null; doAct({ a: 'end' }); break;
