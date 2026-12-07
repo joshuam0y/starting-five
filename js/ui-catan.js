@@ -676,7 +676,7 @@
       const q = V.pend; let ax, ay;
       if (q.k === 'road') { const m = emid(q.id); ax = m.x; ay = m.y; } else if (q.k === 'robber') { ax = HX[q.id].x; ay = HX[q.id].y; } else { ax = VX[q.id].x; ay = VX[q.id].y; }
       ay = Math.max(-185, ay - 34); ax = Math.max(-170, Math.min(170, ax));
-      s += `<g class="cb-pc" transform="translate(${ax.toFixed(1)},${ay.toFixed(1)})"><rect x="-54" y="-23" width="108" height="46" rx="23" fill="#0b0b0b" stroke="#f3cf5e" stroke-width="2.5"/><g data-do="place" style="cursor:pointer"><circle cx="-28" r="19" fill="#2dc653" stroke="#fff" stroke-width="2"/><text x="-28" y="8" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">&#10003;</text></g><g data-do="unplace" style="cursor:pointer"><circle cx="28" r="19" fill="#e5383b" stroke="#fff" stroke-width="2"/><text x="28" y="8" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">&#10005;</text></g></g>`;
+      s += `<g transform="translate(${ax.toFixed(1)},${ay.toFixed(1)})" style="animation:none;transition:none"><rect x="-54" y="-23" width="108" height="46" rx="23" fill="#0b0b0b" stroke="#f3cf5e" stroke-width="2.5"/><g data-do="place" style="cursor:pointer"><circle cx="-28" r="19" fill="#2dc653" stroke="#fff" stroke-width="2"/><text x="-28" y="8" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">&#10003;</text></g><g data-do="unplace" style="cursor:pointer"><circle cx="28" r="19" fill="#e5383b" stroke="#fff" stroke-width="2"/><text x="28" y="8" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">&#10005;</text></g></g>`;
     }
     return s + '</svg>';
   }

@@ -143,7 +143,6 @@ body.cb-lock{overflow:hidden;overscroll-behavior:none}
  .cb-fs .cb-offer{grid-column:2;grid-row:5}.cb-fs .cb-bar{grid-column:2;grid-row:6}.cb-fs .cb-dvs{grid-column:2;grid-row:7}.cb-fs .cb-hand{grid-column:2;grid-row:8;max-width:640px;justify-self:center;width:100%}
  .cb-fs .cb-card .cb-face{aspect-ratio:1.8}
 }
-.cb-pc{animation:cbpop .25s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
 
 /* roll and build buttons float over the board so they are always on screen */
 .cb-pc{animation:none!important}
