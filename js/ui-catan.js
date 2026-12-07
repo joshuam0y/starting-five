@@ -173,6 +173,11 @@
     if (!g.opt.friendly) return true;
     return !HX[h].v.some(v => { const j = g.jer[v]; return j && j.p !== i && vpPub(g, j.p) <= 2; });
   }
+  // tiles the Defender may go to: with Friendly Defender, never onto a player with 2 points or less (unless every tile is blocked)
+  function robTiles(g, i) {
+    const all = HX.map((x, k) => k).filter(k => k !== g.rob), ok = all.filter(k => robOk(g, i, k));
+    return ok.length ? ok : all;
+  }
   function steal(g, i, k) {
     const v = g.pl[k], hand = []; RES.forEach(r => { for (let n = 0; n < v.res[r]; n++) hand.push(r); });
     if (hand.length) { const r = hand[rnd(hand.length)]; v.res[r]--; g.pl[i].res[r]++; say(g, g.pl[i].name + ' stole a card from ' + v.name); }
@@ -215,7 +220,7 @@
       case 'robber': {
         if (!cur || g.phase !== 'robber') return 'Not now';
         if (!(a.h >= 0 && a.h < 19) || a.h === g.rob) return 'Pick another spot';
-        if (!robOk(g, i, a.h)) return 'Friendly Defender: that player has 2 points or less';
+        if (!robTiles(g, i).includes(a.h)) return 'Friendly Defender: that player has 2 points or less';
         g.rob = a.h;
         const vic = []; HX[a.h].v.forEach(v => { const j = g.jer[v]; if (j && j.p !== i && total(g.pl[j.p]) > 0 && !vic.includes(j.p)) vic.push(j.p); });
         if (!vic.length) g.phase = g.ret || 'main'; else if (vic.length === 1) steal(g, i, vic[0]); else { g.phase = 'steal'; g.vic = vic; }
@@ -337,7 +342,7 @@
         while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } }
         act(g, +k, { a: 'discard', res: x });
       });
-    } else if (g.phase === 'robber') { let o = HX.map((x, k) => k).filter(k => k !== g.rob && robOk(g, t, k)); if (!o.length) o = HX.map((x, k) => k).filter(k => k !== g.rob); act(g, t, { a: 'robber', h: o[rnd(o.length)] }); }
+    } else if (g.phase === 'robber') { const o = robTiles(g, t); act(g, t, { a: 'robber', h: o[rnd(o.length)] }); }
     else if (g.phase === 'steal') act(g, t, { a: 'steal', p: g.vic[0] });
     else if (g.phase === 'main') act(g, t, { a: 'end' });
   }
@@ -511,7 +516,7 @@
     if (g.phase === 'roll') return { a: 'roll' };
     if (g.phase === 'steal') return { a: 'steal', p: lvl === 'hard' ? best(g.vic, k => vpPub(g, k) + total(g.pl[k]) / 10) : g.vic[0] };
     if (g.phase === 'robber') {
-      const h = best(HX.map((x, k) => k).filter(k => k !== g.rob && robOk(g, i, k)), k => { let sc = Math.random(); if (lvl === 'easy') return sc; HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1 + (lvl === 'hard' ? vpPub(g, j.p) / 4 : 0)) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
+      const h = best(robTiles(g, i), k => { let sc = Math.random(); if (lvl === 'easy') return sc; HX[k].v.forEach(v => { const j = g.jer[v]; if (j) sc += (j.p === i ? -2 : 1 + (lvl === 'hard' ? vpPub(g, j.p) / 4 : 0)) * (j.c ? 2 : 1) * pips(g.hx[k]); }); return sc; });
       return { a: 'robber', h };
     }
     if (g.phase !== 'main') return null;
@@ -613,7 +618,7 @@
   }
   function boardSVG(g, my) {
     const you = g.turn === my;
-    let s = `<svg class="cb-board" viewBox="-235 -215 470 430"><defs> ${RES.map(r => `<radialGradient id="gr${r}" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="${mix(PL[r].col, 0.38)}"/><stop offset=".6" stop-color="${PL[r].col}"/><stop offset="1" stop-color="${mix(PL[r].col, -0.3)}"/></radialGradient>`).join('')}<radialGradient id="grD" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e6c88f"/><stop offset="1" stop-color="#b98e55"/></radialGradient><linearGradient id="cbo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b7ab8"/><stop offset="1" stop-color="#1a4f80"/></linearGradient><pattern id="cbwv" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M0 11q11.5-9 23 0t23 0" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2"/></pattern><radialGradient id="cbv" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient><filter id="cbsh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="2.6" flood-color="#000" flood-opacity=".55"/></filter><pattern id="cbw" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#c9924e"/><path d="M0 11h44M0 22h44M0 33h44" stroke="#a9772f" stroke-width="1.2"/><path d="M14 0v11M30 11v11M8 22v11M36 33v11" stroke="#a9772f" stroke-width="1"/></pattern><clipPath id="cbc"><circle r="22"/></clipPath><clipPath id="cbs"><circle cy="-5" r="9"/></clipPath></defs><rect x="-1400" y="-1400" width="2800" height="2800" fill="url(#cbw)"/><rect x="-235" y="-215" width="470" height="430" fill="url(#cbv)"/><g fill="none" stroke="#f6f0e0" stroke-opacity=".75" stroke-width="3"><rect x="-226" y="-206" width="452" height="412"/><line x1="0" y1="-206" x2="0" y2="206"/><circle r="72"/><rect x="-226" y="-62" width="96" height="124"/><rect x="130" y="-62" width="96" height="124"/><path d="M-226 -150A190 190 0 0 1 -226 150"/><path d="M226 150A190 190 0 0 1 226 -150"/></g>`;
+    let s = `<svg class="cb-board" viewBox="-226 -208 452 416"><defs> ${RES.map(r => `<radialGradient id="gr${r}" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="${mix(PL[r].col, 0.38)}"/><stop offset=".6" stop-color="${PL[r].col}"/><stop offset="1" stop-color="${mix(PL[r].col, -0.3)}"/></radialGradient>`).join('')}<radialGradient id="grD" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#e6c88f"/><stop offset="1" stop-color="#b98e55"/></radialGradient><linearGradient id="cbo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b7ab8"/><stop offset="1" stop-color="#1a4f80"/></linearGradient><pattern id="cbwv" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M0 11q11.5-9 23 0t23 0" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2"/></pattern><radialGradient id="cbv" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient><filter id="cbsh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="2.6" flood-color="#000" flood-opacity=".55"/></filter><pattern id="cbw" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#c9924e"/><path d="M0 11h44M0 22h44M0 33h44" stroke="#a9772f" stroke-width="1.2"/><path d="M14 0v11M30 11v11M8 22v11M36 33v11" stroke="#a9772f" stroke-width="1"/></pattern><clipPath id="cbc"><circle r="22"/></clipPath><clipPath id="cbs"><circle cy="-5" r="9"/></clipPath></defs><rect x="-1400" y="-1400" width="2800" height="2800" fill="url(#cbw)"/><rect x="-235" y="-215" width="470" height="430" fill="url(#cbv)"/><g fill="none" stroke="#f6f0e0" stroke-opacity=".75" stroke-width="3"><rect x="-226" y="-206" width="452" height="412"/><line x1="0" y1="-206" x2="0" y2="206"/><circle r="72"/><rect x="-226" y="-62" width="96" height="124"/><rect x="130" y="-62" width="96" height="124"/><path d="M-226 -150A190 190 0 0 1 -226 150"/><path d="M226 150A190 190 0 0 1 226 -150"/></g>`;
     const nw = k => { const f = V.seenOn && !V.seen[k]; V.seen[k] = 1; return f; };
     s += '<g filter="url(#cbsh)">';
     g.hx.forEach((h, i) => {
@@ -658,13 +663,14 @@
     }
     // clickable spots
     if (you && my !== null) {
-      const me = g.pl[my], hot = (x, y, attr) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="cb-hot" ${attr}/>`;
-      if (g.phase === 'setup' && g.setup.step === 'jersey') VX.forEach((X, v) => { if (legalJersey(g, my, v, true)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
-      if (g.phase === 'main' && V.build === 'jersey' && can(me, COST.jersey)) VX.forEach((X, v) => { if (legalJersey(g, my, v, false)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
-      if (g.phase === 'main' && V.build === 'trophy' && can(me, COST.trophy)) Object.keys(g.jer).forEach(v => { if (g.jer[v].p === my && !g.jer[v].c) s += hot(VX[v].x, VX[v].y, `data-v="${v}" data-k="trophy"`); });
-      const roadOn = (g.phase === 'setup' && g.setup.step === 'road') || ((g.phase === 'main' || g.phase === 'roll') && (g.free > 0 || (V.build === 'road' && can(me, COST.road))));
+      const me = g.pl[my], hot = (x, y, attr, cls) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="${cls || 'cb-hot'}" ${attr}/>`;
+      const mainOn = g.phase === 'main', want = k => !V.build || V.build === k;
+      const roadOn = (g.phase === 'setup' && g.setup.step === 'road') || ((g.phase === 'main' || g.phase === 'roll') && (g.free > 0 || (mainOn && want('road') && can(me, COST.road))));
       if (roadOn) ED.forEach((E, e) => { if (legalRoad(g, my, e)) { const a = VX[E.a], b = VX[E.b]; s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="cb-hotl" data-e="${e}"/>`; } });
-      if (g.phase === 'robber') HX.forEach((H, i) => { if (i !== g.rob) s += `<polygon points="${H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ')}" class="cb-hoth" data-h="${i}"/>`; });
+      if (g.phase === 'setup' && g.setup.step === 'jersey') VX.forEach((X, v) => { if (legalJersey(g, my, v, true)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
+      if (mainOn && want('jersey') && can(me, COST.jersey) && owned(g, my, 0) < 5) VX.forEach((X, v) => { if (legalJersey(g, my, v, false)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
+      if (mainOn && want('trophy') && can(me, COST.trophy) && owned(g, my, 1) < 4) Object.keys(g.jer).forEach(v => { if (g.jer[v].p === my && !g.jer[v].c) s += hot(VX[v].x, VX[v].y, `data-v="${v}" data-k="trophy"`, 'cb-hot cb-hotg'); });
+      if (g.phase === 'robber') { const okT = robTiles(g, my); HX.forEach((H, i) => { if (okT.includes(i)) s += `<polygon points="${H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ')}" class="cb-hoth" data-h="${i}"/>`; }); }
     }
     if (V.pend) {
       const q = V.pend; let ax, ay;
@@ -687,7 +693,7 @@
     const cnt = {}; me.dev.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
     let dv = Object.keys(cnt).map(c => VPC.includes(c) ? `<span class="cb-dv">${DEV[c].n} +1</span>` : `<button class="cb-b sm" data-do="play" data-c="${c}" title="${DEV[c].d}" ${ok ? '' : 'disabled'}>${DEV[c].n}${cnt[c] > 1 ? ' x' + cnt[c] : ''}</button>`).join('');
     dv += me.nd.map(c => `<span class="cb-dv new">NEW ${VPC.includes(c) ? DEV[c].n : 'card'}</span>`).join('');
-    return h + (dv ? `<div class="cb-dvs">${dv}</div>` : '') + `<details class="cb-rules"><summary>Costs</summary><p>Pass: LeBron + Curry<br>Jersey: LeBron + Curry + KD + Harden<br>Trophy: 2 Harden + 3 Westbrook<br>Playbook: KD + Harden + Westbrook<br>Ports: tap Trade to use them.</p></details>`;
+    return h + `<div class="cb-dvs">${dv}</div>`;
   }
   const cfHTML = () => `<div class="cb-modal cb-cfm"><div class="cb-mb"><h3>${esc(V.cf.msg)}</h3><button class="cb-b big" data-do="cfyes">Confirm</button><button class="cb-b" data-do="cfno">Cancel</button></div></div>`;
   function endHTML(g, my) {
@@ -703,7 +709,7 @@
     return `<div class="cb-end ${won ? 'won' : spec ? 'spec' : 'lost'}"><div class="cb-conf2">${conf}</div><div class="cb-ec"><div class="cb-et">${spec ? esc(w.name) + ' WINS' : won ? 'YOU WON!' : 'YOU LOST'}</div><div class="cb-es">${won ? 'Championship ' + esc(w.name) + '. ' + vpAll(g, g.winner) + ' points.' : esc(w.name) + ' won with ' + vpAll(g, g.winner) + ' points.'}</div><div class="cb-st2">${rows}</div><div class="cb-eb">${ST.role === 'host' ? '<button class="cb-b big" data-do="rematch">Rematch</button>' : '<span class="cb-sub">Waiting for the host to rematch</span>'}<button class="cb-b" data-do="leave">Leave room</button></div></div></div>`;
   }
   function hintHTML(g, my) {
-    if (my === null || my === undefined || g.phase === 'over') return '';
+    if (my === null || my === undefined || g.phase === 'over') return '<div class="cb-hint">&nbsp;</div>';
     const you = g.turn === my; let t = '';
     if (V.pend) t = 'Tap the green check on the board to place it, or the red X to cancel. Tap another glowing spot to move it.';
     else if (g.phase === 'setup') t = you ? (g.setup.step === 'jersey' ? 'Tap a glowing dot to place your jersey. It earns cards from the tiles touching it, so pick tiles with good numbers (6 and 8 roll most).' : 'Tap a glowing line next to your jersey to place a pass (road).') : 'Wait for your turn to place.';
@@ -712,13 +718,13 @@
     else if (g.phase === 'robber' && you) t = 'Tap a tile to move the Defender there. That tile stops paying, and you steal a card.';
     else if (g.phase === 'discard' && g.disc && my in g.disc) t = 'A 7 was rolled and you hold too many cards. Pick cards to discard.';
     else if (g.phase === 'main' && !you) t = 'Waiting for ' + g.pl[g.turn].name + '. You can answer their trade offers.';
-    return t ? `<div class="cb-hint">${t}</div>` : '';
+    return `<div class="cb-hint">${t || '&nbsp;'}</div>`;
   }
   function barHTML(g, my) {
-    const me = g.pl[my]; if (!me || g.turn !== my) return '';
+    const me = g.pl[my]; if (!me || g.turn !== my) return '<div class="cb-bar"></div>';
     if (V.pend) return '';
     let h = '';
-    if (g.phase === 'roll') h += `<button class="cb-b big" data-do="roll">ROLL</button>`;
+    if (g.phase === 'roll') h += `<button class="cb-b big" data-do="roll">ROLL <small style="font-size:11px;opacity:.6">space</small></button>`;
     if (g.free > 0) h += `<span class="cb-dv">Free passes: ${g.free}</span><button class="cb-b" data-do="freeDone">Done</button>`;
     if (g.phase === 'main') {
       const cc = o => RES.filter(r => o[r] > 0).map(r => `<span class="cb-cc">${o[r]}${face(r, 'cb-xs')}</span>`).join('');
@@ -843,7 +849,7 @@
     if (g.phase === 'lobby') { V.seen = {}; V.seenOn = false; V.sd = undefined; root.innerHTML = lobbyHTML(g); drawChat(); return; }
     const my = mySeat();
     const d = g.dice, ds = d.join(), rolled = V.sd !== undefined && V.sd !== ds && d[0], dice = d[0] ? `<span class="cb-die${rolled ? ' cb-roll' : ''}">${'\u2680\u2681\u2682\u2683\u2684\u2685'[d[0] - 1]}</span><span class="cb-die${rolled ? ' cb-roll' : ''}">${'\u2680\u2681\u2682\u2683\u2684\u2685'[d[1] - 1]}</span>` : ''; V.sd = ds;
-    root.innerHTML = `<div class="cb-tb"><span class="cb-rc" data-do="copycode">Room ${esc(ST.code)}</span><span class="cb-tbs"><b>GOAL ${g.opt.vp} pts</b> | Jersey 1 | Trophy 2 | Chain 2 | Timeouts 2</span><button class="cb-b sm" data-do="snd" id="cb-snd">${window.SFX && window.SFX.on === false ? 'Sound off' : 'Sound on'}</button><button class="cb-b sm" data-do="chattog">Chat <i id="cb-ub"></i></button><button class="cb-b sm" data-do="leave">Leave</button></div>${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span id="cb-t"></span></div>${hintHTML(g, my)}<div class="cb-bw">${boardSVG(g, my)}<div class="cb-dbig">${dice}${d[0] ? '<small>' + (d[0] + d[1]) + '</small>' : ''}</div></div>${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? endHTML(g, my) : ''}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
+    root.innerHTML = `<div class="cb-tb"><span class="cb-rc" data-do="copycode">Room ${esc(ST.code)}</span><span class="cb-tbs"><b>GOAL ${g.opt.vp} pts</b> | Jersey 1 | Trophy 2 | Chain 2 | Timeouts 2</span><button class="cb-b sm" data-do="snd" id="cb-snd">${window.SFX && window.SFX.on === false ? 'Sound off' : 'Sound on'}</button><button class="cb-b sm" data-do="chattog">Chat <i id="cb-ub"></i></button><button class="cb-b sm" data-do="leave">Leave</button></div>${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span id="cb-t"></span></div>${hintHTML(g, my)}<div class="cb-bw">${boardSVG(g, my)}${offerHTML(g, my)}<div class="cb-dbig">${dice}${d[0] ? '<small>' + (d[0] + d[1]) + '</small>' : ''}</div>${barHTML(g, my)}</div>${handHTML(g, my)}${g.phase === 'over' ? endHTML(g, my) : ''}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
     V.seenOn = true; drawChat(); tickTimer();
     if (V.cf) root.insertAdjacentHTML('beforeend', cfHTML());
   }
@@ -964,6 +970,18 @@
     root.addEventListener('click', onClick);
     root.querySelector('#cb-in').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
     ST.pre = /^[A-Za-z]{4}$/.test(arg || '') ? arg : '';
+    if (!window.__cbKey) {
+      window.__cbKey = 1;
+      window.addEventListener('keydown', e => {
+        if (!document.getElementById('cb-root') || !ST.g) return;
+        const tag = (e.target && e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea') return;
+        const g = ST.g, my = mySeat();
+        if (e.key === ' ' || e.code === 'Space') { if (g.phase === 'roll' && g.turn === my && !V.cf && !V.modal) { e.preventDefault(); doAct({ a: 'roll' }); } else if (V.cf) { e.preventDefault(); } }
+        else if (e.key === 'Enter') { if (V.cf) { e.preventDefault(); const q = V.cf; V.cf = null; render(); q.fn(); } else if (V.pend) { e.preventDefault(); const q = V.pend; V.pend = null; if (q.k === 'road') { if (!(g.free > 1)) V.build = null; doAct({ a: 'road', e: q.id }); } else if (q.k === 'robber') doAct({ a: 'robber', h: q.id }); else { V.build = null; doAct({ a: q.k, v: q.id }); } } }
+        else if (e.key === 'Escape') { if (V.cf) { V.cf = null; render(); } else if (V.pend) { V.pend = null; render(); } else if (V.modal && g.phase !== 'discard' && g.phase !== 'steal') { V.modal = null; render(); } }
+      });
+      window.addEventListener('keyup', e => { if ((e.key === ' ' || e.code === 'Space') && document.getElementById('cb-root') && ST.g && document.activeElement && document.activeElement.tagName === 'BUTTON') e.preventDefault(); });
+    }
     if (!window.__cbHash) { window.__cbHash = 1; window.addEventListener('hashchange', () => { if (!/^#\/catan/.test(location.hash)) document.body.classList.remove('cb-lock'); }); }
     clearInterval(ST.timer); ST.miss = 0;
     ST.timer = setInterval(() => {

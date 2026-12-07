@@ -144,3 +144,36 @@ body.cb-lock{overflow:hidden;overscroll-behavior:none}
  .cb-fs .cb-card .cb-face{aspect-ratio:1.8}
 }
 .cb-pc{animation:cbpop .25s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+
+/* roll and build buttons float over the board so they are always on screen */
+.cb-pc{animation:none!important}
+.cb-bw .cb-bar{position:absolute;left:6px;right:6px;bottom:6px;margin:0;justify-content:center;flex-wrap:wrap;background:rgba(8,8,8,.74);border-radius:14px;padding:6px;z-index:3;overflow:visible}
+.cb-bw .cb-bar:empty{display:none}
+.cb-bw .cb-bar .cb-b.big{font-size:24px;padding:16px 56px;letter-spacing:.06em}
+.cb-bw .cb-bar .cb-b{flex:0 1 auto}.cb-bb{min-width:70px}
+.cb-fs .cb-bw .cb-bar{flex-wrap:wrap}
+.cb-dbig{top:8px;bottom:auto;right:8px}
+.cb-fs .cb-card .cb-face{aspect-ratio:1.9}
+.cb-fs .cb-hint{-webkit-line-clamp:1}
+@media(min-width:900px){.cb-fs .cb-bar{grid-column:auto;grid-row:auto}}
+.cb-fs .cb-hint{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+
+/* bar sits under the board, not on top of it */
+.cb-bw .cb-bar{position:static;left:auto;right:auto;bottom:auto;margin:6px 0 0;flex:0 0 auto;background:rgba(8,8,8,.6)}
+.cb-bw .cb-board{flex:1 1 0;min-height:0}
+
+/* fixed size slots: the board never resizes when things appear or disappear */
+.cb, .cb *{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cb-fs{user-select:none;-webkit-user-select:none}
+.cb-fs .cb-hint{height:30px;line-height:14px;padding:7px 10px;margin:0;box-sizing:border-box}
+.cb-fs .cb-pr{height:32px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-fs .cb-p{min-height:56px;box-sizing:border-box}
+.cb-fs .cb-bar{min-height:60px;box-sizing:border-box;flex-wrap:nowrap!important;overflow:hidden;align-items:stretch;margin:6px 0 0}
+.cb-fs .cb-bar .cb-b{flex:1 1 0;min-width:0;padding:5px 2px;font-size:12px;justify-content:center}
+.cb-fs .cb-bar .cb-b.big{font-size:24px;padding:12px 8px}
+.cb-fs .cb-bb{min-width:0}.cb-fs .cb-cc{font-size:10px}.cb-fs .cb-xs{width:13px;height:13px}
+.cb-fs .cb-bar .cb-dv{display:flex;align-items:center;flex:0 0 auto}
+.cb-fs .cb-dvs{min-height:30px;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto}
+.cb-fs .cb-hand{flex:0 0 auto}
+.cb-bw .cb-offer{position:absolute;top:8px;left:8px;right:112px;margin:0;z-index:4;background:rgba(10,10,10,.94);max-height:60%;overflow:auto}
+.cb-hotg{fill:rgba(243,207,94,.45);stroke:#f3cf5e}
