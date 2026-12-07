@@ -178,15 +178,17 @@
     const all = HX.map((x, k) => k).filter(k => k !== g.rob), ok = all.filter(k => robOk(g, i, k));
     return ok.length ? ok : all;
   }
+  const evt = (g, e) => { g.eid = (g.eid || 0) + 1; g.ev = Object.assign({ id: g.eid }, e); };
   function steal(g, i, k) {
     const v = g.pl[k], hand = []; RES.forEach(r => { for (let n = 0; n < v.res[r]; n++) hand.push(r); });
-    if (hand.length) { const r = hand[rnd(hand.length)]; v.res[r]--; g.pl[i].res[r]++; say(g, g.pl[i].name + ' stole a card from ' + v.name); }
+    if (hand.length) { const r = hand[rnd(hand.length)]; v.res[r]--; g.pl[i].res[r]++; evt(g, { k: 'steal', from: k, to: i, r }); say(g, g.pl[i].name + ' stole a card from ' + v.name); }
     g.phase = g.ret || 'main'; g.vic = null;
   }
   function swap(g, i, k, gi, gk) {
     const A = g.pl[i], B = g.pl[k];
     if (RES.some(r => gi[r] > A.res[r] || gk[r] > B.res[r])) return false;
     RES.forEach(r => { A.res[r] += gk[r] - gi[r]; B.res[r] += gi[r] - gk[r]; });
+    evt(g, { k: 'trade', a: i, b: k, give: gi, get: gk });
     return true;
   }
   function act(g, i, a) {
@@ -204,7 +206,7 @@
         const s = d1 + d2; g.dice = [d1, d2]; say(g, me.name + ' rolled ' + s);
         if (s === 7) {
           g.disc = {}; g.pl.forEach((p, k) => { const t = total(p); if (t > g.opt.limit) g.disc[k] = Math.floor(t / 2); });
-          g.ret = 'main'; g.phase = Object.keys(g.disc).length ? 'discard' : 'robber';
+          g.ret = 'main'; g.phase = Object.keys(g.disc).length ? 'discard' : 'robber'; evt(g, { k: 'seven', who: i });
         } else { produce(g, s); g.phase = 'main'; }
         return null;
       }
@@ -283,7 +285,7 @@
           if (g.army !== i && me.kn >= 3 && (g.army < 0 || me.kn > g.pl[g.army].kn)) g.army = i;
           g.ret = g.phase; g.phase = 'robber';
         } else return 'Not available';
-        g.played = true; say(g, me.name + ' played ' + DEV[a.c].n); return null;
+        g.played = true; say(g, me.name + ' played ' + DEV[a.c].n); evt(g, { k: 'play', who: i, c: a.c }); return null;
       }
       case 'bank': {
         if (!cur || g.phase !== 'main') return 'Not now';
@@ -291,7 +293,7 @@
         const rt = ratio(g, i, a.give);
         if (me.res[a.give] < rt) return 'Need ' + rt;
         if (g.bank[a.get] < 1) return 'Bank is out';
-        me.res[a.give] -= rt; g.bank[a.give] += rt; me.res[a.get]++; g.bank[a.get]--;
+        me.res[a.give] -= rt; g.bank[a.give] += rt; me.res[a.get]++; g.bank[a.get]--; evt(g, { k: 'bank', who: i, give: a.give, n: rt, get: a.get });
         say(g, me.name + ' traded with the bank'); return null;
       }
       case 'offer': {
@@ -547,7 +549,7 @@
     }
     const goal = jspots.length || owned(g, i, 0) < 2 ? COST.jersey : COST.trophy;
     const need = RES.filter(r => (goal[r] | 0) > me.res[r] && g.bank[r] > 0);
-    if (lvl === 'hard' && !g.played && me.dev.includes('pick') && need.length) return { a: 'play', c: 'pick', x: need[0], y: need[1] || need[0] };
+    if (lvl === 'hard' && !g.played && me.dev.includes('pick') && need.length && (need.length > 1 || g.bank[need[0]] >= 2)) return { a: 'play', c: 'pick', x: need[0], y: need[1] || need[0] };
     if (lvl === 'hard' && g.opt.trading !== false && !g.boffer && need.length && !g.offer && g.pl.some(q => !q.bot)) {
       const sur = RES.find(r => !(goal[r] | 0) && me.res[r] >= 2);
       if (sur) { g.boffer = true; const give = zero(), get = zero(); give[sur] = 1; get[need[0]] = 1; return { a: 'offer', give, get }; }
@@ -654,7 +656,8 @@
       else s += `<polygon transform="translate(${X.x.toFixed(1)},${X.y.toFixed(1)}) scale(1.15)" points="-7,-8 -3,-8 0,-5 3,-8 7,-8 6,-2 6,8 -6,8 -6,-2" fill="${col}" stroke="#fff" stroke-width="1.8" paint-order="stroke"/><polygon transform="translate(${X.x.toFixed(1)},${X.y.toFixed(1)}) scale(1.15)" points="-7,-8 -3,-8 0,-5 3,-8 7,-8 6,-2 6,8 -6,8 -6,-2" fill="none" stroke="#0b121a" stroke-width="1.3"/>`;
       s += '</g>';
     });
-    const R = HX[g.rob]; s += `<g transform="translate(${(R.x + 17).toFixed(1)},${(R.y - 4).toFixed(1)})"><title>Defender</title><ellipse cy="14" rx="10" ry="3.6" fill="#000" opacity=".4"/><path d="M-9 13 Q-8 2 -3.5 -2 L3.5 -2 Q8 2 9 13 Z" fill="#4b5059" stroke="#fff" stroke-width="1.5"/><circle cy="-8" r="6.5" fill="#4b5059" stroke="#fff" stroke-width="1.5"/></g>`;
+    V.pawnMove = (V.lastRob !== undefined && V.lastRob !== g.rob) ? { dx: HX[V.lastRob].x - HX[g.rob].x, dy: HX[V.lastRob].y - HX[g.rob].y } : null; V.lastRob = g.rob;
+    const R = HX[g.rob]; s += `<g transform="translate(${(R.x + 17).toFixed(1)},${(R.y - 4).toFixed(1)})"><g id="cb-pawn"><title>Defender</title><ellipse cy="14" rx="10" ry="3.6" fill="#000" opacity=".4"/><path d="M-9 13 Q-8 2 -3.5 -2 L3.5 -2 Q8 2 9 13 Z" fill="#4b5059" stroke="#fff" stroke-width="1.5"/><circle cy="-8" r="6.5" fill="#4b5059" stroke="#fff" stroke-width="1.5"/></g></g>`;
     if (V.pend) {
       const q = V.pend, col = g.pl[my] ? g.pl[my].col : '#fff';
       if (q.k === 'road') { const E = ED[q.id], a = VX[E.a], b = VX[E.b]; s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#fff" stroke-width="13" stroke-linecap="round" class="cb-pulse"/><line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`; }
@@ -683,7 +686,8 @@
   function playersBar(g, my) {
     return `<div class="cb-pl">${g.pl.map((p, i) => {
       const cards = total(p), devs = p.dev.length + p.nd.length;
-      return `<div class="cb-p${g.turn === i ? ' on' : ''}${i === my ? ' me' : ''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span class="cb-vp">${i === my ? vpAll(g, i) : vpPub(g, i)} pts</span><small>${cards} card${cards === 1 ? '' : 's'}${devs ? ' | ' + devs + ' playbook' : ''}${p.kn ? ' | ' + p.kn + ' timeouts' : ''}</small>${g.longest === i ? '<em>CHAIN ' + chain(g, i) + '</em>' : ''}${g.army === i ? '<em>TIMEOUTS</em>' : ''}</div>`;
+      const stk = '<span class="cb-stk">' + '<i></i>'.repeat(Math.min(cards, 7)) + (devs ? '<u></u>'.repeat(Math.min(devs, 3)) : '') + '</span>';
+      return `<div class="cb-p${g.turn === i ? ' on' : ''}${i === my ? ' me' : ''}" data-i="${i}" style="--c:${p.col}"><b>${esc(p.name)}</b><span class="cb-vp">${i === my ? vpAll(g, i) : vpPub(g, i)} pts</span><small>${stk}${cards} card${cards === 1 ? '' : 's'}${devs ? ' | ' + devs + ' playbook' : ''}${p.kn ? ' | ' + p.kn + ' timeouts' : ''}</small>${g.longest === i ? '<em>CHAIN ' + chain(g, i) + '</em>' : ''}${g.army === i ? '<em>TIMEOUTS</em>' : ''}</div>`;
     }).join('')}</div>`;
   }
   // two hands in your team's sleeves, holding the cards
@@ -869,13 +873,53 @@
       wrap.style.display = 'none'; return;
     }
     wrap.style.display = '';
-    if (g.phase === 'lobby') { V.seen = {}; V.seenOn = false; V.sd = undefined; root.innerHTML = lobbyHTML(g); drawChat(); return; }
+    if (g.phase === 'lobby') { V.seen = {}; V.seenOn = false; V.sd = undefined; V.lastRob = undefined; V.eseen = undefined; root.innerHTML = lobbyHTML(g); drawChat(); return; }
     const my = mySeat();
     const d = g.dice, ds = d.join(), rolled = V.sd !== undefined && V.sd !== ds && d[0], dice = d[0] ? `<span class="cb-die${rolled ? ' cb-roll' : ''}">${'\u2680\u2681\u2682\u2683\u2684\u2685'[d[0] - 1]}</span><span class="cb-die${rolled ? ' cb-roll' : ''}">${'\u2680\u2681\u2682\u2683\u2684\u2685'[d[1] - 1]}</span>` : ''; V.sd = ds;
     root.innerHTML = `<div class="cb-floor">${floorSVG()}</div><div class="cb-tb"><span class="cb-rc" data-do="copycode">Room ${esc(ST.code)}</span><span class="cb-tbs"><b>GOAL ${g.opt.vp} pts</b> | Jersey 1 | Trophy 2 | Chain 2 | Timeouts 2</span><button class="cb-b sm" data-do="snd" id="cb-snd">${window.SFX && window.SFX.on === false ? 'Sound off' : 'Sound on'}</button><button class="cb-b sm" data-do="chattog">Chat <i id="cb-ub"></i></button><button class="cb-b sm" data-do="leave">Leave</button></div>${playersBar(g, my)}<div class="cb-pr"><span>${ST.spec ? 'Spectating | ' : ''}${status(g, my)}</span><span id="cb-t"></span></div>${hintHTML(g, my)}<div class="cb-bw">${boardSVG(g, my)}${offerHTML(g, my)}<div class="cb-dbig">${dice}${d[0] ? '<small>' + (d[0] + d[1]) + '</small>' : ''}</div></div>${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? endHTML(g, my) : ''}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
     V.seenOn = true; drawChat(); tickTimer();
     if (V.cf) root.insertAdjacentHTML('beforeend', cfHTML());
-    runFly();
+    runFly(); runEv();
+  }
+  function announce(text) {
+    const el = document.createElement('div'); el.className = 'cb-ann'; el.textContent = text; document.body.appendChild(el); setTimeout(() => el.remove(), 2000);
+  }
+  const anchorEl = (seat, my) => (seat === my ? document.querySelector('.cb-fan') : document.querySelector('.cb-p[data-i="' + seat + '"]'));
+  const ctr = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  function flyOne(a, b, r, delay) {
+    const el = document.createElement('div'); el.className = 'cb-fly' + (r ? '' : ' back'); el.style.left = (a.x - 22) + 'px'; el.style.top = (a.y - 28) + 'px';
+    if (r) { el.style.borderColor = PL[r].col; el.innerHTML = face(r, 'cb-flyimg'); } else el.innerHTML = '<span>🏀</span>';
+    document.body.appendChild(el);
+    if (!el.animate) { setTimeout(() => el.remove(), 800); return; }
+    const an = el.animate([
+      { transform: 'translate(0,0) scale(.7) rotate(-8deg)', opacity: 0 },
+      { offset: 0.18, transform: 'translate(0,-14px) scale(1.15)', opacity: 1 },
+      { transform: 'translate(' + (b.x - a.x) + 'px,' + (b.y - a.y) + 'px) scale(.6) rotate(10deg)', opacity: 0.95 }
+    ], { duration: 800, delay, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' });
+    an.onfinish = () => el.remove();
+  }
+  function runEv() {
+    const g = ST.g; if (!g) return;
+    if (V.eseen === undefined) { V.eseen = g.eid || 0; }
+    // the Defender hops to its new tile
+    const pm = V.pawnMove; V.pawnMove = null;
+    const pw = document.getElementById('cb-pawn');
+    if (pm && pw && pw.animate) pw.animate([{ transform: 'translate(' + pm.dx + 'px,' + pm.dy + 'px)' }, { offset: 0.5, transform: 'translate(' + pm.dx / 2 + 'px,' + (pm.dy / 2 - 34) + 'px) scale(1.25)' }, { transform: 'translate(0,0)' }], { duration: 750, easing: 'ease-in-out' });
+    if (!g.ev || g.ev.id <= V.eseen) return;
+    V.eseen = g.ev.id;
+    const e = g.ev, my = mySeat(), nm = i => (g.pl[i] ? g.pl[i].name : '?');
+    if (e.k === 'steal') {
+      const a = anchorEl(e.from, my), b = anchorEl(e.to, my);
+      if (a && b) flyOne(ctr(a), ctr(b), e.from === my || e.to === my ? e.r : null, 0);
+    } else if (e.k === 'trade') {
+      const a = anchorEl(e.a, my), b = anchorEl(e.b, my); if (!a || !b) return;
+      let k = 0; RES.forEach(r => { for (let n = 0; n < Math.min(3, e.give[r] | 0); n++) flyOne(ctr(a), ctr(b), r, 120 * k++); for (let n = 0; n < Math.min(3, e.get[r] | 0); n++) flyOne(ctr(b), ctr(a), r, 120 * k++); });
+    } else if (e.k === 'bank') {
+      const a = anchorEl(e.who, my), bd = document.querySelector('.cb-board'); if (!a || !bd) return;
+      const c = ctr(bd); for (let n = 0; n < Math.min(4, e.n); n++) flyOne(ctr(a), c, e.give, 110 * n);
+      flyOne(c, ctr(a), e.get, 110 * Math.min(4, e.n) + 250);
+    } else if (e.k === 'play') announce(nm(e.who) + ' played ' + (DEV[e.c] ? DEV[e.c].n : 'a card'));
+    else if (e.k === 'seven') announce('SEVEN! Defender time');
   }
   // cards lift off the tile that paid you and fly into your hand
   function runFly() {
