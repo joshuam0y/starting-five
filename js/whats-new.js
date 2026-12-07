@@ -3,6 +3,7 @@
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
   { v: 764, t: 'Court Builder: big dice on the board and a Defender pawn.' },
+  { v: 767, t: 'Court Builder: the same number never touches itself on the board.' },
   { v: 766, t: 'Court Builder: confirm placing right on the board with a check and X over the spot.' },
   { v: 765, t: 'Court Builder: pick CPU difficulty (Easy, Medium, Hard), smarter CPUs, and a side player list on big screens.' },
   { v: 763, t: 'Court Builder: play vs CPU as 1v1, 3 players or 4 players; sound on/off button.' },

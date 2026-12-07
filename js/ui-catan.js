@@ -74,13 +74,14 @@
       terr = shuffle(terr);
     }
     let hexes = null;
-    for (let tries = 0; tries < 400; tries++) {
+    for (let tries = 0; tries < 4000; tries++) {
       const nums = shuffle([2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12]);
       let k = 0;
       hexes = terr.map(t => ({ t, n: t === 'D' ? 0 : nums[k++] }));
       const red = i => hexes[i].n === 6 || hexes[i].n === 8;
       let bad = false;
-      for (let i = 0; i < 19 && !bad; i++) if (red(i)) for (let j = i + 1; j < 19; j++) if (red(j) && hexAdj(i, j)) { bad = true; break; }
+      // no two red numbers touch, and no number ever sits next to the same number
+      for (let i = 0; i < 19 && !bad; i++) if (hexes[i].n) for (let j = i + 1; j < 19; j++) if (hexes[j].n && hexAdj(i, j) && ((red(i) && red(j)) || hexes[i].n === hexes[j].n)) { bad = true; break; }
       if (!bad) break;
     }
     const types = shuffle(['3', '3', '3', '3', 'L', 'C', 'K', 'H', 'W']);
