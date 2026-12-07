@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 751, t: 'New game: Court Builder. Build with LeBron, Curry, KD, Harden and Westbrook, 2 to 4 players online.' },
   { v: 750, t: 'Start today: team records now say 2026-27, and the date is current.' },
   { v: 749, t: 'Awards fixed: All-NBA, All-Star and All-Rookie are now complete for 2013 to 2016.' },
   { v: 748, t: 'Career stats now show turnovers, fouls and triple-doubles for past seasons.' },

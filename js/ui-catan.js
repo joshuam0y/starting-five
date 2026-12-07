@@ -1,0 +1,704 @@
+// Court Builder: a 2 to 4 player online board game (Colonist rules, NBA skin).
+// LeBron = wood, Curry = brick, KD = sheep, Harden = wheat, Westbrook = ore.
+// The host's phone is the referee: guests send moves, the host checks them and sends the whole state back.
+// Rooms ride the same public MQTT relays as Head to Head, encrypted with a key made from the room code.
+(function () {
+  'use strict';
+  const P = UI.pages, esc = UI.esc;
+  const RES = ['L', 'C', 'K', 'H', 'W'];
+  const PL = {
+    L: { n: 'LeBron', id: 2544, col: '#2f7d32' },
+    C: { n: 'Curry', id: 201939, col: '#b4532a' },
+    K: { n: 'KD', id: 201142, col: '#8fc43f' },
+    H: { n: 'Harden', id: 201935, col: '#e2b93b' },
+    W: { n: 'Westbrook', id: 201566, col: '#7b8591' }
+  };
+  const COST = { road: { L: 1, C: 1 }, jersey: { L: 1, C: 1, K: 1, H: 1 }, trophy: { H: 2, W: 3 }, dev: { K: 1, H: 1, W: 1 } };
+  const DEV = {
+    timeout: { n: 'Timeout', d: 'Move the Defender, steal a card' },
+    fast: { n: 'Fast Break', d: '2 free passes' },
+    pick: { n: 'Draft Pick', d: 'Take any 2 cards' },
+    take: { n: 'Takeover', d: 'Take one card type from everyone' },
+    mvp: { n: 'MVP', d: '1 point' }, roy: { n: 'Rookie of the Year', d: '1 point' }, smoy: { n: '6th Man', d: '1 point' },
+    dpoy: { n: 'DPOY', d: '1 point' }, fmvp: { n: 'Finals MVP', d: '1 point' }
+  };
+  const VPC = ['mvp', 'roy', 'smoy', 'dpoy', 'fmvp'];
+  const COLS = ['#e5383b', '#3a86ff', '#ff9f1c', '#2dc653'];
+  const TURN_MS = 90000;
+
+  // ---------- board geometry (the same on every phone) ----------
+  const S = 44, R3 = Math.sqrt(3);
+  const HX = [], VX = [], ED = [], vmap = {}, emap = {};
+  for (let r = -2; r <= 2; r++) for (let q = Math.max(-2, -r - 2); q <= Math.min(2, -r + 2); q++) HX.push({ q, r, x: S * R3 * (q + r / 2), y: S * 1.5 * r, v: [] });
+  const vid = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); if (!(k in vmap)) { vmap[k] = VX.length; VX.push({ x, y, h: [], e: [], n: [] }); } return vmap[k]; };
+  HX.forEach((h, i) => {
+    for (let k = 0; k < 6; k++) { const a = (60 * k - 30) * Math.PI / 180, v = vid(h.x + S * Math.cos(a), h.y + S * Math.sin(a)); h.v.push(v); VX[v].h.push(i); }
+    for (let k = 0; k < 6; k++) {
+      const a = h.v[k], b = h.v[(k + 1) % 6], lo = Math.min(a, b), hi = Math.max(a, b), key = lo + '-' + hi;
+      if (!(key in emap)) { emap[key] = ED.length; ED.push({ a: lo, b: hi, h: [] }); }
+      ED[emap[key]].h.push(i);
+    }
+  });
+  ED.forEach((e, i) => { VX[e.a].e.push(i); VX[e.b].e.push(i); VX[e.a].n.push(e.b); VX[e.b].n.push(e.a); });
+  const emid = i => ({ x: (VX[ED[i].a].x + VX[ED[i].b].x) / 2, y: (VX[ED[i].a].y + VX[ED[i].b].y) / 2 });
+  const COAST = ED.map((e, i) => i).filter(i => ED[i].h.length === 1).sort((a, b) => Math.atan2(emid(a).y, emid(a).x) - Math.atan2(emid(b).y, emid(b).x));
+  const PORT_AT = [0, 3, 6, 10, 13, 16, 20, 23, 26];
+  const hexAdj = (i, j) => HX[i].v.filter(v => HX[j].v.includes(v)).length === 2;
+
+  const rnd = n => Math.floor(Math.random() * n);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const zero = () => ({ L: 0, C: 0, K: 0, H: 0, W: 0 });
+  const total = p => RES.reduce((s, r) => s + p.res[r], 0);
+  const sumOf = o => RES.reduce((s, r) => s + (o[r] | 0), 0);
+  const norm = o => { const x = zero(); RES.forEach(r => { x[r] = Math.max(0, Math.min(19, ((o && o[r]) | 0))); }); return x; };
+
+  function newBoard() {
+    const terr = shuffle(['L', 'L', 'L', 'L', 'C', 'C', 'C', 'K', 'K', 'K', 'K', 'H', 'H', 'H', 'H', 'W', 'W', 'W', 'D']);
+    let hexes = null;
+    for (let tries = 0; tries < 400; tries++) {
+      const nums = shuffle([2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12]);
+      let k = 0;
+      hexes = terr.map(t => ({ t, n: t === 'D' ? 0 : nums[k++] }));
+      const red = i => hexes[i].n === 6 || hexes[i].n === 8;
+      let bad = false;
+      for (let i = 0; i < 19 && !bad; i++) if (red(i)) for (let j = i + 1; j < 19; j++) if (red(j) && hexAdj(i, j)) { bad = true; break; }
+      if (!bad) break;
+    }
+    const types = shuffle(['3', '3', '3', '3', 'L', 'C', 'K', 'H', 'W']);
+    return { hexes, ports: PORT_AT.map((ix, i) => ({ e: COAST[ix], t: types[i] })) };
+  }
+  function newGame(lobby) {
+    const b = newBoard();
+    const deck = [];
+    for (let i = 0; i < 14; i++) deck.push('timeout');
+    ['fast', 'fast', 'pick', 'pick', 'take', 'take'].concat(VPC).forEach(c => deck.push(c));
+    return {
+      v: 1, phase: 'setup', hx: b.hexes, ports: b.ports, rob: b.hexes.findIndex(h => h.t === 'D'), jer: {}, rd: {},
+      deck: shuffle(deck), bank: { L: 19, C: 19, K: 19, H: 19, W: 19 },
+      pl: lobby.map(p => ({ name: p.name, col: p.col, res: zero(), dev: [], nd: [], kn: 0 })),
+      turn: 0, setup: { i: 0, step: 'jersey', last: -1 }, dice: [0, 0], chat: [], longest: -1, army: -1, free: 0, played: false,
+      offer: null, disc: null, vic: null, ret: 'main', winner: -1, dl: Date.now() + TURN_MS
+    };
+  }
+
+  // ---------- rules ----------
+  const owned = (g, i, c) => Object.keys(g.jer).filter(v => g.jer[v].p === i && !!g.jer[v].c === !!c).length;
+  const roads = (g, i) => Object.keys(g.rd).filter(e => g.rd[e] === i).length;
+  const can = (p, cost) => RES.every(r => p.res[r] >= (cost[r] | 0));
+  function pay(g, p, cost) { if (!can(p, cost)) return false; RES.forEach(r => { const n = cost[r] | 0; p.res[r] -= n; g.bank[r] += n; }); return true; }
+  function say(g, t) { g.chat.push({ p: -1, t }); if (g.chat.length > 60) g.chat.shift(); }
+  function legalJersey(g, p, v, setup) {
+    if (g.jer[v] || VX[v].n.some(n => g.jer[n])) return false;
+    return setup || VX[v].e.some(e => g.rd[e] === p);
+  }
+  function legalRoad(g, p, e) {
+    if (e in g.rd) return false;
+    if (g.phase === 'setup') return ED[e].a === g.setup.last || ED[e].b === g.setup.last;
+    return [ED[e].a, ED[e].b].some(v => {
+      const j = g.jer[v];
+      if (j) return j.p === p;
+      return VX[v].e.some(x => x !== e && g.rd[x] === p);
+    });
+  }
+  function chain(g, p) {
+    let best = 0; const used = new Set();
+    const dfs = (v, len) => {
+      if (len > best) best = len;
+      if (len > 0 && g.jer[v] && g.jer[v].p !== p) return;
+      VX[v].e.forEach(e => {
+        if (used.has(e) || g.rd[e] !== p) return;
+        used.add(e); dfs(ED[e].a === v ? ED[e].b : ED[e].a, len + 1); used.delete(e);
+      });
+    };
+    Object.keys(g.rd).forEach(k => { if (g.rd[k] === p) { dfs(ED[k].a, 0); dfs(ED[k].b, 0); } });
+    return best;
+  }
+  function updateLongest(g) {
+    const lens = g.pl.map((p, i) => chain(g, i)), max = Math.max.apply(null, lens);
+    if (max < 5) { g.longest = -1; return; }
+    if (g.longest >= 0 && lens[g.longest] === max) return;
+    const c = []; lens.forEach((l, i) => { if (l === max) c.push(i); });
+    g.longest = c.length === 1 ? c[0] : -1;
+  }
+  function vpPub(g, i) {
+    let s = 0;
+    Object.keys(g.jer).forEach(v => { if (g.jer[v].p === i) s += g.jer[v].c ? 2 : 1; });
+    return s + (g.longest === i ? 2 : 0) + (g.army === i ? 2 : 0);
+  }
+  const vpAll = (g, i) => vpPub(g, i) + g.pl[i].dev.concat(g.pl[i].nd).filter(d => VPC.includes(d)).length;
+  function ratio(g, i, r) {
+    let best = 4;
+    g.ports.forEach(pt => {
+      const e = ED[pt.e];
+      if ([e.a, e.b].some(v => g.jer[v] && g.jer[v].p === i)) { if (pt.t === '3') best = Math.min(best, 3); else if (pt.t === r) best = 2; }
+    });
+    return best;
+  }
+  function produce(g, s) {
+    const want = {};
+    g.hx.forEach((h, hi) => {
+      if (h.n !== s || hi === g.rob) return;
+      HX[hi].v.forEach(v => { const j = g.jer[v]; if (j) (want[h.t] = want[h.t] || []).push([j.p, j.c ? 2 : 1]); });
+    });
+    Object.keys(want).forEach(r => {
+      const tot = want[r].reduce((a, x) => a + x[1], 0), who = new Set(want[r].map(x => x[0]));
+      if (tot <= g.bank[r]) { want[r].forEach(x => { g.pl[x[0]].res[r] += x[1]; }); g.bank[r] -= tot; }
+      else if (who.size === 1) { g.pl[want[r][0][0]].res[r] += g.bank[r]; g.bank[r] = 0; }
+    });
+  }
+  function steal(g, i, k) {
+    const v = g.pl[k], hand = []; RES.forEach(r => { for (let n = 0; n < v.res[r]; n++) hand.push(r); });
+    if (hand.length) { const r = hand[rnd(hand.length)]; v.res[r]--; g.pl[i].res[r]++; say(g, g.pl[i].name + ' stole a card from ' + v.name); }
+    g.phase = g.ret || 'main'; g.vic = null;
+  }
+  function swap(g, i, k, gi, gk) {
+    const A = g.pl[i], B = g.pl[k];
+    if (RES.some(r => gi[r] > A.res[r] || gk[r] > B.res[r])) return false;
+    RES.forEach(r => { A.res[r] += gk[r] - gi[r]; B.res[r] += gi[r] - gk[r]; });
+    return true;
+  }
+  function act(g, i, a) {
+    const me = g.pl[i], cur = g.turn === i, n = g.pl.length;
+    if (g.phase === 'over' && a.a !== 'chat') return 'Game over';
+    switch (a.a) {
+      case 'chat': g.chat.push({ p: i, t: String(a.text || '').slice(0, 140) }); if (g.chat.length > 60) g.chat.shift(); return null;
+      case 'roll': {
+        if (!cur || g.phase !== 'roll') return 'Not now';
+        const d1 = 1 + rnd(6), d2 = 1 + rnd(6), s = d1 + d2; g.dice = [d1, d2]; say(g, me.name + ' rolled ' + s);
+        if (s === 7) {
+          g.disc = {}; g.pl.forEach((p, k) => { const t = total(p); if (t > 7) g.disc[k] = Math.floor(t / 2); });
+          g.ret = 'main'; g.phase = Object.keys(g.disc).length ? 'discard' : 'robber';
+        } else { produce(g, s); g.phase = 'main'; }
+        return null;
+      }
+      case 'discard': {
+        if (g.phase !== 'discard' || !g.disc || !(i in g.disc)) return 'Not now';
+        const x = norm(a.res);
+        if (sumOf(x) !== g.disc[i]) return 'Discard ' + g.disc[i];
+        if (RES.some(r => x[r] > me.res[r])) return 'Not enough';
+        RES.forEach(r => { me.res[r] -= x[r]; g.bank[r] += x[r]; });
+        delete g.disc[i]; if (!Object.keys(g.disc).length) { g.phase = 'robber'; g.disc = null; }
+        return null;
+      }
+      case 'robber': {
+        if (!cur || g.phase !== 'robber') return 'Not now';
+        if (!(a.h >= 0 && a.h < 19) || a.h === g.rob) return 'Pick another spot';
+        g.rob = a.h;
+        const vic = []; HX[a.h].v.forEach(v => { const j = g.jer[v]; if (j && j.p !== i && total(g.pl[j.p]) > 0 && !vic.includes(j.p)) vic.push(j.p); });
+        if (!vic.length) g.phase = g.ret || 'main'; else if (vic.length === 1) steal(g, i, vic[0]); else { g.phase = 'steal'; g.vic = vic; }
+        return null;
+      }
+      case 'steal': if (!cur || g.phase !== 'steal' || !g.vic || !g.vic.includes(a.p)) return 'Not now'; steal(g, i, a.p); return null;
+      case 'jersey': {
+        if (!cur) return 'Not your turn';
+        if (g.phase === 'setup') {
+          if (g.setup.step !== 'jersey') return 'Place a pass';
+          if (!legalJersey(g, i, a.v, true)) return 'Not there';
+          g.jer[a.v] = { p: i, c: 0 }; g.setup.step = 'road'; g.setup.last = a.v;
+          if (g.setup.i >= n) VX[a.v].h.forEach(h => { const t = g.hx[h].t; if (t !== 'D' && g.bank[t] > 0) { me.res[t]++; g.bank[t]--; } });
+          return null;
+        }
+        if (g.phase !== 'main') return 'Not now';
+        if (!legalJersey(g, i, a.v, false)) return 'Not there';
+        if (owned(g, i, 0) >= 5) return 'No jerseys left';
+        if (!pay(g, me, COST.jersey)) return 'Need cards';
+        g.jer[a.v] = { p: i, c: 0 }; updateLongest(g); say(g, me.name + ' built a jersey'); return null;
+      }
+      case 'trophy': {
+        if (!cur || g.phase !== 'main') return 'Not now';
+        const j = g.jer[a.v]; if (!j || j.p !== i || j.c) return 'Pick your jersey';
+        if (owned(g, i, 1) >= 4) return 'No trophies left';
+        if (!pay(g, me, COST.trophy)) return 'Need cards';
+        j.c = 1; say(g, me.name + ' built a trophy'); return null;
+      }
+      case 'road': {
+        if (!cur) return 'Not your turn';
+        if (g.phase === 'setup') {
+          if (g.setup.step !== 'road' || !legalRoad(g, i, a.e)) return 'Not there';
+          g.rd[a.e] = i; g.setup.i++; g.setup.step = 'jersey'; g.setup.last = -1;
+          if (g.setup.i >= 2 * n) { g.phase = 'roll'; g.turn = 0; } else g.turn = g.setup.i < n ? g.setup.i : 2 * n - 1 - g.setup.i;
+          return null;
+        }
+        if (g.phase !== 'main' && !(g.free > 0 && g.phase === 'roll')) return 'Not now';
+        if (!legalRoad(g, i, a.e)) return 'Not there';
+        if (roads(g, i) >= 15) return 'No passes left';
+        if (g.free > 0) g.free--; else if (!pay(g, me, COST.road)) return 'Need cards';
+        g.rd[a.e] = i; updateLongest(g); say(g, me.name + ' built a pass'); return null;
+      }
+      case 'freeDone': if (cur) g.free = 0; return null;
+      case 'buy': {
+        if (!cur || g.phase !== 'main') return 'Not now';
+        if (!g.deck.length) return 'No cards left';
+        if (!pay(g, me, COST.dev)) return 'Need cards';
+        me.nd.push(g.deck.pop()); say(g, me.name + ' bought a playbook card'); return null;
+      }
+      case 'play': {
+        if (!cur || g.played || (g.phase !== 'main' && g.phase !== 'roll')) return 'Not now';
+        const k = me.dev.indexOf(a.c);
+        if (k < 0 || VPC.includes(a.c)) return 'Not available';
+        if (a.c === 'pick') { const x = a.x, y = a.y; if (!RES.includes(x) || !RES.includes(y)) return 'Pick 2'; const need = zero(); need[x]++; need[y]++; if (RES.some(r => need[r] > g.bank[r])) return 'Bank is short'; me.dev.splice(k, 1); me.res[x]++; me.res[y]++; g.bank[x]--; g.bank[y]--; }
+        else if (a.c === 'take') { if (!RES.includes(a.r)) return 'Pick a card'; me.dev.splice(k, 1); let t = 0; g.pl.forEach((p, q) => { if (q !== i) { t += p.res[a.r]; p.res[a.r] = 0; } }); me.res[a.r] += t; say(g, me.name + ' took ' + t + ' ' + PL[a.r].n); }
+        else if (a.c === 'fast') { me.dev.splice(k, 1); g.free = 2; }
+        else if (a.c === 'timeout') {
+          me.dev.splice(k, 1); me.kn++;
+          if (g.army !== i && me.kn >= 3 && (g.army < 0 || me.kn > g.pl[g.army].kn)) g.army = i;
+          g.ret = g.phase; g.phase = 'robber';
+        } else return 'Not available';
+        g.played = true; say(g, me.name + ' played ' + DEV[a.c].n); return null;
+      }
+      case 'bank': {
+        if (!cur || g.phase !== 'main') return 'Not now';
+        if (!RES.includes(a.give) || !RES.includes(a.get) || a.give === a.get) return 'Pick two';
+        const rt = ratio(g, i, a.give);
+        if (me.res[a.give] < rt) return 'Need ' + rt;
+        if (g.bank[a.get] < 1) return 'Bank is out';
+        me.res[a.give] -= rt; g.bank[a.give] += rt; me.res[a.get]++; g.bank[a.get]--;
+        say(g, me.name + ' traded with the bank'); return null;
+      }
+      case 'offer': {
+        if (!cur || g.phase !== 'main') return 'Not now';
+        const give = norm(a.give), get = norm(a.get);
+        if (!sumOf(give) || !sumOf(get)) return 'Add cards';
+        if (RES.some(r => give[r] > me.res[r])) return 'Not enough';
+        g.offer = { from: i, give, get, resp: {}, ctr: {} }; return null;
+      }
+      case 'cancelOffer': if (cur) g.offer = null; return null;
+      case 'resp': {
+        const o = g.offer; if (!o || o.from === i) return 'No offer';
+        o.resp[i] = a.ok ? 'y' : 'n'; return null;
+      }
+      case 'counter': {
+        const o = g.offer; if (!o || o.from === i) return 'No offer';
+        const give = norm(a.give), get = norm(a.get);
+        if (!sumOf(give) || !sumOf(get)) return 'Add cards';
+        o.resp[i] = 'c'; o.ctr[i] = { give, get }; return null;
+      }
+      case 'confirm': {
+        const o = g.offer; if (!cur || !o || !g.pl[a.with]) return 'No offer';
+        const st = o.resp[a.with];
+        let ok = false;
+        if (st === 'y') ok = swap(g, i, a.with, o.give, o.get);
+        else if (st === 'c') { const c = o.ctr[a.with]; ok = swap(g, i, a.with, c.get, c.give); }
+        if (!ok) return 'Someone is short';
+        say(g, me.name + ' traded with ' + g.pl[a.with].name); g.offer = null; return null;
+      }
+      case 'end': {
+        if (!cur || g.phase !== 'main') return 'Not now';
+        me.dev = me.dev.concat(me.nd); me.nd = []; g.played = false; g.offer = null; g.free = 0;
+        g.turn = (g.turn + 1) % n; g.phase = 'roll'; return null;
+      }
+      default: return 'Unknown move';
+    }
+  }
+  function autoMove(g) {
+    const t = g.turn;
+    if (g.phase === 'setup') {
+      if (g.setup.step === 'jersey') { const o = VX.map((x, v) => v).filter(v => legalJersey(g, t, v, true)); act(g, t, { a: 'jersey', v: o[rnd(o.length)] }); }
+      else { const o = ED.map((x, e) => e).filter(e => legalRoad(g, t, e)); act(g, t, { a: 'road', e: o[rnd(o.length)] }); }
+    } else if (g.phase === 'roll') act(g, t, { a: 'roll' });
+    else if (g.phase === 'discard') {
+      Object.keys(g.disc || {}).forEach(k => {
+        const p = g.pl[k], x = zero(); let need = g.disc[k];
+        while (need > 0) { const r = RES[rnd(5)]; if (p.res[r] - x[r] > 0) { x[r]++; need--; } }
+        act(g, +k, { a: 'discard', res: x });
+      });
+    } else if (g.phase === 'robber') { let h; do { h = rnd(19); } while (h === g.rob); act(g, t, { a: 'robber', h }); }
+    else if (g.phase === 'steal') act(g, t, { a: 'steal', p: g.vic[0] });
+    else if (g.phase === 'main') act(g, t, { a: 'end' });
+  }
+
+  // ---------- online ----------
+  const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+  const ST = { g: null, role: null, seat: null, name: '', tok: '', toks: [], net: null, timer: 0, miss: 0, code: '' };
+  const V = { build: null, modal: null, tab: 'b', bg: null, br: null, tg: zero(), tr: zero(), cm: false, dc: zero(), pk: [] };
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } };
+  function loadMqtt() {
+    if (window.mqtt) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = MQTT_SRC; s.onload = res;
+      s.onerror = () => rej(new Error('No connection. Check the internet.')); document.head.appendChild(s);
+    });
+  }
+  const topic = net => 'sfcb/v1/' + net.code;
+  async function keyFor(code) {
+    const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sf-courtbuilder:' + code));
+    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  }
+  async function seal(net, obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), data = new TextEncoder().encode(JSON.stringify(obj));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, net.key, data));
+    const all = new Uint8Array(iv.length + ct.length); all.set(iv); all.set(ct, iv.length);
+    let b = ''; all.forEach(x => { b += String.fromCharCode(x); });
+    return btoa(b);
+  }
+  async function open64(net, txt) {
+    const all = Uint8Array.from(atob(txt), c => c.charCodeAt(0));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, net.key, all.slice(12));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  function send(obj) {
+    const net = ST.net; if (!net || !net.key || !net.client) return;
+    seal(net, Object.assign({ from: net.me }, obj)).then(txt => { try { net.client.publish(topic(net), txt, { qos: 1 }); } catch (e) { /* reconnecting */ } }).catch(() => {});
+  }
+  function connect(code, role) {
+    closeNet();
+    const net = ST.net = { code, me: Math.random().toString(36).slice(2, 10), client: null, key: null, up: false };
+    ST.role = role; ST.code = code;
+    return Promise.all([loadMqtt(), keyFor(code)]).then(r => {
+      net.key = r[1];
+      const tryB = i => {
+        if (ST.net !== net) return;
+        const c = window.mqtt.connect(BROKERS[i % BROKERS.length], { clientId: 'sfcb_' + net.me + '_' + i, clean: true, connectTimeout: 7000, reconnectPeriod: 2000, keepalive: 20 });
+        net.client = c; let up = false;
+        const gu = setTimeout(() => { if (!up && ST.net === net && i < BROKERS.length * 2 - 1) { try { c.end(true); } catch (e) { /* gone */ } tryB(i + 1); } }, 9000);
+        c.on('connect', () => { up = true; clearTimeout(gu); net.up = true; c.subscribe(topic(net), { qos: 1 }, () => { if (role === 'guest') hello(); else broadcast(); render(); }); });
+        c.on('close', () => { net.up = false; });
+        c.on('message', (t, b) => { open64(net, b.toString()).then(onMsg).catch(() => {}); });
+        c.on('error', () => { /* mqtt.js retries */ });
+      };
+      tryB(0);
+    }).catch(e => { UI.toast(e.message || 'No connection'); closeNet(); ST.g = null; render(); });
+  }
+  function closeNet() { const n = ST.net; ST.net = null; if (n && n.client) { try { n.client.end(true); } catch (e) { /* gone */ } } }
+  const hello = () => send({ t: 'hello', name: ST.name, tok: ST.tok, v: ST.g ? ST.g.v : 0 });
+  function broadcast() {
+    const g = ST.g; if (!g || ST.role !== 'host') return;
+    const copy = Object.assign({}, g, { rem: g.dl ? g.dl - Date.now() : 0, dn: g.deck ? g.deck.length : 0, deck: undefined });
+    send({ t: 'state', g: copy });
+  }
+  function commit() {
+    lsSet('cb_host', { code: ST.code, g: ST.g, toks: ST.toks, name: ST.name });
+    broadcast(); render();
+  }
+  const sig = g => g.phase + '|' + g.turn + '|' + g.setup.i + '|' + (g.disc ? Object.keys(g.disc).length : 0);
+  function hostAct(i, a) {
+    const g = ST.g; if (!g || g.phase === 'lobby') return;
+    const before = sig(g); let err;
+    try { err = act(g, i, a); } catch (e) { err = 'Bad move'; }
+    if (err) { if (i === 0) UI.toast(err); else send({ t: 'err', tok: ST.toks[i], m: err }); return; }
+    if (g.phase !== 'setup' && g.phase !== 'over') { const t = g.turn; if (vpAll(g, t) >= 10) { g.phase = 'over'; g.winner = t; say(g, g.pl[t].name + ' wins!'); } }
+    if (sig(g) !== before) g.dl = Date.now() + (g.phase === 'discard' ? 60000 : TURN_MS);
+    g.v++; commit();
+  }
+  function onMsg(m) {
+    if (!m || typeof m !== 'object' || (ST.net && m.from === ST.net.me)) return;
+    if (ST.role === 'host') {
+      const g = ST.g; if (!g) return;
+      if (m.t === 'hello') {
+        const i = ST.toks.indexOf(m.tok);
+        if (i >= 0) { send({ t: 'seat', tok: m.tok, seat: i }); if (m.v !== g.v) broadcast(); }
+        else if (g.phase === 'lobby' && g.pl.length < 4 && typeof m.tok === 'string' && m.tok) {
+          ST.toks.push(m.tok); g.pl.push({ name: String(m.name || 'Player').slice(0, 14), col: COLS[g.pl.length] });
+          g.v++; send({ t: 'seat', tok: m.tok, seat: g.pl.length - 1 }); commit();
+        } else send({ t: 'err', tok: m.tok, m: 'Room is full or already started' });
+      } else if (m.t === 'act' && m.a && typeof m.a === 'object') { const i = ST.toks.indexOf(m.tok); if (i >= 0) hostAct(i, m.a); }
+    } else if (m.t === 'state') {
+      ST.g = m.g; if (m.g.rem) ST.g.dl = Date.now() + m.g.rem; render();
+    } else if (m.t === 'seat' && m.tok === ST.tok) { ST.seat = m.seat; render(); }
+    else if (m.t === 'err' && m.tok === ST.tok) UI.toast(m.m);
+  }
+  const mySeat = () => (ST.role === 'host' ? 0 : ST.seat);
+  function doAct(a) {
+    if (ST.role === 'host') hostAct(0, a); else send({ t: 'act', tok: ST.tok, a });
+  }
+  const newCode = () => { let c = ''; const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'; for (let i = 0; i < 4; i++) c += A[rnd(A.length)]; return c; };
+  const newTok = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  function startHost(name, code) {
+    ST.name = name; ST.tok = newTok(); ST.toks = [ST.tok]; ST.seat = 0;
+    ST.g = { v: 1, phase: 'lobby', pl: [{ name, col: COLS[0] }], chat: [] };
+    connect(code, 'host'); commit();
+  }
+  function resumeHost(s) {
+    ST.name = s.name; ST.toks = s.toks; ST.tok = s.toks[0]; ST.seat = 0; ST.g = s.g;
+    if (ST.g.dl) ST.g.dl = Date.now() + TURN_MS;
+    connect(s.code, 'host'); render();
+  }
+  function startGuest(name, code, tok) {
+    ST.name = name; ST.tok = tok || newTok(); ST.seat = null; ST.g = null;
+    lsSet('cb_guest', { code, tok: ST.tok, name });
+    connect(code, 'guest'); render();
+  }
+  function leave() {
+    closeNet(); lsSet('cb_host', null); lsSet('cb_guest', null);
+    ST.g = null; ST.role = null; ST.seat = null; V.modal = null; V.build = null; render();
+  }
+
+  // ---------- drawing ----------
+  window.CBfb = el => {
+    el.onerror = null; const u = UI.faceGen(el.getAttribute('data-n') || 'x', el.getAttribute('data-c') || '#444', '#e9e9e9');
+    if (el.tagName.toLowerCase() === 'image') el.setAttribute('href', u); else el.setAttribute('src', u);
+  };
+  const hs = id => 'https://cdn.nba.com/headshots/nba/latest/260x190/' + id + '.png';
+  const face = (r, cls) => `<img class="${cls || 'cb-face'}" src="${hs(PL[r].id)}" data-n="${PL[r].n}" data-c="${PL[r].col}" alt="" referrerpolicy="no-referrer" onerror="CBfb(this)">`;
+  const chips = o => RES.filter(r => o[r] > 0).map(r => `<span class="cb-ch">${o[r]}${face(r, 'cb-mini')}</span>`).join('') || '<span class="cb-ch">nothing</span>';
+  function status(g, my) {
+    const nm = i => esc(g.pl[i].name), t = g.turn, you = t === my;
+    switch (g.phase) {
+      case 'setup': return you ? (g.setup.step === 'jersey' ? 'Place your jersey' : 'Place a pass next to it') : nm(t) + ' is placing';
+      case 'roll': return you ? 'Your turn: roll' : nm(t) + ' to roll';
+      case 'main': return you ? 'Your turn' : nm(t) + "'s turn";
+      case 'discard': return g.disc && my !== null && my in g.disc ? 'Discard ' + g.disc[my] : 'Waiting for discards';
+      case 'robber': return you ? 'Move the Defender' : nm(t) + ' moves the Defender';
+      case 'steal': return you ? 'Pick who to steal from' : nm(t) + ' is stealing';
+      case 'over': return nm(g.winner) + ' wins';
+    }
+    return '';
+  }
+  function boardSVG(g, my) {
+    const you = g.turn === my;
+    let s = `<svg class="cb-board" viewBox="-235 -215 470 430"><defs><clipPath id="cbc"><circle r="22"/></clipPath><clipPath id="cbs"><circle cy="-5" r="9"/></clipPath></defs>`;
+    g.hx.forEach((h, i) => {
+      const H = HX[i], pts = H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ');
+      s += `<polygon points="${pts}" fill="${h.t === 'D' ? '#c9a46a' : PL[h.t].col}" stroke="#12202b" stroke-width="2"/>`;
+      if (h.t === 'D') s += `<text x="${H.x}" y="${H.y + 9}" text-anchor="middle" font-size="26">🏀</text>`;
+      else {
+        s += `<g transform="translate(${H.x},${H.y - 9})"><circle r="23" fill="#fff" fill-opacity=".9"/><g clip-path="url(#cbc)"><image href="${hs(PL[h.t].id)}" x="-25" y="-25" width="50" height="50" preserveAspectRatio="xMidYMin slice" data-n="${PL[h.t].n}" data-c="${PL[h.t].col}" onerror="CBfb(this)"/></g></g>`;
+        const red = h.n === 6 || h.n === 8;
+        s += `<g transform="translate(${H.x},${H.y + 21})"><circle r="12" fill="#f4e7c5" stroke="#12202b" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${red ? '#c1121f' : '#12202b'}">${h.n}</text><text y="10" text-anchor="middle" font-size="5" fill="${red ? '#c1121f' : '#12202b'}">${'•'.repeat(6 - Math.abs(7 - h.n))}</text></g>`;
+      }
+    });
+    g.ports.forEach(pt => {
+      const e = ED[pt.e], m = emid(pt.e), d = Math.hypot(m.x, m.y), px = m.x * (1 + 34 / d), py = m.y * (1 + 34 / d);
+      [e.a, e.b].forEach(v => { s += `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${VX[v].x.toFixed(1)}" y2="${VX[v].y.toFixed(1)}" stroke="#e8d8a0" stroke-width="2" stroke-dasharray="3 3"/>`; });
+      s += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})"><circle r="16" fill="#12202b" stroke="#e8d8a0" stroke-width="1.5"/>`;
+      if (pt.t === '3') s += `<text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">3:1</text>`;
+      else s += `<g clip-path="url(#cbs)"><image href="${hs(PL[pt.t].id)}" x="-10" y="-15" width="20" height="20" preserveAspectRatio="xMidYMin slice" data-n="${PL[pt.t].n}" data-c="${PL[pt.t].col}" onerror="CBfb(this)"/></g><text y="12" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">2:1</text>`;
+      s += '</g>';
+    });
+    Object.keys(g.rd).forEach(k => {
+      const e = ED[k], a = VX[e.a], b = VX[e.b], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L * 7, uy = dy / L * 7, col = g.pl[g.rd[k]].col;
+      const ln = (w, c) => `<line x1="${(a.x + ux).toFixed(1)}" y1="${(a.y + uy).toFixed(1)}" x2="${(b.x - ux).toFixed(1)}" y2="${(b.y - uy).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+      s += ln(10, '#0b121a') + ln(6, col);
+    });
+    Object.keys(g.jer).forEach(v => {
+      const j = g.jer[v], X = VX[v], col = g.pl[j.p].col;
+      if (j.c) s += `<g transform="translate(${X.x.toFixed(1)},${X.y.toFixed(1)})"><circle r="11" fill="${col}" stroke="#0b121a" stroke-width="2"/><text y="5" text-anchor="middle" font-size="13">🏆</text></g>`;
+      else s += `<polygon transform="translate(${X.x.toFixed(1)},${X.y.toFixed(1)}) scale(1.15)" points="-7,-8 -3,-8 0,-5 3,-8 7,-8 6,-2 6,8 -6,8 -6,-2" fill="${col}" stroke="#0b121a" stroke-width="1.6"/>`;
+    });
+    const R = HX[g.rob]; s += `<g transform="translate(${(R.x + 18).toFixed(1)},${(R.y - 20).toFixed(1)})"><circle r="12" fill="#111" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">DEF</text></g>`;
+    // clickable spots
+    if (you && my !== null) {
+      const me = g.pl[my], hot = (x, y, attr) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" class="cb-hot" ${attr}/>`;
+      if (g.phase === 'setup' && g.setup.step === 'jersey') VX.forEach((X, v) => { if (legalJersey(g, my, v, true)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
+      if (g.phase === 'main' && V.build === 'jersey' && can(me, COST.jersey)) VX.forEach((X, v) => { if (legalJersey(g, my, v, false)) s += hot(X.x, X.y, `data-v="${v}" data-k="jersey"`); });
+      if (g.phase === 'main' && V.build === 'trophy' && can(me, COST.trophy)) Object.keys(g.jer).forEach(v => { if (g.jer[v].p === my && !g.jer[v].c) s += hot(VX[v].x, VX[v].y, `data-v="${v}" data-k="trophy"`); });
+      const roadOn = (g.phase === 'setup' && g.setup.step === 'road') || ((g.phase === 'main' || g.phase === 'roll') && (g.free > 0 || (V.build === 'road' && can(me, COST.road))));
+      if (roadOn) ED.forEach((E, e) => { if (legalRoad(g, my, e)) { const a = VX[E.a], b = VX[E.b]; s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="cb-hotl" data-e="${e}"/>`; } });
+      if (g.phase === 'robber') HX.forEach((H, i) => { if (i !== g.rob) s += `<polygon points="${H.v.map(v => VX[v].x.toFixed(1) + ',' + VX[v].y.toFixed(1)).join(' ')}" class="cb-hoth" data-h="${i}"/>`; });
+    }
+    return s + '</svg>';
+  }
+  function playersBar(g, my) {
+    return `<div class="cb-pl">${g.pl.map((p, i) => {
+      const cards = total(p), devs = p.dev.length + p.nd.length;
+      return `<div class="cb-p${g.turn === i ? ' on' : ''}${i === my ? ' me' : ''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span class="cb-vp">${i === my ? vpAll(g, i) : vpPub(g, i)}</span><small>${cards} cards | ${devs} playbook | ${p.kn} timeouts</small>${g.longest === i ? '<em>CHAIN ' + chain(g, i) + '</em>' : ''}${g.army === i ? '<em>TIMEOUTS</em>' : ''}</div>`;
+    }).join('')}</div>`;
+  }
+  function handHTML(g, my) {
+    const me = g.pl[my]; if (!me) return '';
+    let h = `<div class="cb-hand">${RES.map(r => `<div class="cb-card" style="--c:${PL[r].col}">${face(r)}<b>${me.res[r]}</b><span>${PL[r].n}</span></div>`).join('')}</div>`;
+    const you = g.turn === my, ok = you && !g.played && (g.phase === 'main' || g.phase === 'roll');
+    const cnt = {}; me.dev.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+    let dv = Object.keys(cnt).map(c => VPC.includes(c) ? `<span class="cb-dv">${DEV[c].n} +1</span>` : `<button class="cb-b sm" data-do="play" data-c="${c}" title="${DEV[c].d}" ${ok ? '' : 'disabled'}>${DEV[c].n}${cnt[c] > 1 ? ' x' + cnt[c] : ''}</button>`).join('');
+    dv += me.nd.map(c => `<span class="cb-dv new">NEW ${VPC.includes(c) ? DEV[c].n : 'card'}</span>`).join('');
+    return h + (dv ? `<div class="cb-dvs">${dv}</div>` : '');
+  }
+  function barHTML(g, my) {
+    const me = g.pl[my]; if (!me || g.turn !== my) return '';
+    let h = '';
+    if (g.phase === 'roll') h += `<button class="cb-b big" data-do="roll">ROLL</button>`;
+    if (g.free > 0) h += `<span class="cb-dv">Free passes: ${g.free}</span><button class="cb-b" data-do="freeDone">Done</button>`;
+    if (g.phase === 'main') {
+      const b = (lab, k, ck) => `<button class="cb-b${V.build === k ? ' on' : ''}" data-do="build" data-k="${k}" ${can(me, COST[ck]) || (k === 'road' && g.free > 0) ? '' : 'disabled'}>${lab}</button>`;
+      h += b('Pass', 'road', 'road') + b('Jersey', 'jersey', 'jersey') + b('Trophy', 'trophy', 'trophy');
+      h += `<button class="cb-b" data-do="buy" ${can(me, COST.dev) && g.dn !== 0 ? '' : 'disabled'}>Playbook</button><button class="cb-b" data-do="trade">Trade</button><button class="cb-b end" data-do="end">End turn</button>`;
+    }
+    return `<div class="cb-bar">${h}</div>`;
+  }
+  function offerHTML(g, my) {
+    const o = g.offer; if (!o) return '';
+    const from = g.pl[o.from];
+    if (o.from === my) {
+      const rows = g.pl.map((p, k) => {
+        if (k === my) return '';
+        const st = o.resp[k];
+        if (st === 'y') return `<div class="cb-or"><b>${esc(p.name)}</b> accepts <button class="cb-b sm" data-do="confirm" data-w="${k}">Trade</button></div>`;
+        if (st === 'c') { const c = o.ctr[k]; return `<div class="cb-or"><b>${esc(p.name)}</b> counters: you give ${chips(c.get)} you get ${chips(c.give)} <button class="cb-b sm" data-do="confirm" data-w="${k}">Accept</button></div>`; }
+        return `<div class="cb-or"><b>${esc(p.name)}</b> ${st === 'n' ? 'declined' : 'thinking'}</div>`;
+      }).join('');
+      return `<div class="cb-offer"><div>Your offer: give ${chips(o.give)} get ${chips(o.get)}</div>${rows}<button class="cb-b sm" data-do="cancelOffer">Cancel</button></div>`;
+    }
+    const me = g.pl[my]; if (!me) return '';
+    const st = o.resp[my], afford = RES.every(r => me.res[r] >= o.get[r]);
+    return `<div class="cb-offer"><div><b>${esc(from.name)}</b> offers ${chips(o.give)} for your ${chips(o.get)}</div>${st === 'y' ? '<div class="cb-or">You accepted</div>' : st === 'c' ? '<div class="cb-or">Counter sent</div>' : `<button class="cb-b sm" data-do="resp" data-ok="1" ${afford ? '' : 'disabled'}>Accept</button>`}<button class="cb-b sm" data-do="resp" data-ok="0">Decline</button><button class="cb-b sm" data-do="counterOpen">Counter</button></div>`;
+  }
+  const stepper = (side, r, val, max) => `<div class="cb-st"><button data-do="step" data-s="${side}" data-r="${r}" data-d="-1">-</button><b>${val}</b><button data-do="step" data-s="${side}" data-r="${r}" data-d="1" ${val >= max ? 'disabled' : ''}>+</button></div>`;
+  function modalHTML(g, my) {
+    const me = g.pl[my]; if (!me) return '';
+    let body = '';
+    if (g.phase === 'discard' && g.disc && my in g.disc) {
+      const need = g.disc[my], got = sumOf(V.dc);
+      body = `<h3>Discard ${need} (${got})</h3>${RES.map(r => `<div class="cb-mr">${face(r, 'cb-mini')}<span>${PL[r].n} (${me.res[r]})</span>${stepper('d', r, V.dc[r], me.res[r])}</div>`).join('')}<button class="cb-b big" data-do="discard" ${got === need ? '' : 'disabled'}>Discard</button>`;
+    } else if (g.phase === 'steal' && g.turn === my) {
+      body = `<h3>Steal from</h3>${g.vic.map(k => `<button class="cb-b big" data-do="steal" data-p="${k}">${esc(g.pl[k].name)} (${total(g.pl[k])})</button>`).join('')}`;
+    } else if (V.modal === 'trade') {
+      const tabs = `<div class="cb-tabs"><button class="${V.tab === 'b' ? 'on' : ''}" data-do="tab" data-t="b">Bank</button><button class="${V.tab === 'p' ? 'on' : ''}" data-do="tab" data-t="p">Players</button></div>`;
+      if (V.tab === 'b') {
+        const ok = V.bg && V.br && V.bg !== V.br && me.res[V.bg] >= ratio(g, my, V.bg) && g.bank[V.br] > 0;
+        body = `<h3>Trade</h3>${tabs}<p>Give</p><div class="cb-rr">${RES.map(r => `<button class="cb-rb${V.bg === r ? ' on' : ''}" data-do="bg" data-r="${r}" ${me.res[r] >= ratio(g, my, r) ? '' : 'disabled'}>${face(r, 'cb-mini')}<small>${ratio(g, my, r)}:1</small></button>`).join('')}</div><p>Get</p><div class="cb-rr">${RES.map(r => `<button class="cb-rb${V.br === r ? ' on' : ''}" data-do="br" data-r="${r}" ${g.bank[r] > 0 ? '' : 'disabled'}>${face(r, 'cb-mini')}</button>`).join('')}</div><button class="cb-b big" data-do="bank" ${ok ? '' : 'disabled'}>Trade</button>`;
+      } else {
+        const ok = sumOf(V.tg) > 0 && sumOf(V.tr) > 0 && RES.every(r => V.tg[r] <= me.res[r]);
+        body = `<h3>${V.cm ? 'Counter' : 'Offer'}</h3>${V.cm ? '' : tabs}<div class="cb-mr cb-hd"><span></span><span>You give</span><span>You get</span></div>${RES.map(r => `<div class="cb-mr">${face(r, 'cb-mini')}<span>${PL[r].n}</span>${stepper('g', r, V.tg[r], me.res[r])}${stepper('r', r, V.tr[r], 9)}</div>`).join('')}<button class="cb-b big" data-do="${V.cm ? 'counter' : 'offer'}" ${ok ? '' : 'disabled'}>${V.cm ? 'Send counter' : 'Offer to all'}</button>`;
+      }
+    } else if (V.modal === 'pick') {
+      body = `<h3>Draft Pick: take 2 (${V.pk.length}/2)</h3><div class="cb-rr">${RES.map(r => `<button class="cb-rb" data-do="pickres" data-r="${r}" ${V.pk.length < 2 && g.bank[r] > 0 ? '' : 'disabled'}>${face(r, 'cb-mini')}</button>`).join('')}</div><div>${V.pk.map(r => PL[r].n).join(', ')}</div><button class="cb-b big" data-do="pickok" ${V.pk.length === 2 ? '' : 'disabled'}>Take</button><button class="cb-b" data-do="pickclr">Clear</button>`;
+    } else if (V.modal === 'take') {
+      body = `<h3>Takeover: name a card</h3><div class="cb-rr">${RES.map(r => `<button class="cb-rb" data-do="takeres" data-r="${r}">${face(r, 'cb-mini')}</button>`).join('')}</div>`;
+    }
+    if (!body) return '';
+    const closable = V.modal && !(g.phase === 'discard' || g.phase === 'steal');
+    return `<div class="cb-modal"><div class="cb-mb">${body}${closable ? '<button class="cb-x" data-do="close">Close</button>' : ''}</div></div>`;
+  }
+  function homeHTML() {
+    const h = lsGet('cb_host'), gs = lsGet('cb_guest'), nm = ST.name || localStorage.getItem('cb_name') || '';
+    return `<div class="cb-home"><h2>COURT BUILDER</h2><p class="cb-sub">2 to 4 players online. LeBron, Curry, KD, Harden, Westbrook.</p>
+      <input id="cb-name" maxlength="14" placeholder="Your name" value="${esc(nm)}">
+      <button class="cb-b big" data-do="create">Create room</button>
+      <div class="cb-join"><input id="cb-code" maxlength="4" placeholder="CODE" value="${esc((ST.pre || '').toUpperCase())}"><button class="cb-b big" data-do="join">Join</button></div>
+      ${h && h.g ? `<button class="cb-b" data-do="resume">Resume your room ${esc(h.code)}</button>` : ''}
+      ${gs ? `<button class="cb-b" data-do="rejoin">Rejoin room ${esc(gs.code)}</button>` : ''}
+      <details class="cb-rules"><summary>Costs</summary><p>Pass: LeBron + Curry<br>Jersey: LeBron + Curry + KD + Harden<br>Trophy: 2 Harden + 3 Westbrook<br>Playbook: KD + Harden + Westbrook<br>Win at 10 points. Jersey 1, Trophy 2, Chain 5+ gives 2, 3+ Timeouts gives 2.</p></details></div>`;
+  }
+  function lobbyHTML(g) {
+    const host = ST.role === 'host';
+    return `<div class="cb-home"><h2>ROOM ${esc(ST.code)}</h2><p class="cb-sub">${ST.net && ST.net.up ? 'Share the code or link' : 'Connecting...'}</p>
+      <button class="cb-b" data-do="copy">Copy invite link</button>
+      <div class="cb-pl">${g.pl.map(p => `<div class="cb-p on" style="--c:${p.col}"><b>${esc(p.name)}</b></div>`).join('')}</div>
+      ${host ? `<button class="cb-b big" data-do="start" ${g.pl.length >= 2 ? '' : 'disabled'}>Start (${g.pl.length}/4)</button>` : '<p class="cb-sub">Waiting for the host</p>'}
+      <button class="cb-b sm" data-do="leave">Leave</button></div>`;
+  }
+  let SN = null;
+  function sounds(g) {
+    const p = (n) => { try { if (window.SFX) window.SFX.play(n); } catch (e) { /* silent */ } };
+    const cnt = x => Object.keys(x.jer).length + Object.keys(x.jer).filter(v => x.jer[v].c).length + Object.keys(x.rd).length;
+    const now = g && g.phase !== 'lobby' ? { d: g.dice.join(), ph: g.phase, t: g.turn, n: cnt(g), c: g.chat.length, w: g.winner } : null;
+    if (now && SN) {
+      if (now.d !== SN.d && g.dice[0]) p(g.dice[0] + g.dice[1] === 7 ? 'whistle' : 'dribble');
+      else if (now.ph === 'robber' && SN.ph !== 'robber') p('buzzer');
+      else if (now.n > SN.n) p(Object.keys(g.jer).some(v => g.jer[v].c) && now.n - SN.n === 1 ? 'dunk' : 'swish');
+      else if (now.t !== SN.t && now.t === mySeat()) p('chime');
+      else if (now.c > SN.c) p('tick');
+      if (now.ph === 'over' && SN.ph !== 'over') p(g.winner === mySeat() ? 'win' : 'lose');
+    }
+    SN = now;
+  }
+  function render() {
+    const root = document.getElementById('cb-main'); if (!root) return;
+    sounds(ST.g);
+    const wrap = document.getElementById('cb-chatwrap'), g = ST.g;
+    if (!g) {
+      root.innerHTML = ST.role === 'guest' ? `<div class="cb-home"><h2>Joining ${esc(ST.code)}</h2><p class="cb-sub">${ST.net && ST.net.up ? 'Looking for the host' : 'Connecting...'}</p><button class="cb-b sm" data-do="leave">Cancel</button></div>` : homeHTML();
+      wrap.style.display = 'none'; return;
+    }
+    wrap.style.display = '';
+    if (g.phase === 'lobby') { root.innerHTML = lobbyHTML(g); drawChat(); return; }
+    const my = mySeat();
+    const d = g.dice, dice = d[0] ? `<span class="cb-die">${d[0]}</span><span class="cb-die">${d[1]}</span>` : '';
+    root.innerHTML = `${playersBar(g, my)}<div class="cb-pr"><span>${status(g, my)}</span><span class="cb-dice">${dice}</span><span id="cb-t"></span></div>${boardSVG(g, my)}${offerHTML(g, my)}${barHTML(g, my)}${handHTML(g, my)}${g.phase === 'over' ? `<div class="cb-win">${esc(g.pl[g.winner].name)} wins with ${g.pl[g.winner].dev ? '10+' : ''} points<br><button class="cb-b" data-do="leave">Leave room</button></div>` : '<div class="cb-lv"><button class="cb-b sm" data-do="leave">Leave</button></div>'}${my !== null && my !== undefined ? modalHTML(g, my) : ''}`;
+    drawChat(); tickTimer();
+  }
+  function drawChat() {
+    const el = document.getElementById('cb-log'), g = ST.g; if (!el || !g || !g.chat) return;
+    const html = g.chat.slice(-40).map(c => c.p < 0 ? `<div class="cb-ev">${esc(c.t)}</div>` : `<div><b style="color:${g.pl[c.p] ? g.pl[c.p].col : '#fff'}">${esc(g.pl[c.p] ? g.pl[c.p].name : '?')}</b> ${esc(c.t)}</div>`).join('');
+    if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); el.scrollTop = el.scrollHeight; }
+  }
+  function tickTimer() {
+    const el = document.getElementById('cb-t'), g = ST.g; if (!el || !g || !g.dl || g.phase === 'over' || g.phase === 'lobby') { if (el) el.textContent = ''; return; }
+    const s = Math.max(0, Math.ceil((g.dl - Date.now()) / 1000)); el.textContent = s + 's'; el.className = s < 15 ? 'low' : '';
+  }
+
+  // ---------- clicks ----------
+  function onClick(e) {
+    const t = e.target.closest('[data-do],[data-v],[data-e],[data-h]'); if (!t) return;
+    const g = ST.g, my = mySeat(), D = t.dataset;
+    if (D.v !== undefined) { V.build = null; doAct({ a: D.k, v: +D.v }); return; }
+    if (D.e !== undefined) { if (!(g.free > 1)) V.build = null; doAct({ a: 'road', e: +D.e }); return; }
+    if (D.h !== undefined) { doAct({ a: 'robber', h: +D.h }); return; }
+    const r = D.r;
+    switch (D.do) {
+      case 'create': { const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ } startHost(n, newCode()); break; }
+      case 'join': {
+        const n = (document.getElementById('cb-name').value || 'Player').trim().slice(0, 14) || 'Player', c = document.getElementById('cb-code').value.trim().toUpperCase();
+        if (c.length !== 4) { UI.toast('Enter the 4 letter code'); break; }
+        try { localStorage.setItem('cb_name', n); } catch (x) { /* private */ }
+        startGuest(n, c); break;
+      }
+      case 'resume': { const s = lsGet('cb_host'); if (s && s.g) resumeHost(s); break; }
+      case 'rejoin': { const s = lsGet('cb_guest'); if (s) startGuest(s.name, s.code, s.tok); break; }
+      case 'leave': leave(); break;
+      case 'copy': { const u = location.origin + location.pathname + '#/catan/' + ST.code; try { navigator.clipboard.writeText(u); UI.toast('Link copied'); } catch (x) { UI.toast(u); } break; }
+      case 'start': { if (ST.role !== 'host' || ST.g.pl.length < 2) break; const old = ST.g; ST.g = newGame(old.pl); ST.g.chat = old.chat; say(ST.g, 'Game on'); commit(); break; }
+      case 'roll': doAct({ a: 'roll' }); break;
+      case 'build': V.build = V.build === D.k ? null : D.k; render(); break;
+      case 'buy': doAct({ a: 'buy' }); break;
+      case 'end': V.build = null; doAct({ a: 'end' }); break;
+      case 'freeDone': doAct({ a: 'freeDone' }); break;
+      case 'trade': V.modal = 'trade'; V.tab = 'b'; V.cm = false; V.tg = zero(); V.tr = zero(); V.bg = V.br = null; render(); break;
+      case 'close': V.modal = null; render(); break;
+      case 'tab': V.tab = D.t; render(); break;
+      case 'bg': V.bg = r; render(); break;
+      case 'br': V.br = r; render(); break;
+      case 'bank': doAct({ a: 'bank', give: V.bg, get: V.br }); V.bg = V.br = null; V.modal = null; render(); break;
+      case 'step': {
+        const o = D.s === 'g' ? V.tg : D.s === 'r' ? V.tr : V.dc, me = g.pl[my], lim = D.s === 'r' ? 9 : me.res[r];
+        o[r] = Math.max(0, Math.min(lim, o[r] + (+D.d))); render(); break;
+      }
+      case 'offer': doAct({ a: 'offer', give: V.tg, get: V.tr }); V.modal = null; render(); break;
+      case 'counterOpen': { const o = g.offer; V.modal = 'trade'; V.tab = 'p'; V.cm = true; V.tg = Object.assign(zero(), o.get); V.tr = Object.assign(zero(), o.give); render(); break; }
+      case 'counter': doAct({ a: 'counter', give: V.tg, get: V.tr }); V.modal = null; V.cm = false; render(); break;
+      case 'cancelOffer': doAct({ a: 'cancelOffer' }); break;
+      case 'resp': doAct({ a: 'resp', ok: D.ok === '1' }); break;
+      case 'confirm': doAct({ a: 'confirm', with: +D.w }); break;
+      case 'discard': doAct({ a: 'discard', res: V.dc }); V.dc = zero(); break;
+      case 'steal': doAct({ a: 'steal', p: +D.p }); break;
+      case 'play': {
+        if (D.c === 'pick') { V.modal = 'pick'; V.pk = []; render(); }
+        else if (D.c === 'take') { V.modal = 'take'; render(); }
+        else doAct({ a: 'play', c: D.c });
+        break;
+      }
+      case 'pickres': if (V.pk.length < 2) V.pk.push(r); render(); break;
+      case 'pickclr': V.pk = []; render(); break;
+      case 'pickok': doAct({ a: 'play', c: 'pick', x: V.pk[0], y: V.pk[1] }); V.modal = null; V.pk = []; render(); break;
+      case 'takeres': doAct({ a: 'play', c: 'take', r }); V.modal = null; render(); break;
+      case 'chat': sendChat(); break;
+    }
+  }
+  function sendChat() {
+    const el = document.getElementById('cb-in'); if (!el) return;
+    const t = el.value.trim(); el.value = ''; if (t) doAct({ a: 'chat', text: t });
+  }
+
+  // ---------- page ----------
+  P.catan = function (app, arg) {
+    app.innerHTML = `<div id="cb-root" class="cb"><div id="cb-main"></div><div id="cb-chatwrap" style="display:none"><div id="cb-log"></div><div class="cb-ci"><input id="cb-in" maxlength="140" placeholder="Chat"><button class="cb-b sm" data-do="chat">Send</button></div></div></div>`;
+    const root = document.getElementById('cb-root');
+    root.addEventListener('click', onClick);
+    root.querySelector('#cb-in').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+    ST.pre = /^[A-Za-z]{4}$/.test(arg || '') ? arg : '';
+    clearInterval(ST.timer); ST.miss = 0;
+    ST.timer = setInterval(() => {
+      if (!document.getElementById('cb-root')) { if (++ST.miss >= 2) { clearInterval(ST.timer); closeNet(); ST.g = null; ST.role = null; } return; }
+      ST.miss = 0; tickTimer();
+      const g = ST.g;
+      if (ST.role === 'host' && g && g.dl && g.phase !== 'lobby' && g.phase !== 'over' && Date.now() > g.dl) {
+        const before = sig(g); try { autoMove(g); } catch (e) { /* keep going */ }
+        g.dl = Date.now() + TURN_MS; if (sig(g) === before) g.turn = g.turn; g.v++; commit();
+      } else if (ST.role === 'guest' && ST.net && ST.net.up) hello();
+    }, 1000);
+    if (ST.g && ST.net) render();   // came back to the page while still in a room
+    else { ST.g = null; ST.role = null; render(); }
+  };
+})();
