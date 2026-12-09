@@ -105,3 +105,22 @@ kbd { min-width: 32px; height: 32px; display: inline-flex; align-items: center; 
   .pg-hero { padding: 30px 0 26px; }
 }
 @media (max-width: 420px) { .pg-wm { display: none; } }
+/* players/ and seasons/ pages (tools/build-player-pages.js) */
+.pg-crumb { margin: 0; font-size: 14px; color: var(--muted); }
+.pg-scroll { overflow-x: auto; }
+.pg-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.pg-tbl th { font: 600 12px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--gold); white-space: nowrap; }
+.pg-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pg-tbl tr:nth-child(even) td { background: var(--bg2); }
+.pg-attr { max-width: 560px; }
+.pg-attr td:first-child { width: 190px; white-space: normal; }
+.pg-attr td:last-child { width: 40px; text-align: right; font-weight: 600; }
+.pg-bar { height: 8px; background: var(--bg3); }
+.pg-bar i { display: block; height: 100%; background: var(--gold); }
+.pg-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.pg-list li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.pg-list li span { color: var(--muted); margin-left: 8px; font-size: 14px; }
+.pg-cols { columns: 3 220px; column-gap: 28px; }
+.pg-cols li { break-inside: avoid; }
+.pg-az { position: sticky; top: 58px; background: var(--bg); padding: 8px 0; z-index: 5; }
+.pg-az a { font: 600 14px var(--display); padding: 4px 8px; border: 1px solid var(--line); text-decoration: none; }

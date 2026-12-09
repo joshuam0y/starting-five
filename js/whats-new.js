@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 776, t: 'New Players and Seasons pages: ratings, stats and teammates for 1,100+ players.' },
   { v: 764, t: 'Court Builder: big dice on the board and a Defender pawn.' },
   { v: 775, t: 'Court Builder: bigger board centered on the court, controls in side columns on big screens, ports no longer cut off.' },
   { v: 774, t: 'Court Builder: the Defender hops, steals and trades fly between players, card stacks show everyone\'s hand size, and played cards get an announcement.' },

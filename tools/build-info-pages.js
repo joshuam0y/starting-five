@@ -48,7 +48,7 @@ ${opts.hero || ''}
 <main class="pg-in pg-main${opts.wide ? ' wide' : ''}">${opts.hero ? '' : `<h1>${esc(TITLE[k]).toUpperCase()}</h1>`}
 ${body}
 </main>
-<footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${GUIDES.concat(INFOS).map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
+<footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${GUIDES.concat([['players', 'Players'], ['seasons', 'Seasons']], INFOS).map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
 <p>&copy; ${YEAR} Starting Five. A free, fan-made basketball game. Not affiliated with the NBA, its teams or players.</p></div></footer>
 <script src="/js/pages.js" defer></script>
 </body></html>
@@ -160,7 +160,5 @@ out.push(['how-to-play', page('how-to-play', howBody, { hero: howHero })]);
 out.push(['daily-guide', page('daily-guide', dailyBody, { hero: dailyHero })]);
 out.push(['patch-notes', page('patch-notes', patchBody)]);
 out.forEach(([k, html]) => { fs.mkdirSync(path.join(ROOT, k), { recursive: true }); fs.writeFileSync(path.join(ROOT, k, 'index.html'), html); });
-const urls = [''].concat(GUIDES.concat(INFOS).map(([k]) => k + '/'));
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  urls.map(u => '  <url><loc>' + SITE + '/' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
-console.log('wrote ' + out.map(x => x[0] + '/').join(' ') + 'and sitemap.xml (' + urls.length + ' urls)');
+// sitemap.xml is written by tools/build-player-pages.js (it lists these pages plus every player and season page)
+console.log('wrote ' + out.map(x => x[0] + '/').join(' ') + '(run tools/build-player-pages.js for sitemap.xml)');
