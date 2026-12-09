@@ -48,7 +48,7 @@ ${opts.hero || ''}
 <main class="pg-in pg-main${opts.wide ? ' wide' : ''}">${opts.hero ? '' : `<h1>${esc(TITLE[k]).toUpperCase()}</h1>`}
 ${body}
 </main>
-<footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${GUIDES.concat([['players', 'Players'], ['seasons', 'Seasons']], INFOS).map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
+<footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${GUIDES.concat([['players', 'Players'], ['top', 'Top 100'], ['teams', 'Teams'], ['seasons', 'Seasons']], INFOS).map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
 <p>&copy; ${YEAR} Starting Five. A free, fan-made basketball game. Not affiliated with the NBA, its teams or players.</p></div></footer>
 <script src="/js/pages.js" defer></script>
 </body></html>
