@@ -46,6 +46,31 @@ C.SEASONS.forEach(s => {
 });
 Object.values(by).forEach(e => e.rows.sort((a, b) => a.year - b.year));
 const years = Object.keys(seasons).map(Number).sort((a, b) => a - b);
+// 2026-27 is still being played, so start-2027.js has no final record. The morning snapshot
+// (data/today-2027.js, written by tools/update-today.js) has every finished game. Count them the
+// same way the game does (js/ui-hub.js): [date, home, away, homeScore, awayScore]. The Cup final
+// is already left out of that list.
+(function applyTodayRecords() {
+  const f = ROOT + 'data/today-2027.js';
+  if (!fs.existsSync(f)) return;
+  const w = {};
+  new Function('window', fs.readFileSync(f, 'utf8'))(w);
+  const T = w.TODAY_LEAGUES && w.TODAY_LEAGUES[2027];
+  const S = seasons[2027];
+  if (!T || !S || !T.results) return;
+  const tally = {};
+  S.teams.forEach(t => { tally[t.abbr] = { w: 0, l: 0 }; });
+  T.results.forEach(r => {
+    const home = r[1], away = r[2], hw = r[3] > r[4];
+    if (!tally[home] || !tally[away]) return;
+    [[home, hw], [away, !hw]].forEach(([ab, won]) => { tally[ab][won ? 'w' : 'l']++; });
+  });
+  S.teams.forEach(t => {
+    if (t.real && (t.real.w || t.real.l)) return;
+    if (tally[t.abbr]) t.real = tally[t.abbr];
+  });
+  S.asOf = T.date || '';
+})();
 const teamName = (y, ab) => { const t = seasons[y] && seasons[y].teamBy[ab]; return t ? t.city + ' ' + t.name : (ab === 'FA' ? 'free agency' : ab); };
 const teamShort = (y, ab) => { const t = seasons[y] && seasons[y].teamBy[ab]; return t ? t.name : ab; };
 // Win-loss lives on team.real after challenge.js loads a season (era files store team.record, start files store league.real[abbr]).
@@ -200,11 +225,15 @@ const QUIET = { robots: 'noindex, follow' };
 // ---------- season pages ----------
 function seasonPage(y) {
   const S = seasons[y], top = S.players.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 25);
-  const recs = S.teams.map(t => ({ t, rec: recOf(t) })).filter(x => x.rec).sort((a, b) => b.rec.w - a.rec.w || a.rec.l - b.rec.l);
+  const recs = S.teams.map(t => ({ t, rec: recOf(t) })).filter(x => x.rec).sort((a, b) => {
+    const ap = a.rec.w / (a.rec.w + a.rec.l || 1), bp = b.rec.w / (b.rec.w + b.rec.l || 1);
+    return bp - ap || b.rec.w - a.rec.w || a.rec.l - b.rec.l;
+  });
   const champ = champName(y, S.champion);
   const mvp = typeof S.realMvp === 'string' ? S.realMvp : (S.realMvp && S.realMvp.name) || '';
   const intro = `The ${S.label} NBA season in Starting Five: ${S.teams.length} teams and ${S.players.length} rated players.` +
     (champ ? ` ${champ} won the title.` : '') + (mvp ? ` ${mvp} was the league MVP.` : '') +
+    (S.asOf ? ` Standings are the real games played before ${S.asOf}.` : '') +
     ` ${top[0] ? top[0].name + ' is the highest rated player at ' + top[0].ovr + ' overall.' : ''}`;
   const near = [y - 1, y + 1].filter(z => seasons[z]);
   const body = `<p class="pg-crumb"><a href="/seasons/">Seasons</a> / ${S.label}</p>
@@ -218,8 +247,8 @@ ${recs.length ? `<h2 class="pg-h2">STANDINGS</h2><div class="pg-scroll"><table c
   return shell('/seasons/' + y + '/', `${S.label} NBA Season Ratings`, intro.slice(0, 200), body, '/seasons/', QUIET);
 }
 years.forEach(y => write('seasons/' + y + '/', seasonPage(y)));
-write('seasons/', shell('/seasons/', 'All Seasons', `Every NBA season from ${lbl(years[0])} to ${lbl(years[years.length - 1])} in Starting Five: top players, and standings when that season's record is on file.`,
-  `<h1>SEASONS</h1><p class="pg-lead">${years.length} seasons, ${lbl(years[0])} to ${lbl(years[years.length - 1])}. Top players for each, and the real standings when that season is complete.</p>
+write('seasons/', shell('/seasons/', 'All Seasons', `Every NBA season from ${lbl(years[0])} to ${lbl(years[years.length - 1])} in Starting Five: top players, and standings when that year's record is on file.`,
+  `<h1>SEASONS</h1><p class="pg-lead">${years.length} seasons, ${lbl(years[0])} to ${lbl(years[years.length - 1])}. Top players for each, and the real standings when we have that year's record.</p>
 <ul class="pg-list pg-cols">${years.slice().reverse().map(y => `<li><a href="/seasons/${y}/">${lbl(y)}</a></li>`).join('')}</ul>`, '/seasons/', QUIET));
 
 // ---------- top 100 ----------
