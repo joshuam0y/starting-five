@@ -15,10 +15,10 @@ html.sf-reel .ch-top,
 html.sf-reel noscript { display: none !important; }
 html.sf-reel .app {
   position: fixed !important;
-  left: 60px !important;
-  top: 360px !important;
-  width: 870px !important;
-  height: 1210px !important;
+  left: 40px !important;
+  top: 250px !important;
+  width: 980px !important;
+  height: 1320px !important;
   max-width: none !important;
   margin: 0 !important;
   padding: 10px 8px !important;
@@ -81,11 +81,14 @@ html.sf-reel .auc-card {
   gap: 4px;
   padding: 12px 10px !important;
 }
+html.sf-reel .auc-card,
+html.sf-reel .auc-bid,
+html.sf-reel .auc-side { width: 100% !important; box-sizing: border-box; }
 html.sf-reel .auc-face,
 html.sf-reel .auc-sold .auc-face {
-  width: 300px !important;
-  height: 300px !important;
-  border-width: 6px !important;
+  width: 620px !important;
+  height: 620px !important;
+  border-width: 8px !important;
 }
 html.sf-reel .auc-face img,
 html.sf-reel .auc-sold .auc-face img {
@@ -95,20 +98,33 @@ html.sf-reel .auc-sold .auc-face img {
   object-position: top center !important;
 }
 html.sf-reel .auc-info h2,
-html.sf-reel .auc-nm h2 { font-size: 52px !important; line-height: .95 !important; margin: 0 !important; }
-html.sf-reel .auc-info p { font-size: 22px !important; margin: 4px 0 0 !important; }
-html.sf-reel .auc-price b { font-size: 64px !important; }
-html.sf-reel .auc-go { display: flex !important; gap: 10px; }
-html.sf-reel .auc-go .btn { flex: 1; min-height: 72px !important; font-size: 28px !important; }
+html.sf-reel .auc-nm h2,
+html.sf-reel .auc-sold h2 { font-size: 64px !important; line-height: .95 !important; margin: 0 !important; }
+html.sf-reel .auc-info p,
+html.sf-reel .auc-go small,
+html.sf-reel .rk-frk,
+html.sf-reel .rk-skip { display: none !important; }
+html.sf-reel .auc-price b { font-size: 72px !important; }
+html.sf-reel .auc-go { display: flex !important; gap: 12px; }
+html.sf-reel .auc-go .btn { flex: 1; min-height: 88px !important; font-size: 36px !important; }
 html.sf-reel .auc-step .btn { min-height: 56px; font-size: 28px; }
 html.sf-reel .auc-amt b { font-size: 36px !important; }
 html.sf-reel .auc-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 html.sf-reel .auc-broke span { display: none; }
 html.sf-reel .auc-broke b { font-size: 22px; }
 html.sf-reel .auc-sold,
+html.sf-reel #sf-freeze {
+  position: fixed !important;
+  inset: 250px 60px 350px 40px !important;
+  z-index: 120 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: #100e0b !important;
+}
 html.sf-reel .rk-fin {
   position: fixed !important;
-  inset: 360px 150px 350px 60px !important;
+  inset: 250px 60px 350px 40px !important;
   width: auto !important;
   height: auto !important;
   display: flex !important;
@@ -119,12 +135,14 @@ html.sf-reel .rk-fin {
   box-sizing: border-box;
 }
 html.sf-reel .rk-fin .rk-fb { width: 100%; max-width: none; }
-html.sf-reel .rk-ff { max-width: 120px !important; }
+html.sf-reel .rk-ff { max-width: 156px !important; }
 html.sf-reel .rk-fc, html.sf-reel .rk-fsc, html.sf-reel .rk-fpc, html.sf-reel .rk-tier { opacity: 1 !important; transform: none !important; }
 html.sf-reel .rk-fcards { width: 100% !important; }
-html.sf-reel .rk-fin .rk-pop-n { font-size: 78px !important; }
-html.sf-reel .rk-fsc b { font-size: 40px !important; }
-html.sf-reel .rk-tier { font-size: 26px !important; letter-spacing: .14em !important; }
+html.sf-reel .rk-fc b { font-size: 22px !important; }
+html.sf-reel .rk-fc i { font-size: 40px !important; }
+html.sf-reel .rk-fin .rk-pop-n { font-size: 108px !important; }
+html.sf-reel .rk-fsc b { font-size: 56px !important; }
+html.sf-reel .rk-tier { font-size: 34px !important; letter-spacing: .12em !important; }
 html.sf-reel .rk-frk { font-size: 18px !important; }
 html.sf-reel .rk-fgo,
 html.sf-reel .rk-skip,
@@ -163,7 +181,7 @@ html.sf-reel .lineup .vc-face { width: 110px !important; height: 110px !importan
 html.sf-reel .lineup .vc-name { font-size: 16px !important; }
 html.sf-reel .vx-po {
   position: fixed !important;
-  inset: 360px 150px 350px 60px !important;
+  inset: 250px 60px 350px 40px !important;
   width: auto !important;
   height: auto !important;
   display: flex !important;
@@ -189,7 +207,7 @@ html.sf-reel .vx-po .vc-face { width: 120px !important; height: 120px !important
 html.sf-reel .vx-po .vx-row { display: flex; justify-content: center; gap: 10px; }
 html.sf-reel .vx-rv {
   position: fixed !important;
-  inset: 360px 150px 350px 60px !important;
+  inset: 250px 60px 350px 40px !important;
   width: auto !important;
   height: auto !important;
   display: flex !important;
@@ -198,7 +216,8 @@ html.sf-reel .vx-rv {
   background: #100e0b !important;
   z-index: 88;
 }
-html.sf-reel .vx-rv-name { font-size: 32px !important; text-align: center; }
+html.sf-reel .vx-rv-name { font-size: 40px !important; text-align: center; }
+html.sf-reel .vx-rv-name em { display: block; margin-top: 10px; font-size: 56px !important; font-style: normal; letter-spacing: .08em; }
 html.sf-reel .vx-ladder,
 html.sf-reel .vx-hunt { display: none !important; }
 html.sf-reel.sf-demo::before {

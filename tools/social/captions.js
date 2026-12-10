@@ -51,7 +51,7 @@ function assEscape(s) {
 
 function ass(cues, hook) {
   let events = '';
-  if (hook) events += 'Dialogue: 0,' + stamp(0) + ',' + stamp(2) + ',Hook,,0,0,0,,' + assEscape(hook) + '\n';
+  if (hook) events += 'Dialogue: 0,' + stamp(0) + ',' + stamp(2.2) + ',Hook,,0,0,0,,' + assEscape(hook) + '\n';
   (cues || []).forEach(c => {
     events += 'Dialogue: 1,' + stamp(c.start) + ',' + stamp(c.end) + ',Cap,,0,0,0,,' + assEscape(c.line) + '\n';
   });

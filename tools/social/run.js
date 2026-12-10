@@ -117,7 +117,13 @@ async function main() {
         preferEnd: !!r.sawResult && !sfxRun,
         ss: sfxRun ? r.lead : undefined,
         seconds: sfxRun ? r.span : undefined,
-        endCard: sfxRun ? 'Play free at playstartingfive.com' : ''
+        keeps: sfxRun ? r.keeps : undefined,
+        cut: sfxRun ? r.cut : undefined,
+        tail: sfxRun ? r.tail : undefined,
+        captionLine: sfxRun && r.caption ? r.caption.line : '',
+        endText: sfxRun ? 'Play free at playstartingfive.com' : '',
+        endDur: sfxRun ? 3.2 : 0,
+        fade: sfxRun ? 0.45 : 0
       });
       clips.push({ mode: r.mode, file: done.file, sawResult: r.sawResult, score: r.score, theme: r.theme, base: r.base, note: (r.note || '') + (done.silent ? ' Silent preview.' : ' Voiced.') });
       try { fs.unlinkSync(r.raw); } catch (e) { /* raw already gone */ }

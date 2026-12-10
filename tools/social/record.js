@@ -153,6 +153,7 @@ async function newTape(browser, date) {
     userAgent: UA,
     locale: 'en-US',
     timezoneId: 'America/Los_Angeles',
+    deviceScaleFactor: 2,
     recordVideo: { dir: path.join(__dirname, 'out', 'raw'), size: VIDEO },
     reducedMotion: 'no-preference'
   });
@@ -302,7 +303,10 @@ async function playAuction(page, deadline, onBeat) {
   let seen = '';
   let checkedFace = false;
   let soldKey = '';
+  let shown = 0;
+  let cutAt = 0;
   const beat = kind => { if (onBeat) onBeat(kind); };
+  const markCut = () => { if (!cutAt && onBeat) { cutAt = 1; onBeat('cut'); } };
   while (Date.now() < deadline) {
     await dismiss(page);
     if (await visible(page, '.rk-fin')) { saw = 'daily'; break; }
@@ -313,15 +317,22 @@ async function playAuction(page, deadline, onBeat) {
     if (await visible(page, '#tSkip')) { await clickSel(page, '#tSkip'); continue; }
     if (await visible(page, '.auc-sold')) {
       const key = await page.locator('.auc-sold').innerText().catch(() => '');
-      if (key && key !== soldKey) { soldKey = key; beat('flip'); await sleep(700); }
+      if (key && key !== soldKey) {
+        soldKey = key;
+        beat('flip');
+        if (shown <= 4) await sleep(1600);
+        else markCut();
+      }
       await clickSel(page, '.auc-sold');
       continue;
     }
     const whoUp = await page.locator('.auc-info h2, .auc-nm h2').first().innerText().catch(() => '');
     if (whoUp && whoUp !== seen && await visible(page, '.auc-face img')) {
       seen = whoUp;
+      shown++;
       if (!checkedFace) { checkedFace = true; await settleFaces(page).catch(() => {}); }
-      await sleep(650);
+      if (shown <= 4) await sleep(1600);
+      else markCut();
     }
     const raise = page.locator('#aucRaise');
     if (await raise.count() && await raise.isEnabled().catch(() => false)) {
@@ -357,13 +368,38 @@ async function playAuction(page, deadline, onBeat) {
       const tier = (t.textContent || '').trim();
       const known = ['THE BEST POSSIBLE', 'LEGENDARY', 'ELITE', 'ALL STAR', 'STARTER LEVEL', 'ROLE PLAYERS'];
       const nums = cards.map(c => ((c.querySelector('[data-o]') || {}).textContent || '').trim());
-      const pct = parseFloat(p.textContent);
-      return known.indexOf(tier) >= 0 && pct > 0 && cards.every(c => c.classList.contains('in')) && nums.every(n => n && n !== '0');
-    }, { timeout: 8000 }).then(() => true).catch(() => false);
+      const pct = (p.textContent || '').trim();
+      const n = parseFloat(pct);
+      if (!(known.indexOf(tier) >= 0 && n > 0 && cards.every(c => c.classList.contains('in')) && nums.every(x => x && x !== '0'))) {
+        window.__sfPct = null; return false;
+      }
+      if (!window.__sfPct || window.__sfPct.v !== pct) { window.__sfPct = { v: pct, t: Date.now() }; return false; }
+      return Date.now() - window.__sfPct.t > 600;
+    }, { timeout: 10000 }).then(() => true).catch(() => false);
     if (!settled) throw new Error('Daily reveal did not settle');
+    await page.evaluate(() => { const ov = document.querySelector('.rk-fin'); if (ov) ov.click(); });
+    await sleep(300);
+    await page.evaluate(() => {
+      const ov = document.querySelector('.rk-fin'); if (ov) ov.click();
+      const cards = [...document.querySelectorAll('.rk-fin .rk-fc')].map(c => ({
+        name: (c.querySelector('b') || {}).textContent || '',
+        o: ((c.querySelector('[data-o]') || {}).dataset || {}).o || ''
+      }));
+      const pct = (document.querySelector('#fpN') || {}).textContent || '';
+      const score = (document.querySelector('#fsN') || {}).textContent || '';
+      const tier = (document.querySelector('#fTier') || {}).textContent || '';
+      const board = document.createElement('div');
+      board.id = 'sf-board';
+      board.style.cssText = 'position:fixed;z-index:99999;left:40px;top:300px;width:1000px;color:#fff;background:#100e0b;text-align:center;font-family:sans-serif;padding:20px 10px;';
+      board.innerHTML = '<div style="display:flex;gap:8px;justify-content:center">' + cards.map(c => '<div style="flex:1;border:2px solid #d4af37;padding:14px 4px"><div style="font-size:28px;font-weight:700">' + c.name + '</div><div style="font-size:64px;color:#e8b923;font-weight:800">' + c.o + '</div></div>').join('') + '</div><div style="margin-top:28px;letter-spacing:.2em;font-size:28px">' + tier + '</div><div style="font-size:92px;font-weight:800;margin-top:8px">' + score + '</div><div style="font-size:120px;font-weight:800;color:#e8b923;line-height:1">' + pct + '</div><div style="letter-spacing:.16em;font-size:28px;margin-top:8px">OF A PERFECT FIVE</div>';
+      document.body.appendChild(board);
+      const hide = () => { const a = document.querySelector('.app'); if (a) a.style.visibility = 'hidden'; };
+      hide();
+      setInterval(hide, 100);
+    });
     await settleFaces(page).catch(e => { throw e; });
     beat('win');
-    await sleep(3400);
+    await sleep(3200);
   } else if (saw === 'series') {
     await settleFaces(page).catch(() => {});
     await sleep(2200);
@@ -401,13 +437,19 @@ async function recordDaily(browser, base, date, rawPath) {
     const kicker = await page.locator('.ch-top-k').innerText().catch(() => '');
     if (!/HOUSE/.test(house)) throw new Error('Daily recording is not the house auction');
     if (kicker && !/DAILY|PRACTICE/.test(kicker)) throw new Error('Daily recording left the Daily page');
+    await page.waitForFunction(() => {
+      const img = document.querySelector('.auc-face img');
+      return img && img.naturalWidth > 8 && document.querySelector('.auc-side');
+    }, { timeout: 12000 }).catch(() => {});
     const opened = Date.now();
     await audioGo(page);
     const beats = [];
-    const played = await playAuction(page, opened + 48000, kind => beats.push({ t: (Date.now() - opened) / 1000, kind }));
+    const played = await playAuction(page, opened + 55000, kind => beats.push({ t: (Date.now() - opened) / 1000, kind }));
     if (!played.saw) throw new Error('Daily clip missed the result');
+    const span = (Date.now() - opened) / 1000;
+    const cutBeat = beats.filter(b => b.kind === 'cut')[0];
     const audio = await pullAudio(page, rawPath + '.audio.webm');
-    return { theme: info, sawResult: true, score: played.score, base, lead: (opened - tape.t0) / 1000, span: (Date.now() - opened) / 1000, beats, audio };
+    return { theme: info, sawResult: true, score: played.score, base, lead: (opened - tape.t0) / 1000, span, cut: cutBeat ? cutBeat.t : 0, tail: 3.2, audio };
   } finally {
     await saveTape(tape.context, page, rawPath).catch(e => { tape.context.close().catch(() => {}); throw e; });
   }
@@ -542,30 +584,43 @@ async function recordVault(browser, live, root, date, rawPath) {
     const page = tape.page;
     await page.waitForSelector('[data-team="BOS"]', { timeout: 20000 });
     const opened = Date.now();
+    const clock = () => (Date.now() - opened) / 1000;
     await audioGo(page);
-    await sleep(800);
+    await sleep(1500);
     await clickSel(page, '[data-team="BOS"]');
-    await sleep(500);
+    await sleep(1400);
     await clickSel(page, '[data-act="start"]');
     await page.waitForSelector('[data-act="play"]', { timeout: 12000 });
+    await sleep(400);
     await clickSel(page, '[data-act="play"]');
-    const stop = opened + 14500;
+    let slowed = false;
+    let cutAt = 0;
+    const stop = opened + 40000;
     while (Date.now() < stop) {
       if (await visible(page, '.vx-end h2')) break;
       if (await visible(page, '[data-act="fxnext"]')) { await clickSel(page, '[data-act="fxnext"]'); continue; }
-      if (await visible(page, '.vx-po')) { await sleep(520); await clickSel(page, '.vx-po'); continue; }
+      if (await visible(page, '.vx-po')) {
+        if (!slowed) { await sleep(1500); slowed = true; cutAt = clock(); }
+        await clickSel(page, '.vx-po');
+        continue;
+      }
       const lock = page.locator('[data-act="lock"]').first();
-      if (await lock.count() && await lock.isEnabled().catch(() => false)) { await lock.click().catch(() => {}); await sleep(120); continue; }
-      if (await visible(page, '[data-qpick]')) { await clickSel(page, '[data-qpick]:not(.sel)'); await sleep(80); continue; }
-      await sleep(100);
+      if (await lock.count() && await lock.isEnabled().catch(() => false)) {
+        if (!slowed) await sleep(1400);
+        await lock.click().catch(() => {});
+        continue;
+      }
+      if (await visible(page, '[data-qpick]')) { await clickSel(page, '[data-qpick]:not(.sel)'); await sleep(slowed ? 40 : 200); continue; }
+      await sleep(80);
     }
     if (!(await visible(page, '.vx-end h2'))) throw new Error('Vault did not reach the final result');
-    for (let n = 0; n < 10; n++) {
+    for (let n = 0; n < 12; n++) {
       if (!(await visible(page, '.vx-tour'))) break;
-      if (await visible(page, '[data-act="ptdone"]')) { await clickSel(page, '[data-act="ptdone"]'); await sleep(120); break; }
+      if (await visible(page, '[data-act="ptdone"]')) { await clickSel(page, '[data-act="ptdone"]'); await sleep(200); break; }
       await clickSel(page, '[data-act="ptnext"]');
-      await sleep(50);
+      await sleep(80);
     }
+    await page.evaluate(() => { document.querySelectorAll('.vx-tour').forEach(n => n.remove()); });
     await page.evaluate(() => { location.hash = '#/vault/board'; });
     await page.waitForSelector('[data-tile="0"]', { timeout: 8000, state: 'attached' });
     await sleep(300);
@@ -580,20 +635,18 @@ async function recordVault(browser, live, root, date, rawPath) {
       if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     });
     await sleep(400);
-    const rareText = await page.locator('.vx-rv').innerText().catch(() => '');
-    if (!/RARE PULL|GALAXY|PINK DIAMOND|DIAMOND|AMETHYST|RUBY|SAPPHIRE|EMERALD/.test(rareText)) {
-      throw new Error('Rare reveal missing: ' + rareText.replace(/\s+/g, ' ').slice(0, 160));
-    }
+    await page.waitForFunction(() => {
+      const tour = document.querySelector('.vx-tour');
+      const el = document.querySelector('.vx-rv');
+      return !tour && el && /RARE PULL/.test(el.innerText) && el.getBoundingClientRect().height > 200;
+    }, { timeout: 8000 });
     await settleFaces(page);
-    const rareAt = (Date.now() - opened) / 1000;
-    await sleep(1800);
-    await sleep(2200);
-    const span = (Date.now() - opened) / 1000;
+    await sleep(3200);
     const audio = await pullAudio(page, rawPath + '.audio.webm');
     return {
       sawResult: true, score: 'rare', base: base.split('#')[0], note: note.trim(),
-      lead: (opened - tape.t0) / 1000, span, audio,
-      caption: { line: 'See what you can unlock!', start: rareAt, end: rareAt + 1.8 }
+      lead: (opened - tape.t0) / 1000, span: clock(), cut: cutAt || 8, tail: 3.2, audio,
+      caption: { line: 'See what you can unlock!', start: 0, end: 3 }
     };
   } finally {
     await saveTape(tape.context, tape.page, rawPath).catch(e => { tape.context.close().catch(() => {}); throw e; });

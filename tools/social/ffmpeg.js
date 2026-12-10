@@ -45,7 +45,81 @@ function filterPath(file) {
   return file.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
 }
 
+async function finishKept(raw, dest, opts) {
+  const fontfile = font();
+  const lead = Math.max(0, opts.ss || 0);
+  if (opts.tail) {
+    const fileDur = await duration(raw);
+    const end = Math.max(opts.tail, fileDur - lead - 0.4);
+    const start = Math.max(0, end - opts.tail);
+    const cut = opts.cut && opts.cut > 1 && opts.cut < start - 0.4 ? opts.cut : Math.min(8, start - 0.5);
+    opts.keeps = [{ start: 0, end: cut }, { start, end }];
+    if (opts.captionLine) opts.cues = [{ line: opts.captionLine, start: cut, end: cut + opts.tail - 0.1 }];
+  }
+  const keeps = opts.keeps.filter(k => k.end - k.start > 0.2);
+  const captions = require('./captions');
+  const assFile = dest + '.ass';
+  const playDur = keeps.reduce((s, k) => s + (k.end - k.start), 0);
+  const endDur = opts.endDur || 0;
+  const fade = opts.fade || 0;
+  captions.writeAss(assFile, opts.cues || [], opts.hook || '', '', playDur + endDur);
+  const fonts = '/usr/share/fonts/truetype/noto';
+  const vLabels = [];
+  const aLabels = [];
+  const fc = [];
+  keeps.forEach((k, i) => {
+    fc.push('[0:v]trim=start=' + (lead + k.start).toFixed(3) + ':end=' + (lead + k.end).toFixed(3) + ',setpts=PTS-STARTPTS,fps=30,format=yuv420p[v' + i + ']');
+    vLabels.push('[v' + i + ']');
+    if (opts.audio) {
+      fc.push('[1:a]atrim=start=' + k.start.toFixed(3) + ':end=' + k.end.toFixed(3) + ',asetpts=PTS-STARTPTS[a' + i + ']');
+      aLabels.push('[a' + i + ']');
+    }
+  });
+  fc.push(vLabels.join('') + 'concat=n=' + vLabels.length + ':v=1:a=0[vcat]');
+  if (opts.audio) fc.push(aLabels.join('') + 'concat=n=' + aLabels.length + ':v=0:a=1[acat]');
+  const card = dest + '.end.txt';
+  fs.writeFileSync(card, opts.endText || '');
+  const endIndex = opts.audio ? 2 : 1;
+  const draw = 'drawtext=fontfile=' + fontfile + ':textfile=' + filterPath(card) + ':fontsize=62:fontcolor=white:x=(w-text_w)/2:y=(h-text_h)/2';
+  let vmap = '[vcat]';
+  if (endDur > 0) {
+    fc.push('[' + endIndex + ':v]fps=30,format=yuv420p,' + draw + '[vend]');
+    if (fade > 0.05) {
+      const offset = Math.max(0, playDur - fade);
+      fc.push('[vcat]fps=30,settb=1/30[vc1];[vend]fps=30,settb=1/30[vc2];[vc1][vc2]xfade=transition=fade:duration=' + fade.toFixed(2) + ':offset=' + offset.toFixed(3) + '[vx]');
+      vmap = '[vx]';
+    } else {
+      fc.push('[vcat][vend]concat=n=2:v=1:a=0[vx]');
+      vmap = '[vx]';
+    }
+  }
+  fc.push(vmap + 'subtitles=\'' + filterPath(assFile) + '\':fontsdir=' + fonts + '[vout]');
+  const args = ['-y', '-i', raw];
+  if (opts.audio) args.push('-i', opts.audio);
+  if (endDur > 0) args.push('-f', 'lavfi', '-t', (endDur + fade).toFixed(3), '-i', 'color=c=0x100e0b:s=1080x1920:r=30');
+  let amap = '';
+  if (opts.audio) {
+    if (endDur > 0) {
+      const sil = endIndex + 1;
+      args.push('-f', 'lavfi', '-t', (endDur + (fade > 0.05 ? 0 : 0)).toFixed(3), '-i', 'anullsrc=r=48000:cl=stereo');
+      if (fade > 0.05) fc.push('[acat][' + sil + ':a]acrossfade=d=' + fade.toFixed(2) + ',alimiter=limit=0.65:level=false[aout]');
+      else fc.push('[acat][' + sil + ':a]concat=n=2:v=0:a=1,alimiter=limit=0.65:level=false[aout]');
+    } else fc.push('[acat]alimiter=limit=0.65:level=false[aout]');
+    amap = '[aout]';
+  }
+  args.push('-filter_complex', fc.join(';'), '-map', '[vout]');
+  if (amap) args.push('-map', amap, '-c:a', 'aac', '-b:a', '160k');
+  args.push('-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'veryfast', '-movflags', '+faststart', dest);
+  await run('ffmpeg', args);
+  try { fs.unlinkSync(assFile); fs.unlinkSync(card); } catch (e) { /* temp */ }
+  const frame = dest.replace(/\.mp4$/, '.jpg');
+  const at = Math.max(0.8, playDur * 0.72);
+  await run('ffmpeg', ['-y', '-ss', at.toFixed(2), '-i', dest, '-frames:v', '1', '-q:v', '2', frame]);
+  return { file: path.basename(dest), frame: path.basename(frame), seconds: playDur + Math.max(0, endDur - (fade > 0.05 ? fade : 0)), silent: !opts.audio };
+}
+
 async function finishClip(raw, dest, opts) {
+  if ((opts.keeps && opts.keeps.length) || opts.tail) return finishKept(raw, dest, opts);
   font();
   const dir = path.dirname(dest);
   fs.mkdirSync(dir, { recursive: true });
