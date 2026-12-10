@@ -2,7 +2,6 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
-  { v: 779, t: 'The home page guide is shorter, and the extra rules sit under a tap.' },
   { v: 778, t: 'A guide on the home page, a contact form on the Contact page, and real records on team pages.' },
   { v: 777, t: 'New Top 100 and Teams pages, plus honors and similar players on every player page.' },
   { v: 776, t: 'New Players and Seasons pages: ratings, stats and teammates for 1,100+ players.' },
