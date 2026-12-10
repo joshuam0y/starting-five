@@ -152,8 +152,16 @@ const patchBody = `<p class="pg-lead">What changed, newest first. The version is
 
 // ---------- write ----------
 const out = [];
+const contactForm = `<p>This form sits on the page, so you can write without opening the game. It emails <a href="mailto:hello@playstartingfive.com">hello@playstartingfive.com</a>. Say what you were doing when something broke, and a reply goes to the address you type.</p>
+<form class="pg-form" action="https://formsubmit.co/hello@playstartingfive.com" method="POST">
+<label>Your name<input name="name" required maxlength="80" autocomplete="name"></label>
+<label>Your email, so a reply can get back<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+<label>Message<textarea name="message" required rows="5" maxlength="2000"></textarea></label>
+<input type="hidden" name="_subject" value="Message from the site contact form"><input type="hidden" name="_template" value="table"><input type="hidden" name="_next" value="https://playstartingfive.com/contact/"><input type="text" name="_honey" tabindex="-1" autocomplete="off" class="pg-honey">
+<button class="pg-btn gold" type="submit">SEND</button>
+</form>`;
 INFOS.forEach(([k]) => {
-  const body = fix(INFO[k][1].replace('__FORM__', '<p>Write to <a href="mailto:hello@playstartingfive.com">hello@playstartingfive.com</a>, or use the form inside the app (Menu, then Contact).</p>'));
+  const body = fix(INFO[k][1].replace('__FORM__', k === 'contact' ? contactForm : ''));
   out.push([k, page(k, '<div class="pg-prose">' + body + '</div>')]);
 });
 out.push(['how-to-play', page('how-to-play', howBody, { hero: howHero })]);
