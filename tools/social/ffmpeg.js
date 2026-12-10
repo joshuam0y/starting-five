@@ -41,36 +41,39 @@ function windowFor(seconds, preferEnd) {
   return { ss: 0, t: target };
 }
 
+function filterPath(file) {
+  return file.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+}
+
 async function finishClip(raw, dest, opts) {
-  const fontfile = font();
+  font();
   const dir = path.dirname(dest);
   fs.mkdirSync(dir, { recursive: true });
-  const hookFile = dest + '.hook.txt';
-  const capFile = dest + '.cap.txt';
-  fs.writeFileSync(hookFile, opts.hook || '');
-  fs.writeFileSync(capFile, opts.caption || '');
   const seconds = await duration(raw);
   const win = windowFor(seconds, !!opts.preferEnd);
+  const captions = require('./captions');
+  const assFile = dest + '.ass';
+  const cues = opts.cues && opts.cues.length ? opts.cues : captions.estimate(opts.lines || [], win.t);
+  captions.writeAss(assFile, cues, opts.hook || '');
+  const fonts = '/usr/share/fonts/truetype/noto';
   const vf = [
     'scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos',
     'crop=1080:1920',
     'setsar=1',
-    'drawtext=fontfile=' + fontfile + ':textfile=' + hookFile + ':reload=0:fontsize=54:fontcolor=white:borderw=4:bordercolor=black:x=(w-text_w)/2:y=h*0.18:enable=\'lt(t,2)\'',
-    'drawtext=fontfile=' + fontfile + ':textfile=' + capFile + ':reload=0:fontsize=34:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=14:x=(w-text_w)/2:y=h-text_h-64'
+    "subtitles='" + filterPath(assFile) + "':fontsdir=" + fonts
   ].join(',');
-  await run('ffmpeg', [
-    '-y', '-ss', win.ss.toFixed(2), '-i', raw, '-t', win.t.toFixed(2),
-    '-vf', vf,
-    '-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1',
-    '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'veryfast',
-    '-movflags', '+faststart', '-an', dest
-  ]);
-  fs.unlinkSync(hookFile);
-  fs.unlinkSync(capFile);
+  const args = ['-y', '-ss', win.ss.toFixed(2), '-i', raw, '-t', win.t.toFixed(2)];
+  if (opts.audio && fs.existsSync(opts.audio)) args.push('-i', opts.audio);
+  args.push('-vf', vf, '-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'veryfast', '-movflags', '+faststart');
+  if (opts.audio && fs.existsSync(opts.audio)) args.push('-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '160k', '-shortest');
+  else args.push('-an');
+  args.push(dest);
+  await run('ffmpeg', args);
+  try { fs.unlinkSync(assFile); } catch (e) { /* keep it if the unlink races */ }
   const frame = dest.replace(/\.mp4$/, '.jpg');
-  const at = Math.min(2.2, Math.max(0.4, win.t * 0.45));
-  await run('ffmpeg', ['-y', '-ss', at.toFixed(2), '-i', dest, '-frames:v', '1', '-q:v', '3', frame]);
-  return { file: path.basename(dest), frame: path.basename(frame), seconds: win.t, sourceSeconds: seconds };
+  const at = Math.min(Math.max(0.6, win.t * 0.42), Math.max(0.4, win.t - 0.3));
+  await run('ffmpeg', ['-y', '-ss', at.toFixed(2), '-i', dest, '-frames:v', '1', '-q:v', '2', frame]);
+  return { file: path.basename(dest), frame: path.basename(frame), seconds: win.t, sourceSeconds: seconds, silent: !(opts.audio && fs.existsSync(opts.audio)) };
 }
 
 module.exports = { finishClip, duration };

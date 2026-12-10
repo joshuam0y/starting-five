@@ -243,6 +243,7 @@
 
 /* ---------- game fits one screen ---------- */
 .vx.vx-g { padding-bottom: 12px; }
+.vx-demo { display: inline-block; margin: 0 8px 0 0; padding: 3px 8px; border-radius: 4px; background: #e6c15a; color: #1a1408; font: 700 11px/1 Oswald, sans-serif; letter-spacing: .16em; vertical-align: middle; }
 .vx-g .vx-top { padding: 6px 0 4px; }
 .vx-g .vx-score { padding: 6px 10px; }
 .vx-g .vx-score big { font-size: 28px; }

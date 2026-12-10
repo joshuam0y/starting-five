@@ -1,6 +1,7 @@
 name: Daily social clips
-# After the morning snapshot (today-daily.yml, last backup 11:40 UTC). Builds two vertical clips
-# and a caption, then uploads them as an artifact. It does not post anywhere and uses no secrets.
+# After the morning snapshot (today-daily.yml, last backup 11:40 UTC). Records Daily, the Vault demo,
+# and Head to Head. A clip renders only when Josh's script file exists. ElevenLabs runs only when
+# ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID are set as Actions secrets. It does not post anywhere.
 on:
   schedule:
     - cron: '20 12 * * *'
@@ -26,10 +27,13 @@ jobs:
       - name: Playwright
         working-directory: tools/social
         run: npm install && npx playwright install --with-deps chromium
-      - name: Record the Daily and the rotating mode
+      - name: Record Daily, Vault demo, and Head to Head
         env:
           SOCIAL_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.date || '' }}
           SOCIAL_BASE: https://playstartingfive.com
+          SOCIAL_MODES: daily,vault,h2h
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
         run: node tools/social/run.js
       - name: Upload the pack
         if: always()

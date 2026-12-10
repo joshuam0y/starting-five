@@ -2,3 +2,4 @@
 *.tmp.*
 node_modules/
 tools/social/out/
+tools/social/scripts/*.draft.txt

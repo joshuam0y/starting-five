@@ -100,8 +100,18 @@ function injuryLine(injuries, totals, names) {
   rows.sort((a, b) => b.pts - a.pts);
   const x = rows[0];
   if (!x) return '';
-  const bit = x.note.split('. ')[0].replace(/\.+$/, '');
-  return (x.name + ' is out. ' + bit).replace(/\s+/g, ' ').slice(0, 180);
+  const status = x.note.match(/^(?:Out for the season|Out|Day-To-Day|Questionable|Doubtful|Probable)\s*(?:\(([^)]*)\))?\s*/i);
+  const part = (status && status[1]) || '';
+  let bit = x.note.replace(/^(?:Out for the season|Out|Day-To-Day|Questionable|Doubtful|Probable)\s*(?:\([^)]*\))?\s*/i, '');
+  const last = x.name.split(' ').slice(-1)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const plain = bit.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (last && plain.toLowerCase().indexOf(last.toLowerCase()) === 0) bit = bit.slice(last.length).replace(/^[\s,.:]+/, '');
+  const again = (bit.match(/^\(([^)]+)\)/) || [])[1] || '';
+  if (part && again && again.toLowerCase() === part.toLowerCase()) bit = bit.replace(/^\([^)]+\)\s*/, '');
+  bit = bit.split('. ')[0].replace(/\.+$/, '');
+  const lead = x.name + (part ? ' (' + part + ')' : '');
+  const line = bit ? lead + ' ' + bit.charAt(0).toLowerCase() + bit.slice(1) : lead + ' is out';
+  return line.replace(/\s+/g, ' ').slice(0, 180);
 }
 
 function themeFromPlayers(players, byAbbr) {

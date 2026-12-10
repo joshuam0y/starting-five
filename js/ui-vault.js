@@ -8,6 +8,7 @@
   const P = UI.pages = UI.pages || {}, esc = UI.esc;
   // the practice copy: only on this computer (localhost), never on the live site
   const MOCK = /[?&]vaultmock=1\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const DEMO = MOCK && /[?&]vaultdemo=1\b/.test(location.search);
   const rpc = (n, a) => (MOCK ? window.VAULT_MOCK.rpc(n, a) : UI.profile.rpc(n, a));
   const S = { st: null, view: 'home', sel: [], selMode: false, feedFor: null, sort: 'power', setKind: 'mine', setQ: '', openSet: null, reveal: null, busy: false, ladder: null, pickTeam: null, slot: null };
   const TIER_CLS = t => 'vt' + t;
@@ -41,11 +42,10 @@
   const snd = n => { try { if (window.SFX) window.SFX.play(n); } catch (e) { /* no sound */ } };
   const baseOf = c => c.base || String(c.card_id || c.id).split('@')[0];
   function face(c) { return UI.faceGen(baseOf(c) + '|' + c.name, c.c1, '#e9e9e9'); }
-  // the real headshot (NBA, then Basketball-Reference), the drawn face if neither loads or the no-art switch is on
+  // same chain as the Daily: NBA headshot, then Basketball-Reference, then the drawn face
   function pic(c, cls) {
-    const b = baseOf(c), nba = (window.VAULT_CARDS.nba || {})[b], gen = UI.faceGen(b + '|' + c.name, c.c1 || '#444', '#e9e9e9');
-    if (!nba || UI.noArt()) return `<img class="hs hs-gen ${cls || ''}" src="${gen}" alt="">`;
-    return `<img class="hs ${cls || ''}" src="https://cdn.nba.com/headshots/nba/latest/260x190/${nba}.png" alt="" loading="lazy" referrerpolicy="no-referrer" data-g="${esc(gen)}" onerror="this.onerror=null;this.src=this.dataset.g;this.classList.add('hs-gen')">`;
+    const b = baseOf(c), nba = (window.VAULT_CARDS.nba || {})[b];
+    return UI.faceImg({ id: b, name: c.name, nbaId: nba || 0 }, c.c1 || '#444', cls || '');
   }
   // boost art: a flame, a lock, a ticket, a clock
   const BOOST_ICON = {
@@ -96,7 +96,7 @@
       <a class="vx-rankmini ${TIER_CLS(ri.bt)}" href="#/vault/board"><span class="vx-shield sm"><svg viewBox="0 0 64 74"><path d="M32 3 59 13v26c0 18-12 28-27 32C17 67 5 57 5 39V13z" fill="var(--t1)" stroke="var(--t2)" stroke-width="3"/></svg><b>${['I', 'II', 'III'][ri.sub]}</b></span>
         <span class="vx-rm-t"><small>${R.TIERS[ri.bt]}</small><span class="vx-rm-bar"><i style="width:${ri.pct}%"></i></span></span></a>
       <span class="vx-pill coin">${fmt(w.coins)}</span><span class="vx-pill nrg">${w.energy}/${R.ENERGY_MAX}${w.energy < R.ENERGY_MAX ? ' <small>+1 ' + m + ':' + String(s).padStart(2, '0') + '</small>' : ''}</span>
-      ${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835;' : '&#9835; OFF'}</button>` : ''}${MOCK || S.st.tester ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}</div>
+      ${window.SFX ? `<button type="button" class="vx-chip" data-act="sound" title="Sound">${window.SFX.on ? '&#9835;' : '&#9835; OFF'}</button>` : ''}${DEMO ? '<span class="vx-demo">DEMO</span>' : ''}${MOCK || S.st.tester ? '<button type="button" class="vx-chip" data-act="mockreset" title="Start over">RESET</button>' : ''}</div>
       <nav class="vx-tabs">${TABS.map(([k, l]) => `<a href="#/vault/${k}" class="${S.view === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
   }
   function draw() {
@@ -114,7 +114,7 @@
   function teamPicker() {
     const V = window.VAULT_CARDS, teams = (V.teams || []).filter(t => V.starters[t.abbr]).sort((a, b) => (a.city + a.name < b.city + b.name ? -1 : 1));
     const t = S.pickTeam && teams.find(x => x.abbr === S.pickTeam);
-    return `<div class="vx-hero"><h2>PICK YOUR TEAM</h2><p>Your first five come from their roster. Meet them after the tour.</p></div>
+    return `<div class="vx-hero">${DEMO ? '<span class="vx-demo">DEMO</span>' : ''}<h2>PICK YOUR TEAM</h2><p>Your first five come from their roster. Meet them after the tour.</p></div>
       <div class="vx-teams">${teams.map(x => `<button type="button" class="vx-team${S.pickTeam === x.abbr ? ' on' : ''}" data-team="${esc(x.abbr)}" style="--c1:${esc(x.colors[0])};--c2:${esc(x.colors[1] || '#fff')}">
         ${x.logo && !UI.noArt() ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : `<b class="vx-tl">${esc(x.abbr)}</b>`}<small>${esc(x.name.toUpperCase())}</small></button>`).join('')}</div>
       ${t ? `<div class="vx-five"><h3>${esc((t.city + ' ' + t.name).toUpperCase())}</h3>
@@ -788,7 +788,7 @@
       draw(); return;
     }
     switch (a) {
-      case 'start': act('vault_start', { p_team: S.pickTeam }, () => { S.tour = 0; S.tourD = {}; }); break;
+      case 'start': act('vault_start', { p_team: S.pickTeam }, () => { if (!DEMO) { S.tour = 0; S.tourD = {}; } }); break;
       case 'buyboost': act('vault_buy_boost', { p_boost: el.dataset.boostK }, () => UI.toast(R.BOOSTS[el.dataset.boostK].name + ' added.')); break;
       case 'wq': act('vault_claim_wq', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins')); break;
       case 'life': act('vault_claim_life', { p_id: el.dataset.id }, r => UI.toast('+' + fmt(r.coins) + ' coins | badge')); break;

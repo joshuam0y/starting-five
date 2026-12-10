@@ -6,9 +6,10 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const VIEW = { width: 540, height: 960 };
+const VIEW = { width: 1080, height: 1920 };
 const VIDEO = { width: 1080, height: 1920 };
-const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const REEL_CSS = fs.readFileSync(path.join(__dirname, 'reel.css'), 'utf8');
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -35,7 +36,7 @@ async function dismiss(page) {
 }
 
 async function prepare(context, date) {
-  await context.addInitScript((day) => {
+  await context.addInitScript((day, CSS) => {
     try {
       const kill = [];
       for (let i = 0; i < localStorage.length; i++) kill.push(localStorage.key(i));
@@ -49,17 +50,50 @@ async function prepare(context, date) {
       localStorage.setItem('sf-intro-light-mode', '1');
       localStorage.setItem('sf-theme', 'dark');
     } catch (e) { /* private mode */ }
-    const paint = () => {
+    const boot = () => {
+      const root = document.documentElement;
+      if (!root) return false;
+      root.classList.add('sf-reel');
+      const parent = document.head || root;
       let s = document.getElementById('sf-social-hide');
-      if (!s) { s = document.createElement('style'); s.id = 'sf-social-hide'; (document.head || document.documentElement).appendChild(s); }
-      s.textContent = 'ins.adsbygoogle,iframe[src*="googlesyndication"],iframe[src*="doubleclick"],iframe[src*="fundingchoices"],.fc-consent-root,#onetrust-banner-sdk,#onetrust-consent-sdk,#introCard,#banner,.seo-links,#appVer{display:none!important}';
+      if (!s) { s = document.createElement('style'); s.id = 'sf-social-hide'; parent.appendChild(s); }
+      s.textContent = CSS + '\n.topbar,.seo-links,#appVer,.app-ver,#banner{display:none!important}';
+      return true;
     };
-    if (document.head) paint(); else document.addEventListener('DOMContentLoaded', paint);
+    if (!boot()) {
+      const wait = setInterval(() => { if (boot()) clearInterval(wait); }, 20);
+    }
     if (navigator.serviceWorker) navigator.serviceWorker.register = function () { return Promise.reject(new Error('sw off')); };
-  }, date);
-  await context.route('**/*', route => {
-    const u = route.request().url();
+    const arm = () => {
+      const UI = window.UI;
+      if (!UI || !UI.faceImg || UI.faceImg.__sf) return;
+      const orig = UI.faceImg;
+      const wrapped = function (p, color, cls) {
+        let html = orig.call(UI, p, color, cls);
+        const nba = p && p.nbaId ? 'https://cdn.nba.com/headshots/nba/latest/260x190/' + p.nbaId + '.png' : '';
+        html = html.replace('loading="lazy"', 'loading="eager"');
+        if (nba) html = html.replace('<img ', '<img data-nba="' + nba + '" ');
+        return html;
+      };
+      wrapped.__sf = 1;
+      UI.faceImg = wrapped;
+    };
+    setInterval(arm, 200);
+  }, date, REEL_CSS);
+  await context.route('**/*', async route => {
+    const req = route.request();
+    const u = req.url();
     if (/googlesyndication|doubleclick|googleadservices|fundingchoices|googletagmanager|google-analytics|pagead2/.test(u)) return route.abort();
+    if (/cdn\.nba\.com\/headshots|basketball-reference\.com\/.*headshots/.test(u)) {
+      try {
+        const r = await fetch(u, { headers: { 'User-Agent': UA, Referer: 'https://playstartingfive.com/', Accept: 'image/avif,image/webp,image/*,*/*' } });
+        const body = Buffer.from(await r.arrayBuffer());
+        if (!r.ok || body.length < 400) return route.abort();
+        return route.fulfill({ status: 200, contentType: r.headers.get('content-type') || 'image/jpeg', body });
+      } catch (e) {
+        return route.abort();
+      }
+    }
     return route.continue();
   });
 }
@@ -68,16 +102,16 @@ async function openBrowser() {
   const { chromium } = require('playwright');
   return chromium.launch({
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--mute-audio']
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled']
   });
 }
 
 async function newTape(browser, date) {
   const context = await browser.newContext({
     viewport: VIEW,
-    isMobile: true,
+    isMobile: false,
     hasTouch: true,
-    userAgent: PHONE,
+    userAgent: UA,
     locale: 'en-US',
     timezoneId: 'America/Los_Angeles',
     recordVideo: { dir: path.join(__dirname, 'out', 'raw'), size: VIDEO },
@@ -100,9 +134,19 @@ async function saveTape(context, page, dest) {
   return dest;
 }
 
+async function dress(page) {
+  await page.evaluate((css) => {
+    document.documentElement.classList.add('sf-reel');
+    let s = document.getElementById('sf-social-hide');
+    if (!s) { s = document.createElement('style'); s.id = 'sf-social-hide'; document.head.appendChild(s); }
+    s.textContent = css;
+  }, REEL_CSS + '\n.topbar,.seo-links,#appVer,.app-ver,#banner,header.topbar{display:none!important}').catch(() => {});
+}
+
 async function gotoApp(page, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => window.UI && window.UI.ranked && window.UI.ranked.themeInfo, { timeout: 60000 });
+  await dress(page);
   await dismiss(page);
 }
 
@@ -123,8 +167,63 @@ async function ovrOf(page) {
   return Number.isFinite(n) ? n : 0;
 }
 
+async function markDemo(page) {
+  await page.evaluate(() => document.documentElement.classList.add('sf-demo')).catch(() => {});
+}
+
+// The hero headshot has to be a real photo. A drawn face (class hs-gen, or a data-uri svg) fails the clip.
+async function settleFaces(page) {
+  const report = await page.evaluate(async () => {
+    const all = [...document.querySelectorAll('img.hs')].filter(img => {
+      const r = img.getBoundingClientRect();
+      return r.width >= 40 && r.height >= 40 && r.bottom > 0 && r.top < window.innerHeight;
+    });
+    all.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
+    const img = all[0];
+    if (!img) return { n: 0, ok: true, why: 'no face on screen' };
+    const tryUrl = (url) => new Promise(resolve => {
+      if (!url || url.indexOf('data:') === 0) { resolve(false); return; }
+      const im = new Image();
+      let done = false;
+      const fin = (ok) => { if (done) return; done = true; resolve(!!ok); };
+      im.onload = () => fin(im.naturalWidth > 8);
+      im.onerror = () => fin(false);
+      im.src = url;
+      setTimeout(() => fin(im.naturalWidth > 8), 7000);
+    });
+    img.loading = 'eager';
+    const nba = img.getAttribute('data-nba') || '';
+    const br = img.getAttribute('data-br') || '';
+    const src = img.currentSrc || img.src || '';
+    const already = img.complete && img.naturalWidth > 8 && !img.classList.contains('hs-gen') && src.indexOf('data:') !== 0;
+    if (already) return { n: all.length, ok: true, src: src.slice(0, 80) };
+    let next = '';
+    if (nba && await tryUrl(nba)) next = nba;
+    else if (br && await tryUrl(br)) next = br;
+    else if (src.indexOf('data:') !== 0 && await tryUrl(src)) next = src;
+    if (next) {
+      img.onerror = null;
+      img.classList.remove('hs-gen');
+      if (next === br) img.classList.add('hs-br');
+      img.src = next;
+      await new Promise(r => {
+        if (img.complete && img.naturalWidth > 8) r();
+        else { img.onload = () => r(); img.onerror = () => r(); setTimeout(r, 2500); }
+      });
+    }
+    const now = img.currentSrc || img.src || '';
+    const ok = img.naturalWidth > 8 && !img.classList.contains('hs-gen') && now.indexOf('data:') !== 0;
+    return { n: all.length, ok, src: now.slice(0, 120), gen: img.classList.contains('hs-gen') };
+  });
+  if (report && report.n && !report.ok) {
+    throw new Error('Real headshot did not load (' + (report.gen ? 'drawn face' : 'failed') + ', src ' + (report.src || 'none') + ').');
+  }
+  return report;
+}
+
 async function playAuction(page, deadline) {
   let saw = '';
+  let faced = '';
   while (Date.now() < deadline) {
     await dismiss(page);
     if (await visible(page, '.rk-fin')) { saw = 'daily'; break; }
@@ -134,6 +233,11 @@ async function playAuction(page, deadline) {
     if (await visible(page, '#whSkip')) { await sleep(2400); await clickSel(page, '#whSkip'); await sleep(400); continue; }
     if (await visible(page, '#tSkip')) { await clickSel(page, '#tSkip'); continue; }
     if (await visible(page, '.auc-sold')) { await sleep(700); await clickSel(page, '.auc-sold'); continue; }
+    const whoUp = await page.locator('.auc-info h2, .auc-nm h2').first().innerText().catch(() => '');
+    if (whoUp && whoUp !== faced && await visible(page, '.auc-face img.hs, .auc-face img')) {
+      faced = whoUp;
+      await settleFaces(page);
+    }
     const raise = page.locator('#aucRaise');
     if (await raise.count() && await raise.isEnabled().catch(() => false)) {
       const ovr = await ovrOf(page);
@@ -153,8 +257,12 @@ async function playAuction(page, deadline) {
   }
   if (saw === 'daily') {
     await page.waitForSelector('.rk-fin.done', { timeout: 8000 }).catch(() => {});
+    await settleFaces(page).catch(e => { throw e; });
     await sleep(1600);
-  } else if (saw === 'series') await sleep(2200);
+  } else if (saw === 'series') {
+    await settleFaces(page).catch(() => {});
+    await sleep(2200);
+  }
   let score = '';
   if (saw === 'daily') score = await page.locator('#fpN').innerText().catch(() => '');
   if (saw === 'series') score = cleanScore(await page.locator('.vs-win h1').innerText().catch(() => ''));
@@ -172,13 +280,16 @@ async function recordDaily(browser, base, date, rawPath) {
     const info = meta.info || { title: '', tag: '', kind: '', key: '' };
     if (meta.site === date) {
       await page.goto(base.replace(/\/$/, '') + '/#/daily', { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await dress(page);
       await page.waitForSelector('.dy-t, a.dy-play', { timeout: 20000 });
       await sleep(1400);
       await clickSel(page, 'a.dy-play');
     } else if (info.key) {
       await page.goto(base.replace(/\/$/, '') + '/#/daily/practice/' + encodeURIComponent(info.key) + '/' + Date.now(), { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await dress(page);
     } else {
       await page.goto(base.replace(/\/$/, '') + '/#/daily/play', { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await dress(page);
     }
     await page.waitForSelector('#aucRaise, #aucPass, .auc-card, #tSkip, .rk-fin', { timeout: 25000 });
     const played = await playAuction(page, Date.now() + 48000);
@@ -212,6 +323,7 @@ async function recordH2H(browser, base, date, rawPath) {
     }
     await page.locator('[data-name="0"]').fill('Josh');
     await page.locator('[data-name="1"]').fill('Alex');
+    await markDemo(page);
     await clickSel(page, '#vsStart');
     await page.waitForSelector('#whSkip, #aucRaise, #aucPass, .auc-card', { timeout: 30000 });
     const played = await playAuction(page, Date.now() + 50000);
@@ -223,6 +335,7 @@ async function recordH2H(browser, base, date, rawPath) {
 
 async function playVault(page, deadline) {
   let saw = false;
+  let faced = '';
   while (Date.now() < deadline) {
     const app = await page.locator('#app').innerText().catch(() => '');
     if (/SIGN IN FOR THE VAULT/.test(app)) return { saw: false, blocked: true };
@@ -249,9 +362,14 @@ async function playVault(page, deadline) {
     if (await visible(page, '[data-act="lock"]')) {
       const lock = page.locator('[data-act="lock"]').first();
       if (await lock.isEnabled().catch(() => false)) await lock.click().catch(() => {});
-      else await clickSel(page, '[data-qpick]');
+      else await clickSel(page, '[data-qpick]:not(.sel)');
       await sleep(200);
       continue;
+    }
+    const qLabel = await page.locator('.vx-qcard b, .vx-qcard small').first().innerText().catch(() => '');
+    if (qLabel && qLabel !== faced && await visible(page, '.gc-face')) {
+      faced = qLabel;
+      await settleFaces(page);
     }
     if (await visible(page, '[data-act="play"]')) { await clickSel(page, '[data-act="play"]'); await sleep(400); continue; }
     if (await visible(page, '.vx-team')) {
@@ -295,37 +413,18 @@ async function waitUp(url) {
 }
 
 async function recordVault(browser, live, root, date, rawPath) {
-  let base = live.replace(/\/$/, '') + '/#/vault';
-  let note = '';
-  const probe = await browser.newContext({ viewport: VIEW, timezoneId: 'America/Los_Angeles' });
-  const p = await probe.newPage();
-  try {
-    await p.goto(live.replace(/\/$/, '') + '/#/vault', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await p.waitForTimeout(2500);
-    const text = await p.locator('#app').innerText().catch(() => '');
-    if (/SIGN IN FOR THE VAULT/.test(text)) {
-      note = 'Vault on the live site needs a signed-in account, so this clip uses the local mock of the same build (?vaultmock=1).';
-      base = '';
-    }
-  } catch (e) {
-    note = 'Live Vault check failed (' + e.message + '). Using the local mock.';
-    base = '';
-  }
-  await probe.close();
-
-  let server = null;
-  if (!base) {
-    server = serve(root);
-    await waitUp('http://127.0.0.1:8123/');
-    base = 'http://127.0.0.1:8123/?vaultmock=1#/vault';
-  }
+  const note = 'Vault promo is the local demo (?vaultmock=1&vaultdemo=1). No account is created. ' + (live || '');
+  const server = serve(root);
+  await waitUp('http://127.0.0.1:8123/');
+  const base = 'http://127.0.0.1:8123/?vaultmock=1&vaultdemo=1#/vault';
   const tape = await newTape(browser, date);
   try {
     await gotoApp(tape.page, base);
-    await tape.page.waitForSelector('.vx-team, [data-act="play"], .vx-end, #app', { timeout: 20000 });
+    await markDemo(tape.page);
+    await tape.page.waitForSelector('.vx-team, [data-act="play"], .vx-end, .vx-demo', { timeout: 20000 });
     const played = await playVault(tape.page, Date.now() + 52000);
     if (played.blocked) throw new Error('Vault still asked for a sign-in');
-    return { sawResult: played.saw, score: played.score || '', base: base.split('#')[0], note };
+    return { sawResult: played.saw, score: played.score || '', base: base.split('#')[0], note: note.trim() };
   } finally {
     await saveTape(tape.context, tape.page, rawPath).catch(e => { tape.context.close().catch(() => {}); throw e; });
     if (server) server.kill();

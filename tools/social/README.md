@@ -1,59 +1,88 @@
 # Daily social clips
 
-Free pack for Instagram Reels and TikTok. A GitHub Action records two short gameplay clips from the live site, writes a caption, and uploads the files. It does not post anywhere, and it stores no social tokens.
+Free pack for Instagram Reels and TikTok. A GitHub Action records gameplay, and, when Josh has written the lines and added the voice secrets, layers an ElevenLabs read with burned-in captions. It does not post anywhere.
 
-## What you get
+There is no avatar video. The only voice in a finished clip is ElevenLabs.
 
-- `daily-YYYY-MM-DD.mp4`: today's Daily auction (theme, a few real bids, the score reveal when the auction finishes in time).
-- One rotating clip. Even Pacific dates are The Vault. Odd Pacific dates are Head to Head (same phone, 2026-27, best of 3).
-- `post.json`: date, modes, clip filenames, caption, hashtags, hook text.
-- `post.md`: the same pack in plain text.
-- A `.jpg` frame from each clip.
+## Clips
 
-Videos stay out of the git repo. The Action keeps the artifact for 7 days.
+Each run can make three vertical 1080x1920 files:
+
+- Daily, from the live site.
+- The Vault, a localhost demo (`?vaultmock=1&vaultdemo=1`). A small DEMO mark is on screen. No account is created.
+- Head to Head, same phone on the live site (scripted seats, also marked DEMO). No second account.
+
+The browser is 1080 by 1920, the same size as the video, so the game fills the frame. Headshots are the NBA photo, then Basketball-Reference, then the clip fails if the face is still the drawing.
+
+## The lines Josh writes
+
+One file per clip. Plain text or JSON.
+
+`tools/social/scripts/2026-12-09-daily.txt`
+`tools/social/scripts/2026-12-09-vault.txt`
+`tools/social/scripts/2026-12-09-h2h.txt`
+
+```
+hook: BEAT THE HOUSE
+Today's Daily. The Trail Blazers are the board.
+Avdija is up. Bid or pass.
+Play free at playstartingfive.com
+```
+
+Blank lines and lines that start with `#` are skipped. `hook:` is the bold title for the first 2 seconds. Every other line is spoken, in order, and burned on screen for that slice of the read.
+
+JSON works too: `{ "hook": "BEAT THE HOUSE", "lines": ["...", "Play free at playstartingfive.com"] }`.
+
+If that file is missing, the run writes `2026-12-09-daily.draft.txt` and skips the clip. It does not invent a narration and render it.
+
+Timing uses ElevenLabs `with-timestamps` (character starts and ends). If that alignment is missing, each line takes a share of the audio length.
+
+`sample-daily.txt`, `sample-vault.txt`, and `sample-h2h.txt` are placeholders. They are marked SAMPLE and are not used for a finished clip.
+
+## ElevenLabs
+
+The workflow reads two repository secrets. Nothing in the repo stores them, and the logs do not print the key.
+
+1. GitHub, the repo, Settings, Secrets and variables, Actions.
+2. New secret `ELEVENLABS_API_KEY` (the xi API key).
+3. New secret `ELEVENLABS_VOICE_ID` (the voice id from ElevenLabs).
+
+Locally:
+
+```bash
+export ELEVENLABS_API_KEY=...
+export ELEVENLABS_VOICE_ID=...
+node tools/social/run.js 2026-12-09
+```
+
+Without both variables the clip is skipped after the script check. No other text-to-speech engine is mixed into the file.
 
 ## When it runs
 
-`.github/workflows/social-daily.yml` runs at 12:20 UTC every day, after the season snapshot (`today-daily.yml`, whose last backup is 11:40 UTC). You can also run it by hand: Actions, Daily social clips, Run workflow. The optional date is a Pacific `YYYY-MM-DD`. Blank means today in Pacific time.
+`.github/workflows/social-daily.yml` at 12:20 UTC, after the season snapshot. Also Actions, Daily social clips, Run workflow. Optional date is a Pacific `YYYY-MM-DD`.
 
-The Daily day turns over at midnight Pacific, same as the game.
+`SOCIAL_MODES` defaults in the workflow to `daily,vault,h2h`.
 
 ## Download (Josh)
 
-1. Open the repo on GitHub, then Actions, then Daily social clips.
-2. Open the day's run.
-3. At the bottom, download the artifact named `social-<run id>`.
-4. Unzip it. `post.md` is the caption to paste. The mp4s are the clips.
-5. Post them yourself. The Action never logs into Instagram or TikTok.
+Actions, Daily social clips, the run, artifact `social-<run id>`, kept 7 days. `post.md` is the feed caption. The mp4s are the clips. Post them yourself.
 
-Artifacts expire after 7 days. Download the ones you want to keep.
-
-## Run it on your machine
-
-From the repo root:
+## On your machine
 
 ```bash
 cd tools/social
 npm install
 npx playwright install chromium
 cd ../..
-node tools/social/run.js              # Pacific today
-node tools/social/run.js 2026-12-09   # one date
 node tools/social/run.js --caption-only
+node tools/social/run.js --silent-preview 2026-12-09
+node tools/social/run.js 2026-12-09
 ```
 
-Needs Node 20, FFmpeg, and a bold font (`fonts-noto-core` or DejaVu). Output lands in `tools/social/out/<date>/`.
+`--silent-preview` records the three modes full frame and burns the SAMPLE lines. It does not call ElevenLabs. Output is `tools/social/out/<date>/`.
 
-`SOCIAL_BASE` overrides the site (default `https://playstartingfive.com`). `SOCIAL_DATE` overrides the date.
+Needs Node 20, FFmpeg, and Noto Sans (`fonts-noto-core`).
 
-## How the clips are played
+## Feed caption
 
-The browser is a 540 by 960 phone (9:16, so the site uses its phone layout). FFmpeg scales that to 1080 by 1920 H.264, keeps about 26 seconds, burns the hook for the first 2 seconds, and burns a short line along the bottom. Ad and consent frames are hidden. No account is signed in.
-
-Head to Head is the same-phone auction: two names, the open wheel, bids, then sim to the series result when the draft finishes in time.
-
-The Vault on the live site asks you to sign in, and this pack has no account and no secrets. When that wall shows, the recorder serves this checkout on `127.0.0.1` and plays `?vaultmock=1` (the mock already in `js/vault-mock.js`, localhost only). Same rules, same cards, this browser only. The note is written into `post.md`.
-
-## Caption
-
-`caption.js` reads `data/days/<date>.json`, `data/reach/<date>.json`, `data/today-2027.js`, and `data/start-2027.js`. Templates in that file pick the caption and the hook from the date. No paid API. If the recorder reaches the live page, the official Daily theme title replaces the one guessed from the roster.
+`caption.js` still writes the Instagram caption from `data/days`, `data/reach`, and `data/today-2027.js`. That text is not the voiceover. The voiceover is only the script file.

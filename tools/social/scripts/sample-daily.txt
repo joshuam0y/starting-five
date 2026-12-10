@@ -1,0 +1,7 @@
+# SAMPLE. Placeholder for a silent preview. Not the read Josh will record.
+# A real clip uses tools/social/scripts/YYYY-MM-DD-daily.txt
+hook: SAMPLE
+SAMPLE. Today's Daily. The board is live.
+Bid or pass. One try against the house.
+Build the five.
+Play free at playstartingfive.com
