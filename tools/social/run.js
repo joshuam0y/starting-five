@@ -86,10 +86,9 @@ async function main() {
     let audio = null;
     let cues = null;
     if (sfxRun) {
-      const { mix } = require('./sfx');
-      audio = path.join(rawDir, r.mode + '.m4a');
-      await mix(r.beats || [], r.span || 16, audio);
-      cues = [];
+      audio = r.audio && fs.existsSync(r.audio) ? r.audio : null;
+      cues = r.caption ? [r.caption] : [];
+      if (!audio) facts.notes.push(r.mode + ': page audio was not captured.');
     } else if (!silent) {
       try {
         const audioPath = path.join(rawDir, r.mode + '.mp3');
@@ -117,7 +116,8 @@ async function main() {
         audio,
         preferEnd: !!r.sawResult && !sfxRun,
         ss: sfxRun ? r.lead : undefined,
-        seconds: sfxRun ? r.span : undefined
+        seconds: sfxRun ? r.span : undefined,
+        endCard: sfxRun ? 'Play free at playstartingfive.com' : ''
       });
       clips.push({ mode: r.mode, file: done.file, sawResult: r.sawResult, score: r.score, theme: r.theme, base: r.base, note: (r.note || '') + (done.silent ? ' Silent preview.' : ' Voiced.') });
       try { fs.unlinkSync(r.raw); } catch (e) { /* raw already gone */ }

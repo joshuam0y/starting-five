@@ -89,13 +89,4 @@ Needs Node 20, FFmpeg, and Noto Sans (`fonts-noto-core`).
 
 ## UI sounds
 
-`node tools/social/run.js --sfx 2026-12-09` records Daily and the Vault demo with no voice. A bold hook sits on screen for the first 2 seconds, inside the safe area. The sounds are synthesized in `tools/social/sfx.js` at render time (ffmpeg). They are original, not ripped from a game or a console.
-
-| Sound | What it is | License |
-| --- | --- | --- |
-| pick | Short sine tick | Original, generated here |
-| flip | Short filtered noise snap | Original, generated here |
-| whoosh | Pink-noise sweep | Original, generated here |
-| win | Soft C major chord | Original, generated here |
-
-Each effect is loudness-normalized to about -16 LUFS with a true peak of -3 dB, then limited to 0.8 in the mix. The file is mostly quiet between hits, so a trending sound can be added in the app. There is no music.
+`node tools/social/run.js --sfx 2026-12-09` records Daily and the Vault demo with no voice. The only sounds in the file are the ones the site itself plays, from `js/sfx.js` (Web Audio, no audio files in the repo). The recorder taps that audio while the clip plays. A limiter holds the peak under full scale so a trending sound can be added in the app. There is no music. On screen: a hook for the first 2 seconds, and "Play free at playstartingfive.com" at the end.

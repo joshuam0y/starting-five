@@ -93,6 +93,10 @@
     tiles.push({ k: 'boost', boost: pickOne(R.BOOST_KEYS) });
     for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
     tiles.forEach(t => { t.open = false; });
+    if (/[?&]vaultdemo=1\b/.test(location.search)) {
+      const rareId = CAT['antetgi01@2025'] ? 'antetgi01@2025' : ((BYTIER[5] && BYTIER[5][0]) || (BYTIER[3] && BYTIER[3][0]));
+      if (rareId) tiles[0] = { k: 'card', card: catSnap(rareId, 1, 0, 0), open: false };
+    }
     d.board = { step, tiles };
   }
   const boardView = d => ({ step: d.board.step, tiles: d.board.tiles.map((t, i) => (t.open ? Object.assign({ i }, t) : { i, open: false })) });

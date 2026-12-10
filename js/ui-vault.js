@@ -780,6 +780,7 @@
       if (!r) return;
       snd('flip'); if (r.leveled) setTimeout(() => snd('land'), 200);
       if (r.leveled) { S.reveal = { title: 'TOP CARD!', sub: 'A new board. Put him in your five to rank up.', cards: r.card ? [r.card] : [r.tile.card], open: [false] }; }
+      else if (DEMO && r.card && r.card.tier >= 3) { S.reveal = { title: 'BOARD PICK', sub: 'A rare one.', cards: [r.card], open: [false] }; }
       else {
         S.flipped = t.i;
         const tl = S.st.board.tiles[t.i]; if (tl) Object.assign(tl, r.tile);

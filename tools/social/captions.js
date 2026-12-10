@@ -74,8 +74,13 @@ function ass(cues, hook) {
   ].join('\n');
 }
 
-function writeAss(file, cues, hook) {
-  fs.writeFileSync(file, ass(cues, hook));
+function writeAss(file, cues, hook, endCard, dur) {
+  let body = ass(cues, hook);
+  if (endCard && dur > 2) {
+    const start = Math.max(0, dur - 2.2);
+    body += 'Dialogue: 2,' + stamp(start) + ',' + stamp(dur) + ',Cap,,0,0,0,,{\\an8\\pos(540,1460)}' + assEscape(endCard) + '\n';
+  }
+  fs.writeFileSync(file, body);
   return file;
 }
 
