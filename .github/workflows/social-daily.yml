@@ -1,0 +1,45 @@
+name: Daily social clips
+# After the morning snapshot (today-daily.yml, last backup 11:40 UTC). Builds two vertical clips
+# and a caption, then uploads them as an artifact. It does not post anywhere and uses no secrets.
+on:
+  schedule:
+    - cron: '20 12 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Pacific date YYYY-MM-DD. Blank uses today on the runner, in Pacific time.'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  social:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: FFmpeg and a bold font
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
+      - name: Playwright
+        working-directory: tools/social
+        run: npm install && npx playwright install --with-deps chromium
+      - name: Record the Daily and the rotating mode
+        env:
+          SOCIAL_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.date || '' }}
+          SOCIAL_BASE: https://playstartingfive.com
+        run: node tools/social/run.js
+      - name: Upload the pack
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            tools/social/out/**/post.json
+            tools/social/out/**/post.md
+            tools/social/out/**/*.mp4
+            tools/social/out/**/*.jpg
