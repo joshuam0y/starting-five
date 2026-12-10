@@ -124,3 +124,9 @@ kbd { min-width: 32px; height: 32px; display: inline-flex; align-items: center; 
 .pg-cols li { break-inside: avoid; }
 .pg-az { position: sticky; top: 58px; background: var(--bg); padding: 8px 0; z-index: 5; }
 .pg-az a { font: 600 14px var(--display); padding: 4px 8px; border: 1px solid var(--line); text-decoration: none; }
+.pg-form { display: grid; gap: 12px; margin: 16px 0 20px; max-width: 560px; }
+.pg-form label { display: grid; gap: 6px; font: 600 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--text2); }
+.pg-form input, .pg-form textarea { font: 16px/1.4 Barlow, Arial, sans-serif; color: var(--text); background: var(--bg2); border: 1px solid var(--line); padding: 12px 14px; width: 100%; }
+.pg-form input:focus, .pg-form textarea:focus { outline: none; border-color: var(--gold); }
+.pg-form button { justify-self: start; cursor: pointer; }
+.pg-honey { position: absolute; left: -9999px; height: 0; width: 0; opacity: 0; }
