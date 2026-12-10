@@ -1,5 +1,5 @@
-/* Capture only. Game sits in the Reels safe box: x 60-930, y 360-1570.
-   The hook title uses y 270-350, still under the top 250px that apps cover. */
+/* Capture only. The page is a 430x932 phone. These sizes are CSS pixels;
+   deviceScaleFactor turns them into a sharp 1080-wide picture. No letterbox. */
 html.sf-reel, html.sf-reel body {
   height: 100% !important;
   margin: 0 !important;
@@ -14,221 +14,152 @@ html.sf-reel #banner,
 html.sf-reel .ch-top,
 html.sf-reel noscript { display: none !important; }
 html.sf-reel .app {
-  position: fixed !important;
-  left: 40px !important;
-  top: 250px !important;
-  width: 980px !important;
-  height: 1320px !important;
+  width: 100% !important;
   max-width: none !important;
   margin: 0 !important;
-  padding: 10px 8px !important;
-  overflow: hidden !important;
+  padding: 196px 8px 200px !important;
   box-sizing: border-box !important;
   background: #100e0b !important;
 }
 
-/* Daily: you on top, the player in the middle, the house on the bottom */
+/* Auction: stacked phone layout, type big enough to read on a phone */
 html.sf-reel .auc {
   display: flex !important;
   flex-direction: column !important;
-  height: 100% !important;
-  margin: 0 !important;
   gap: 8px !important;
+  margin: 0 !important;
 }
 html.sf-reel .auc-side {
   display: grid !important;
-  grid-template-columns: 168px minmax(0, 1fr) !important;
+  grid-template-columns: 118px minmax(0, 1fr) !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 6px !important;
   margin: 0 !important;
-  max-height: none !important;
-  overflow: hidden !important;
-  order: 0;
+  padding: 6px 8px !important;
 }
 html.sf-reel .auc-side.r { order: 2; }
-html.sf-reel .auc-stage {
-  order: 1;
-  flex: 1 1 auto;
-  min-height: 0;
+html.sf-reel .auc-stage { order: 1; display: flex !important; flex-direction: column; gap: 8px; }
+html.sf-reel .auc-who small { font-size: 15px !important; letter-spacing: .06em; }
+html.sf-reel .auc-cash { font-size: 32px !important; line-height: 1 !important; }
+html.sf-reel .auc-slots { display: flex !important; gap: 3px; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+html.sf-reel .auc-slots li { flex: 1; min-width: 0; font-size: 13px !important; line-height: 1.1 !important; overflow: hidden; white-space: nowrap !important; }
+html.sf-reel .auc-slots li.empty { color: transparent !important; }
+html.sf-reel .auc-slots li span, html.sf-reel .auc-slots li b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+html.sf-reel .auc-stage > .auc-card {
   display: flex !important;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-}
-html.sf-reel .auc-who { text-align: left; }
-html.sf-reel .auc-who small { font-size: 16px !important; letter-spacing: .08em; }
-html.sf-reel .auc-cash { font-size: 40px !important; line-height: 1 !important; }
-html.sf-reel .auc-slots {
-  display: flex !important;
-  gap: 4px;
-  margin: 0 !important;
-  padding: 0 !important;
-  list-style: none !important;
-}
-html.sf-reel .auc-slots li {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px !important;
-  line-height: 1.15 !important;
-}
-html.sf-reel .auc-slots li span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.sf-reel .auc-card {
-  display: flex !important;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 4px;
-  padding: 12px 10px !important;
-}
-html.sf-reel .auc-card,
-html.sf-reel .auc-bid,
-html.sf-reel .auc-side { width: 100% !important; box-sizing: border-box; }
-html.sf-reel .auc-face,
-html.sf-reel .auc-sold .auc-face {
-  width: 620px !important;
-  height: 620px !important;
-  border-width: 8px !important;
-}
-html.sf-reel .auc-face img,
-html.sf-reel .auc-sold .auc-face img {
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
   width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  object-position: top center !important;
+  padding: 8px 8px 10px !important;
+  gap: 4px !important;
 }
-html.sf-reel .auc-info h2,
-html.sf-reel .auc-nm h2,
-html.sf-reel .auc-sold h2 { font-size: 64px !important; line-height: .95 !important; margin: 0 !important; }
-html.sf-reel .auc-info p,
-html.sf-reel .auc-go small,
-html.sf-reel .rk-frk,
-html.sf-reel .rk-skip { display: none !important; }
-html.sf-reel .auc-price b { font-size: 72px !important; }
-html.sf-reel .auc-go { display: flex !important; gap: 12px; }
-html.sf-reel .auc-go .btn { flex: 1; min-height: 88px !important; font-size: 36px !important; }
-html.sf-reel .auc-step .btn { min-height: 56px; font-size: 28px; }
-html.sf-reel .auc-amt b { font-size: 36px !important; }
-html.sf-reel .auc-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-html.sf-reel .auc-broke span { display: none; }
-html.sf-reel .auc-broke b { font-size: 22px; }
-html.sf-reel .auc-sold,
-html.sf-reel #sf-freeze {
+html.sf-reel .auc-stage > .auc-card .auc-face,
+html.sf-reel .auc-face {
+  width: 156px !important;
+  height: 156px !important;
+  border-width: 4px !important;
+}
+html.sf-reel .auc-info h2, html.sf-reel .auc-nm h2 { font-size: 30px !important; line-height: 1 !important; margin: 0 !important; }
+html.sf-reel .auc-info p { font-size: 15px !important; margin: 2px 0 0 !important; }
+html.sf-reel .auc-price { flex-direction: row !important; gap: 10px; align-items: baseline !important; }
+html.sf-reel .auc-price b, html.sf-reel .auc-stage > .auc-card .auc-price b { font-size: 48px !important; }
+html.sf-reel .auc-stage > .auc-bid .auc-chips button,
+html.sf-reel .auc-chips .ch-chip,
+html.sf-reel .auc-chips button {
+  min-height: 42px !important;
+  font-size: 18px !important;
+  padding: 6px 8px !important;
+}
+html.sf-reel .auc-go { display: flex !important; gap: 8px; }
+html.sf-reel .auc-go .btn { flex: 1; min-height: 56px !important; font-size: 22px !important; }
+html.sf-reel .auc-amt b { font-size: 28px !important; }
+html.sf-reel .auc-think { font-size: 16px !important; letter-spacing: .08em; text-align: center; }
+
+/* Won or lost: the whole card, not a sliver. Fades in over the auction. */
+html.sf-reel .auc-sold {
   position: fixed !important;
-  inset: 250px 60px 350px 40px !important;
-  z-index: 120 !important;
+  inset: 0 !important;
+  padding: 90px 14px 40px !important;
+  z-index: 80 !important;
   display: flex !important;
-  align-items: center;
-  justify-content: center;
+  align-items: center !important;
+  justify-content: center !important;
   background: #100e0b !important;
+  animation: sfIn .4s ease both !important;
 }
+html.sf-reel .auc-sold-b {
+  width: 100% !important;
+  max-width: none !important;
+  animation: none !important;
+  padding: 16px 12px 20px !important;
+}
+html.sf-reel .auc-sold .auc-face { width: 210px !important; height: 210px !important; }
+html.sf-reel .auc-sold-k { font-size: 18px !important; letter-spacing: .16em !important; }
+html.sf-reel .auc-sold h2, html.sf-reel .auc-sold .auc-nm h2 { font-size: 32px !important; }
+html.sf-reel .auc-sold-to { font-size: 30px !important; letter-spacing: .04em !important; }
+html.sf-reel .auc-sold-p { font-size: 52px !important; }
+html.sf-reel .auc-sold.out { transition: opacity .4s ease !important; }
+
+/* Final lineup fills the phone, then eases larger. No empty well around a small box. */
 html.sf-reel .rk-fin {
   position: fixed !important;
-  inset: 250px 60px 350px 40px !important;
-  width: auto !important;
-  height: auto !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
+  inset: 0 !important;
+  z-index: 90 !important;
   background: #100e0b !important;
-  z-index: 80;
-  box-sizing: border-box;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 70px 6px 90px !important;
+  box-sizing: border-box !important;
+  animation: sfIn .45s ease both !important;
 }
-html.sf-reel .rk-fin .rk-fb { width: 100%; max-width: none; }
-html.sf-reel .rk-ff { max-width: 156px !important; }
-html.sf-reel .rk-fc, html.sf-reel .rk-fsc, html.sf-reel .rk-fpc, html.sf-reel .rk-tier { opacity: 1 !important; transform: none !important; }
-html.sf-reel .rk-fcards { width: 100% !important; }
-html.sf-reel .rk-fc b { font-size: 22px !important; }
-html.sf-reel .rk-fc i { font-size: 40px !important; }
-html.sf-reel .rk-fin .rk-pop-n { font-size: 108px !important; }
-html.sf-reel .rk-fsc b { font-size: 56px !important; }
-html.sf-reel .rk-tier { font-size: 34px !important; letter-spacing: .12em !important; }
-html.sf-reel .rk-frk { font-size: 18px !important; }
-html.sf-reel .rk-fgo,
-html.sf-reel .rk-skip,
-html.sf-reel .rk-pop-m,
-html.sf-reel .rk-pop-s { display: none !important; }
+html.sf-reel .rk-fb {
+  width: 100% !important;
+  max-width: none !important;
+  transform: scale(1);
+  transform-origin: center center;
+  transition: transform .6s ease;
+  padding: 12px 6px !important;
+}
+html.sf-reel.sf-fin .rk-fb { transform: scale(1.12); }
+html.sf-reel .rk-ff { width: 64px !important; max-width: 64px !important; }
+html.sf-reel .rk-ff img, html.sf-reel .rk-ff .hs { width: 64px !important; height: 64px !important; }
+html.sf-reel .rk-fc b { font-size: 13px !important; }
+html.sf-reel .rk-fc i { font-size: 20px !important; }
+html.sf-reel .rk-fc em, html.sf-reel .rk-fc u, html.sf-reel .rk-fc s { font-size: 11px !important; }
+html.sf-reel .rk-fsc b, html.sf-reel #fsN { font-size: 36px !important; }
+html.sf-reel .rk-pop-n, html.sf-reel #fpN { font-size: 54px !important; line-height: .95 !important; }
+html.sf-reel .rk-tier, html.sf-reel #fTier { font-size: 18px !important; letter-spacing: .08em !important; padding: 6px 10px !important; }
+html.sf-reel .rk-frk, html.sf-reel .rk-skip, html.sf-reel .rk-fgo, html.sf-reel .rk-pop-m, html.sf-reel .rk-pop-s { display: none !important; }
 
-/* Vault demo, same box */
-html.sf-reel .vx { min-height: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
-html.sf-reel .vx-tabs,
-html.sf-reel .vx-cols,
-html.sf-reel .vx-note,
-html.sf-reel .vx-play-links,
-html.sf-reel .vx-tip,
-html.sf-reel .vx-refill { display: none !important; }
-html.sf-reel .vx-team { display: none !important; }
-html.sf-reel .vx-team[data-team="BOS"],
-html.sf-reel .vx-team[data-team="LAL"],
-html.sf-reel .vx-team[data-team="GSW"],
-html.sf-reel .vx-team[data-team="MIL"],
-html.sf-reel .vx-team[data-team="DEN"],
-html.sf-reel .vx-team[data-team="NYK"] {
-  display: flex !important;
-  width: 240px !important;
-  height: 150px !important;
-  font-size: 18px;
-}
-html.sf-reel .vx-teams { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-html.sf-reel .vx-hero h2 { font-size: 48px; margin: 0 0 8px; text-align: center; }
-html.sf-reel .vx-hero p { display: none; }
-html.sf-reel .vx-five { text-align: center; }
-html.sf-reel .vx-five h3 { font-size: 36px; }
-html.sf-reel .vx-btn.big, html.sf-reel .vx-playbig { min-height: 72px; font-size: 28px; width: 100%; }
-html.sf-reel .lineup { display: flex !important; justify-content: center; gap: 8px; }
-html.sf-reel .lineup .vc { width: 150px !important; }
-html.sf-reel .lineup .vc-face { width: 110px !important; height: 110px !important; }
-html.sf-reel .lineup .vc-name { font-size: 16px !important; }
+/* Vault: phone game, each beat large enough to read */
+html.sf-reel .vx { padding-top: 8px !important; }
+html.sf-reel .vx-arena { transform-origin: center top; transition: transform .45s ease; }
+html.sf-reel.sf-five .vx-arena { transform: scale(1.14); }
+html.sf-reel .gc-name { font-size: 14px !important; }
+html.sf-reel .gc-pts { font-size: 18px !important; }
+html.sf-reel .vx-lbl, html.sf-reel .vx-score b { font-size: 13px !important; }
+html.sf-reel .vx-score big { font-size: 28px !important; }
+html.sf-reel .vx-btn.big, html.sf-reel [data-act="lock"] { min-height: 48px !important; font-size: 18px !important; }
 html.sf-reel .vx-po {
-  position: fixed !important;
-  inset: 250px 60px 350px 40px !important;
-  width: auto !important;
-  height: auto !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
+  animation: sfIn .4s ease both !important;
   background: #100e0b !important;
-  z-index: 80;
 }
-html.sf-reel .vx-po-in {
-  transform: none !important;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
+html.sf-reel .vx-po-in { width: 100% !important; max-width: none !important; box-sizing: border-box; padding: 8px !important; }
+html.sf-reel .vx-po .vx-vs .vc { --w: 36vw !important; width: 36vw !important; }
+html.sf-reel .vx-gclk { font-size: 40px !important; }
+html.sf-reel .vx-pts { font-size: 44px !important; }
+html.sf-reel .vx-po-w { font-size: 26px !important; }
+html.sf-reel .vx-rv { animation: sfIn .4s ease both !important; background: #100e0b !important; }
+html.sf-reel .vx-rv-stage {
+  width: 82vw !important;
+  height: calc(82vw * 1.4) !important;
+  margin: 0 auto !important;
 }
-html.sf-reel .vx-po .vx-gclk { font-size: 84px !important; }
-html.sf-reel .vx-po .vx-pts { font-size: 64px !important; }
-html.sf-reel .vx-po .vx-po-w { font-size: 36px !important; }
-html.sf-reel .vx-po .vc { width: 160px !important; }
-html.sf-reel .vx-po .vc-face { width: 120px !important; height: 120px !important; }
-html.sf-reel .vx-po .vx-row { display: flex; justify-content: center; gap: 10px; }
-html.sf-reel .vx-rv {
-  position: fixed !important;
-  inset: 250px 60px 350px 40px !important;
-  width: auto !important;
-  height: auto !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  background: #100e0b !important;
-  z-index: 88;
-}
-html.sf-reel .vx-rv-name { font-size: 40px !important; text-align: center; }
-html.sf-reel .vx-rv-name em { display: block; margin-top: 10px; font-size: 56px !important; font-style: normal; letter-spacing: .08em; }
-html.sf-reel .vx-ladder,
-html.sf-reel .vx-hunt { display: none !important; }
-html.sf-reel.sf-demo::before {
-  content: "DEMO";
-  position: fixed;
-  top: 268px;
-  right: 168px;
-  z-index: 96;
-  padding: 8px 12px;
-  background: #e6c15a;
-  color: #1a1408;
-  font: 700 22px/1 "Noto Sans", sans-serif;
-  letter-spacing: .16em;
-}
+html.sf-reel .vx-rv .vc, html.sf-reel .vx-front .vc { --w: 82vw !important; width: 82vw !important; }
+html.sf-reel .vx-rv-name { font-size: 22px !important; text-align: center; }
+html.sf-reel .vx-rv-name em { display: block; margin-top: 6px; font-size: 32px !important; font-style: normal; letter-spacing: .08em; }
+html.sf-reel .vx-demo { font-size: 14px !important; }
+
+@keyframes sfIn { from { opacity: 0; } to { opacity: 1; } }

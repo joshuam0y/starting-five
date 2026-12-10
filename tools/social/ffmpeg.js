@@ -45,38 +45,73 @@ function filterPath(file) {
   return file.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
 }
 
+function fadeChain(kind, labels, durs, fade, out) {
+  if (!labels.length) return { lines: [] };
+  if (labels.length < 2 || fade < 0.05) {
+    if (labels.length < 2) return { lines: [] };
+    const mode = kind === 'xfade' ? 'concat=n=' + labels.length + ':v=1:a=0' : 'concat=n=' + labels.length + ':v=0:a=1';
+    return { lines: [labels.join('') + mode + '[' + out + ']'] };
+  }
+  const lines = [];
+  let prev = labels[0];
+  let acc = durs[0];
+  for (let i = 1; i < labels.length; i++) {
+    const offset = Math.max(0, acc - fade);
+    const name = i === labels.length - 1 ? out : kind + i;
+    if (kind === 'xfade') lines.push(prev + labels[i] + 'xfade=transition=fade:duration=' + fade.toFixed(3) + ':offset=' + offset.toFixed(3) + '[' + name + ']');
+    else lines.push(prev + labels[i] + 'acrossfade=d=' + fade.toFixed(3) + '[' + name + ']');
+    acc += durs[i] - fade;
+    prev = '[' + name + ']';
+  }
+  return { lines };
+}
+
 async function finishKept(raw, dest, opts) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
   const fontfile = font();
   const lead = Math.max(0, opts.ss || 0);
-  if (opts.tail) {
+  if (opts.tail && !(opts.keeps && opts.keeps.length)) {
     const fileDur = await duration(raw);
     const end = Math.max(opts.tail, fileDur - lead - 0.4);
     const start = Math.max(0, end - opts.tail);
     const cut = opts.cut && opts.cut > 1 && opts.cut < start - 0.4 ? opts.cut : Math.min(8, start - 0.5);
     opts.keeps = [{ start: 0, end: cut }, { start, end }];
-    if (opts.captionLine) opts.cues = [{ line: opts.captionLine, start: cut, end: cut + opts.tail - 0.1 }];
   }
-  const keeps = opts.keeps.filter(k => k.end - k.start > 0.2);
+  const keeps = (opts.keeps || []).filter(k => k.end - k.start > 0.45);
   const captions = require('./captions');
   const assFile = dest + '.ass';
-  const playDur = keeps.reduce((s, k) => s + (k.end - k.start), 0);
-  const endDur = opts.endDur || 0;
+  const durs = keeps.map(k => k.end - k.start);
   const fade = opts.fade || 0;
-  captions.writeAss(assFile, opts.cues || [], opts.hook || '', '', playDur + endDur);
+  const endDur = opts.endDur || 0;
+  let playDur = durs.reduce((s, d) => s + d, 0);
+  if (fade > 0.05 && durs.length > 1) playDur -= fade * (durs.length - 1);
+  if (opts.captionLine && keeps.length >= 1) {
+    const at = Math.max(0, playDur - durs[durs.length - 1]);
+    opts.cues = [{ line: opts.captionLine, start: at, end: at + durs[durs.length - 1] - 0.1 }];
+  }
+  captions.writeAss(assFile, opts.cues || [], opts.hook || '', '', playDur + Math.max(0, endDur - (fade > 0.05 ? fade : 0)));
   const fonts = '/usr/share/fonts/truetype/noto';
   const vLabels = [];
   const aLabels = [];
   const fc = [];
+  const fit = 'fps=30,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(in_w-1080)/2:(in_h-1920)*7/10,setsar=1,settb=1/30,format=yuv420p';
   keeps.forEach((k, i) => {
-    fc.push('[0:v]trim=start=' + (lead + k.start).toFixed(3) + ':end=' + (lead + k.end).toFixed(3) + ',setpts=PTS-STARTPTS,fps=30,format=yuv420p[v' + i + ']');
+    fc.push('[0:v]trim=start=' + (lead + k.start).toFixed(3) + ':end=' + (lead + k.end).toFixed(3) + ',setpts=PTS-STARTPTS,' + fit + '[v' + i + ']');
     vLabels.push('[v' + i + ']');
     if (opts.audio) {
-      fc.push('[1:a]atrim=start=' + k.start.toFixed(3) + ':end=' + k.end.toFixed(3) + ',asetpts=PTS-STARTPTS[a' + i + ']');
+      fc.push('[1:a]atrim=start=' + k.start.toFixed(3) + ':end=' + k.end.toFixed(3) + ',asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo[a' + i + ']');
       aLabels.push('[a' + i + ']');
     }
   });
-  fc.push(vLabels.join('') + 'concat=n=' + vLabels.length + ':v=1:a=0[vcat]');
-  if (opts.audio) fc.push(aLabels.join('') + 'concat=n=' + aLabels.length + ':v=0:a=1[acat]');
+  const vChain = fadeChain('xfade', vLabels, durs, fade, 'vcat');
+  fc.push.apply(fc, vChain.lines);
+  if (!vChain.lines.length) fc.push(vLabels[0] + 'null[vcat]');
+  let aChain = { lines: [], last: '' };
+  if (opts.audio) {
+    aChain = fadeChain('acrossfade', aLabels, durs, fade, 'acat');
+    fc.push.apply(fc, aChain.lines);
+    if (!aChain.lines.length) fc.push(aLabels[0] + 'anull[acat]');
+  }
   const card = dest + '.end.txt';
   fs.writeFileSync(card, opts.endText || '');
   const endIndex = opts.audio ? 2 : 1;

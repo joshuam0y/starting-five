@@ -51,7 +51,7 @@ function assEscape(s) {
 
 function ass(cues, hook) {
   let events = '';
-  if (hook) events += 'Dialogue: 0,' + stamp(0) + ',' + stamp(2.2) + ',Hook,,0,0,0,,' + assEscape(hook) + '\n';
+  if (hook) events += 'Dialogue: 0,' + stamp(0) + ',' + stamp(2.5) + ',Hook,,0,0,0,,' + assEscape(hook) + '\n';
   (cues || []).forEach(c => {
     events += 'Dialogue: 1,' + stamp(c.start) + ',' + stamp(c.end) + ',Cap,,0,0,0,,' + assEscape(c.line) + '\n';
   });
@@ -65,7 +65,7 @@ function ass(cues, hook) {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    'Style: Hook,Noto Sans,58,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,7,0,8,70,180,276,1',
+    'Style: Hook,Noto Sans,72,&H00FFFFFF,&H000000FF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,8,2,8,48,48,270,1',
     'Style: Cap,Noto Sans,62,&H00FFFFFF,&H000000FF,&H00000000,&HC0000000,-1,0,0,0,100,100,0,0,1,5,0,2,80,80,260,1',
     '',
     '[Events]',
