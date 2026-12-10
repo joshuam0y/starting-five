@@ -1,4 +1,5 @@
-/* Recorder only. Injected on the capture page so the mode fills a 1080x1920 frame. */
+/* Capture only. Game sits in the Reels safe box: x 60-930, y 360-1570.
+   The hook title uses y 270-350, still under the top 250px that apps cover. */
 html.sf-reel, html.sf-reel body {
   height: 100% !important;
   margin: 0 !important;
@@ -10,46 +11,81 @@ html.sf-reel .seo-links,
 html.sf-reel #appVer,
 html.sf-reel .app-ver,
 html.sf-reel #banner,
+html.sf-reel .ch-top,
 html.sf-reel noscript { display: none !important; }
 html.sf-reel .app {
-  height: 100vh !important;
-  max-height: 100vh !important;
-  overflow: hidden !important;
-  padding: 18px 22px 24px !important;
-  box-sizing: border-box;
-}
-html.sf-reel .ch-top { margin: 0 0 10px; }
-html.sf-reel .ch-top-t { font-size: 28px; }
-html.sf-reel .auc {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
-  grid-template-rows: minmax(0, 1fr) auto !important;
-  height: calc(100vh - 92px) !important;
+  position: fixed !important;
+  left: 60px !important;
+  top: 360px !important;
+  width: 870px !important;
+  height: 1210px !important;
+  max-width: none !important;
   margin: 0 !important;
-  gap: 12px !important;
-  align-items: stretch !important;
+  padding: 10px 8px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  background: #100e0b !important;
 }
+
+/* Daily: you on top, the player in the middle, the house on the bottom */
+html.sf-reel .auc {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  margin: 0 !important;
+  gap: 8px !important;
+}
+html.sf-reel .auc-side {
+  display: grid !important;
+  grid-template-columns: 168px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  order: 0;
+}
+html.sf-reel .auc-side.r { order: 2; }
 html.sf-reel .auc-stage {
-  grid-column: 1 / -1;
+  order: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex !important;
   flex-direction: column;
   justify-content: center;
-  gap: 18px;
-  min-height: 0;
+  gap: 10px;
 }
+html.sf-reel .auc-who { text-align: left; }
+html.sf-reel .auc-who small { font-size: 16px !important; letter-spacing: .08em; }
+html.sf-reel .auc-cash { font-size: 40px !important; line-height: 1 !important; }
+html.sf-reel .auc-slots {
+  display: flex !important;
+  gap: 4px;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+html.sf-reel .auc-slots li {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px !important;
+  line-height: 1.15 !important;
+}
+html.sf-reel .auc-slots li span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.sf-reel .auc-card {
   display: flex !important;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
-  padding: 22px 18px 16px !important;
+  gap: 4px;
+  padding: 12px 10px !important;
 }
 html.sf-reel .auc-face,
 html.sf-reel .auc-sold .auc-face {
-  width: 520px !important;
-  height: 520px !important;
-  border-width: 8px !important;
+  width: 300px !important;
+  height: 300px !important;
+  border-width: 6px !important;
 }
 html.sf-reel .auc-face img,
 html.sf-reel .auc-sold .auc-face img {
@@ -59,74 +95,102 @@ html.sf-reel .auc-sold .auc-face img {
   object-position: top center !important;
 }
 html.sf-reel .auc-info h2,
-html.sf-reel .auc-nm h2 { font-size: 72px !important; line-height: .95 !important; margin: 0 !important; }
-html.sf-reel .auc-info p { font-size: 28px !important; }
-html.sf-reel .auc-price b,
-html.sf-reel .auc-sold-p { font-size: 84px !important; }
-html.sf-reel .auc-go .btn { min-height: 96px; font-size: 36px; }
-html.sf-reel .auc-side { max-height: 240px; overflow: hidden; }
-html.sf-reel .auc-sold {
-  position: fixed !important;
-  inset: 0 !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  background: rgba(8, 7, 5, .9) !important;
-  z-index: 70;
-}
+html.sf-reel .auc-nm h2 { font-size: 52px !important; line-height: .95 !important; margin: 0 !important; }
+html.sf-reel .auc-info p { font-size: 22px !important; margin: 4px 0 0 !important; }
+html.sf-reel .auc-price b { font-size: 64px !important; }
+html.sf-reel .auc-go { display: flex !important; gap: 10px; }
+html.sf-reel .auc-go .btn { flex: 1; min-height: 72px !important; font-size: 28px !important; }
+html.sf-reel .auc-step .btn { min-height: 56px; font-size: 28px; }
+html.sf-reel .auc-amt b { font-size: 36px !important; }
+html.sf-reel .auc-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+html.sf-reel .auc-broke span { display: none; }
+html.sf-reel .auc-broke b { font-size: 22px; }
+html.sf-reel .auc-sold,
 html.sf-reel .rk-fin {
   position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
+  inset: 360px 150px 350px 60px !important;
+  width: auto !important;
+  height: auto !important;
   display: flex !important;
   align-items: center;
   justify-content: center;
   background: #100e0b !important;
   z-index: 80;
-  padding: 24px !important;
   box-sizing: border-box;
 }
-html.sf-reel .rk-fin .rk-fb { width: min(980px, 94vw); max-width: none; }
-html.sf-reel .rk-ff { max-width: 150px !important; }
-html.sf-reel .rk-fin .rk-pop-n { font-size: 120px !important; }
-html.sf-reel .wh {
-  min-height: calc(100vh - 40px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+html.sf-reel .rk-fin .rk-fb { width: 100%; max-width: none; }
+html.sf-reel .rk-ff { max-width: 120px !important; }
+html.sf-reel .rk-fin .rk-pop-n { font-size: 92px !important; }
+html.sf-reel .rk-fgo,
+html.sf-reel .rk-skip,
+html.sf-reel .rk-pop-m,
+html.sf-reel .rk-pop-s { display: none !important; }
+
+/* Vault demo, same box */
+html.sf-reel .vx { min-height: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+html.sf-reel .vx-tabs,
+html.sf-reel .vx-cols,
+html.sf-reel .vx-note,
+html.sf-reel .vx-play-links,
+html.sf-reel .vx-tip,
+html.sf-reel .vx-refill { display: none !important; }
+html.sf-reel .vx-team { display: none !important; }
+html.sf-reel .vx-team[data-team="BOS"],
+html.sf-reel .vx-team[data-team="LAL"],
+html.sf-reel .vx-team[data-team="GSW"],
+html.sf-reel .vx-team[data-team="MIL"],
+html.sf-reel .vx-team[data-team="DEN"],
+html.sf-reel .vx-team[data-team="NYK"] {
+  display: flex !important;
+  width: 240px !important;
+  height: 150px !important;
+  font-size: 18px;
 }
-html.sf-reel .vx, html.sf-reel .vx.vx-g {
-  min-height: calc(100vh - 36px);
-  height: calc(100vh - 36px);
-  box-sizing: border-box;
-}
-html.sf-reel .vx-arena { flex: 1; align-content: center; }
-html.sf-reel .gc-face { width: 92% !important; }
-html.sf-reel .gc-name { font-size: 26px !important; }
-html.sf-reel .gc-pts { font-size: 32px !important; }
-html.sf-reel .vx-end, html.sf-reel .vx-ov, html.sf-reel .vx-po {
+html.sf-reel .vx-teams { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+html.sf-reel .vx-hero h2 { font-size: 48px; margin: 0 0 8px; text-align: center; }
+html.sf-reel .vx-hero p { display: none; }
+html.sf-reel .vx-five { text-align: center; }
+html.sf-reel .vx-five h3 { font-size: 36px; }
+html.sf-reel .vx-btn.big, html.sf-reel .vx-playbig { min-height: 72px; font-size: 28px; width: 100%; }
+html.sf-reel .lineup { display: flex !important; justify-content: center; gap: 8px; }
+html.sf-reel .lineup .vc { width: 150px !important; }
+html.sf-reel .lineup .vc-face { width: 110px !important; height: 110px !important; }
+html.sf-reel .lineup .vc-name { font-size: 16px !important; }
+html.sf-reel .vx-po {
   position: fixed !important;
-  inset: 0 !important;
-  min-height: 100vh !important;
-  width: 100vw !important;
+  inset: 360px 150px 350px 60px !important;
+  width: auto !important;
+  height: auto !important;
   display: flex !important;
   align-items: center;
   justify-content: center;
   background: #100e0b !important;
-  z-index: 70;
+  z-index: 80;
 }
-html.sf-reel .vx-po-in { transform: scale(1.45); }
+html.sf-reel .vx-po-in {
+  transform: none !important;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+html.sf-reel .vx-po .vx-gclk { font-size: 84px !important; }
+html.sf-reel .vx-po .vx-pts { font-size: 64px !important; }
+html.sf-reel .vx-po .vx-po-w { font-size: 36px !important; }
+html.sf-reel .vx-po .vc { width: 160px !important; }
+html.sf-reel .vx-po .vc-face { width: 120px !important; height: 120px !important; }
+html.sf-reel .vx-po .vx-row { display: flex; justify-content: center; gap: 10px; }
 html.sf-reel.sf-demo::before {
   content: "DEMO";
   position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 95;
+  top: 268px;
+  right: 168px;
+  z-index: 96;
   padding: 8px 12px;
   background: #e6c15a;
   color: #1a1408;
   font: 700 22px/1 "Noto Sans", sans-serif;
-  letter-spacing: .18em;
+  letter-spacing: .16em;
 }

@@ -50,7 +50,7 @@ async function finishClip(raw, dest, opts) {
   const dir = path.dirname(dest);
   fs.mkdirSync(dir, { recursive: true });
   const seconds = await duration(raw);
-  const win = windowFor(seconds, !!opts.preferEnd);
+  const win = (opts.ss != null && opts.seconds) ? { ss: Math.max(0, opts.ss), t: opts.seconds } : windowFor(seconds, !!opts.preferEnd);
   const captions = require('./captions');
   const assFile = dest + '.ass';
   const cues = opts.cues && opts.cues.length ? opts.cues : captions.estimate(opts.lines || [], win.t);
@@ -62,10 +62,10 @@ async function finishClip(raw, dest, opts) {
     'setsar=1',
     "subtitles='" + filterPath(assFile) + "':fontsdir=" + fonts
   ].join(',');
-  const args = ['-y', '-ss', win.ss.toFixed(2), '-i', raw, '-t', win.t.toFixed(2)];
+  const args = ['-y', '-ss', win.ss.toFixed(2), '-i', raw];
   if (opts.audio && fs.existsSync(opts.audio)) args.push('-i', opts.audio);
-  args.push('-vf', vf, '-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'veryfast', '-movflags', '+faststart');
-  if (opts.audio && fs.existsSync(opts.audio)) args.push('-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '160k', '-shortest');
+  args.push('-t', win.t.toFixed(2), '-vf', vf, '-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-crf', '20', '-preset', 'veryfast', '-movflags', '+faststart');
+  if (opts.audio && fs.existsSync(opts.audio)) args.push('-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '160k');
   else args.push('-an');
   args.push(dest);
   await run('ffmpeg', args);

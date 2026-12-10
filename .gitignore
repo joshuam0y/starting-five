@@ -2,4 +2,5 @@
 *.tmp.*
 node_modules/
 tools/social/out/
+tools/social/sfx/
 tools/social/scripts/*.draft.txt

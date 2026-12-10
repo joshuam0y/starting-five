@@ -121,7 +121,7 @@ async function newTape(browser, date) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on('dialog', d => d.dismiss().catch(() => {}));
-  return { context, page };
+  return { context, page, t0: Date.now() };
 }
 
 async function saveTape(context, page, dest) {
@@ -137,9 +137,20 @@ async function saveTape(context, page, dest) {
 async function dress(page) {
   await page.evaluate((css) => {
     document.documentElement.classList.add('sf-reel');
+    const parent = document.head || document.documentElement;
     let s = document.getElementById('sf-social-hide');
-    if (!s) { s = document.createElement('style'); s.id = 'sf-social-hide'; document.head.appendChild(s); }
+    if (!s) { s = document.createElement('style'); s.id = 'sf-social-hide'; parent.appendChild(s); }
     s.textContent = css;
+    const sweep = () => {
+      if (!document.body) return;
+      [...document.body.children].forEach(el => {
+        if (el.id === 'app' || el.id === 'sf-social-hide') return;
+        if (el.classList.contains('rk-fin') || el.classList.contains('rk-tour') || el.classList.contains('auc-sold')) return;
+        el.style.setProperty('display', 'none', 'important');
+      });
+    };
+    sweep();
+    if (!window.__sfSweep) window.__sfSweep = setInterval(sweep, 300);
   }, REEL_CSS + '\n.topbar,.seo-links,#appVer,.app-ver,#banner,header.topbar{display:none!important}').catch(() => {});
 }
 
@@ -221,9 +232,11 @@ async function settleFaces(page) {
   return report;
 }
 
-async function playAuction(page, deadline) {
+async function playAuction(page, deadline, onBeat) {
   let saw = '';
-  let faced = '';
+  let faced = false;
+  let soldKey = '';
+  const beat = kind => { if (onBeat) onBeat(kind); };
   while (Date.now() < deadline) {
     await dismiss(page);
     if (await visible(page, '.rk-fin')) { saw = 'daily'; break; }
@@ -232,33 +245,42 @@ async function playAuction(page, deadline) {
     if (await visible(page, '#vsAll')) { await clickSel(page, '#vsAll'); await sleep(800); continue; }
     if (await visible(page, '#whSkip')) { await sleep(2400); await clickSel(page, '#whSkip'); await sleep(400); continue; }
     if (await visible(page, '#tSkip')) { await clickSel(page, '#tSkip'); continue; }
-    if (await visible(page, '.auc-sold')) { await sleep(700); await clickSel(page, '.auc-sold'); continue; }
-    const whoUp = await page.locator('.auc-info h2, .auc-nm h2').first().innerText().catch(() => '');
-    if (whoUp && whoUp !== faced && await visible(page, '.auc-face img.hs, .auc-face img')) {
-      faced = whoUp;
+    if (await visible(page, '.auc-sold')) {
+      const key = await page.locator('.auc-sold').innerText().catch(() => '');
+      if (key && key !== soldKey) { soldKey = key; beat('flip'); }
+      await sleep(280);
+      await clickSel(page, '.auc-sold');
+      continue;
+    }
+    if (!faced && await visible(page, '.auc-face img')) {
+      faced = true;
       await settleFaces(page);
     }
     const raise = page.locator('#aucRaise');
     if (await raise.count() && await raise.isEnabled().catch(() => false)) {
       const ovr = await ovrOf(page);
-      if (ovr >= 84) await raise.click().catch(() => {});
-      else if (await page.locator('#aucPass').isEnabled().catch(() => false)) await page.locator('#aucPass').click().catch(() => {});
-      else await raise.click().catch(() => {});
-      await sleep(180);
+      if (ovr >= 84) { await raise.click().catch(() => {}); beat('pick'); }
+      else if (await page.locator('#aucPass').isEnabled().catch(() => false)) { await page.locator('#aucPass').click().catch(() => {}); beat('pick'); }
+      else { await raise.click().catch(() => {}); beat('pick'); }
+      await sleep(90);
       continue;
     }
     const pass = page.locator('#aucPass');
     if (await pass.count() && await pass.isEnabled().catch(() => false)) {
       await pass.click().catch(() => {});
-      await sleep(180);
+      beat('pick');
+      await sleep(90);
       continue;
     }
-    await sleep(220);
+    await sleep(160);
   }
   if (saw === 'daily') {
+    beat('whoosh');
     await page.waitForSelector('.rk-fin.done', { timeout: 8000 }).catch(() => {});
     await settleFaces(page).catch(e => { throw e; });
-    await sleep(1600);
+    await sleep(350);
+    beat('win');
+    await sleep(1700);
   } else if (saw === 'series') {
     await settleFaces(page).catch(() => {});
     await sleep(2200);
@@ -291,9 +313,16 @@ async function recordDaily(browser, base, date, rawPath) {
       await page.goto(base.replace(/\/$/, '') + '/#/daily/play', { waitUntil: 'domcontentloaded', timeout: 60000 });
       await dress(page);
     }
-    await page.waitForSelector('#aucRaise, #aucPass, .auc-card, #tSkip, .rk-fin', { timeout: 25000 });
-    const played = await playAuction(page, Date.now() + 48000);
-    return { theme: info, sawResult: played.saw, score: played.score, base };
+    await page.waitForSelector('#aucRaise, #aucPass, .auc-card, .rk-fin', { timeout: 25000 });
+    const house = await page.locator('.auc-side.r').innerText().catch(() => '');
+    const kicker = await page.locator('.ch-top-k').innerText().catch(() => '');
+    if (!/HOUSE/.test(house)) throw new Error('Daily recording is not the house auction');
+    if (kicker && !/DAILY|PRACTICE/.test(kicker)) throw new Error('Daily recording left the Daily page');
+    const opened = Date.now();
+    const beats = [];
+    const played = await playAuction(page, opened + 26000, kind => beats.push({ t: (Date.now() - opened) / 1000, kind }));
+    if (!played.saw) throw new Error('Daily clip missed the result');
+    return { theme: info, sawResult: true, score: played.score, base, lead: (opened - tape.t0) / 1000, span: (Date.now() - opened) / 1000, beats };
   } finally {
     await saveTape(tape.context, page, rawPath).catch(e => { tape.context.close().catch(() => {}); throw e; });
   }
@@ -333,9 +362,10 @@ async function recordH2H(browser, base, date, rawPath) {
   }
 }
 
-async function playVault(page, deadline) {
+async function playVault(page, deadline, onBeat) {
   let saw = false;
   let faced = '';
+  const beat = kind => { if (onBeat) onBeat(kind); };
   while (Date.now() < deadline) {
     const app = await page.locator('#app').innerText().catch(() => '');
     if (/SIGN IN FOR THE VAULT/.test(app)) return { saw: false, blocked: true };
@@ -358,7 +388,7 @@ async function playVault(page, deadline) {
     if (await visible(page, '[data-act="revdone"]')) { await clickSel(page, '[data-act="revdone"]'); continue; }
     if (await visible(page, '[data-act="ptdone"]')) { await clickSel(page, '[data-act="ptdone"]'); continue; }
     if (await visible(page, '[data-act="fxnext"]')) { await clickSel(page, '[data-act="fxnext"]'); continue; }
-    if (await visible(page, '.vx-po')) { await sleep(1100); await clickSel(page, '.vx-po'); continue; }
+    if (await visible(page, '.vx-po')) { beat('whoosh'); await sleep(2600); await clickSel(page, '.vx-po'); continue; }
     if (await visible(page, '[data-act="lock"]')) {
       const lock = page.locator('[data-act="lock"]').first();
       if (await lock.isEnabled().catch(() => false)) await lock.click().catch(() => {});
@@ -373,9 +403,12 @@ async function playVault(page, deadline) {
     }
     if (await visible(page, '[data-act="play"]')) { await clickSel(page, '[data-act="play"]'); await sleep(400); continue; }
     if (await visible(page, '.vx-team')) {
+      await sleep(1200);
+      beat('pick');
       if (await visible(page, '[data-team="BOS"]')) await clickSel(page, '[data-team="BOS"]');
       else await clickSel(page, '.vx-team');
-      await sleep(300);
+      await sleep(1100);
+      beat('flip');
       await clickSel(page, '[data-act="start"]');
       await sleep(400);
       continue;
@@ -421,10 +454,36 @@ async function recordVault(browser, live, root, date, rawPath) {
   try {
     await gotoApp(tape.page, base);
     await markDemo(tape.page);
-    await tape.page.waitForSelector('.vx-team, [data-act="play"], .vx-end, .vx-demo', { timeout: 20000 });
-    const played = await playVault(tape.page, Date.now() + 52000);
-    if (played.blocked) throw new Error('Vault still asked for a sign-in');
-    return { sawResult: played.saw, score: played.score || '', base: base.split('#')[0], note: note.trim() };
+    const page = tape.page;
+    await page.waitForSelector('[data-team="BOS"]', { timeout: 20000 });
+    const opened = Date.now();
+    const beats = [];
+    const beat = kind => beats.push({ t: (Date.now() - opened) / 1000, kind });
+    await sleep(1300);
+    beat('pick');
+    await clickSel(page, '[data-team="BOS"]');
+    await sleep(1100);
+    beat('flip');
+    await clickSel(page, '[data-act="start"]');
+    await page.waitForSelector('.lineup .vc, [data-act="play"]', { timeout: 12000 });
+    await settleFaces(page);
+    await sleep(1500);
+    beat('whoosh');
+    await clickSel(page, '[data-act="play"]');
+    await page.waitForSelector('[data-qpick], [data-act="lock"]', { timeout: 12000 });
+    await sleep(500);
+    await clickSel(page, '[data-qpick]');
+    beat('pick');
+    await sleep(250);
+    await clickSel(page, '[data-act="lock"]');
+    await page.waitForSelector('.vx-po', { timeout: 8000 });
+    beat('whoosh');
+    await sleep(2200);
+    beat('win');
+    await sleep(700);
+    const span = (Date.now() - opened) / 1000;
+    if (span > 19.5) throw new Error('Vault clip ran ' + span.toFixed(1) + 's');
+    return { sawResult: true, score: 'quarter', base: base.split('#')[0], note: note.trim(), lead: (opened - tape.t0) / 1000, span, beats };
   } finally {
     await saveTape(tape.context, tape.page, rawPath).catch(e => { tape.context.close().catch(() => {}); throw e; });
     if (server) server.kill();

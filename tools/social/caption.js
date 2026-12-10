@@ -326,7 +326,7 @@ function writePost(dir, post) {
   fs.writeFileSync(path.join(dir, 'post.md'), toMarkdown(post));
 }
 
-module.exports = { gather, compose, applyRecording, writePost, toMarkdown, clipName, modeLabel };
+module.exports = { gather, compose, applyRecording, writePost, toMarkdown, clipName, modeLabel, buildHook, modeHook };
 
 if (require.main === module) {
   const date = (process.argv.slice(2).find(a => /^\d{4}-\d{2}-\d{2}$/.test(a))) || require('./lib').pacificToday();

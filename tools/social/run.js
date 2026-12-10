@@ -27,6 +27,7 @@ async function main() {
   const date = argDate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Bad date ' + date);
   const silent = process.argv.includes('--silent-preview');
+  const sfxRun = process.argv.includes('--sfx');
   const captionOnly = process.argv.includes('--caption-only') || process.env.SOCIAL_CAPTION_ONLY === '1';
   const base = process.env.SOCIAL_BASE || 'https://playstartingfive.com';
   const dir = path.join(__dirname, 'out', date);
@@ -34,13 +35,17 @@ async function main() {
   fs.mkdirSync(dir, { recursive: true });
 
   const facts = caption.gather(ROOT, date);
-  const modes = silent ? scripts.MODES.slice() : modesFromEnv(facts);
+  const modes = sfxRun ? ['daily', 'vault'] : silent ? scripts.MODES.slice() : modesFromEnv(facts);
   facts.modes = modes;
   facts.notes = facts.notes || [];
-  if (silent) facts.notes.push('Silent preview. Captions are the SAMPLE scripts. No ElevenLabs audio.');
+  if (sfxRun) facts.notes.push('UI sound effects only. No voice. Hook title for the first 2 seconds.');
+  else if (silent) facts.notes.push('Silent preview. Captions are the SAMPLE scripts. No ElevenLabs audio.');
 
   const jobs = [];
-  if (!captionOnly) {
+  if (sfxRun) {
+    jobs.push({ mode: 'daily', script: { hook: caption.buildHook(facts), lines: [] } });
+    jobs.push({ mode: 'vault', script: { hook: 'THE VAULT', lines: [] } });
+  } else if (!captionOnly) {
     for (let i = 0; i < modes.length; i++) {
       const mode = modes[i];
       const script = silent ? scripts.loadSample(mode) : scripts.load(date, mode);
@@ -80,7 +85,12 @@ async function main() {
     }
     let audio = null;
     let cues = null;
-    if (!silent) {
+    if (sfxRun) {
+      const { mix } = require('./sfx');
+      audio = path.join(rawDir, r.mode + '.m4a');
+      await mix(r.beats || [], r.span || 16, audio);
+      cues = [];
+    } else if (!silent) {
       try {
         const audioPath = path.join(rawDir, r.mode + '.mp3');
         const alignment = await voice.synthesize(scripts.narration(job.script), audioPath);
@@ -101,11 +111,13 @@ async function main() {
     const dest = path.join(dir, caption.clipName(r.mode, date));
     try {
       const done = await finishClip(r.raw, dest, {
-        hook: job.script.hook || 'SAMPLE',
+        hook: job.script.hook || '',
         cues,
         lines: job.script.lines,
         audio,
-        preferEnd: !!r.sawResult
+        preferEnd: !!r.sawResult && !sfxRun,
+        ss: sfxRun ? r.lead : undefined,
+        seconds: sfxRun ? r.span : undefined
       });
       clips.push({ mode: r.mode, file: done.file, sawResult: r.sawResult, score: r.score, theme: r.theme, base: r.base, note: (r.note || '') + (done.silent ? ' Silent preview.' : ' Voiced.') });
       try { fs.unlinkSync(r.raw); } catch (e) { /* raw already gone */ }

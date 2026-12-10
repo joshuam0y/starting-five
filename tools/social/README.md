@@ -86,3 +86,16 @@ Needs Node 20, FFmpeg, and Noto Sans (`fonts-noto-core`).
 ## Feed caption
 
 `caption.js` still writes the Instagram caption from `data/days`, `data/reach`, and `data/today-2027.js`. That text is not the voiceover. The voiceover is only the script file.
+
+## UI sounds
+
+`node tools/social/run.js --sfx 2026-12-09` records Daily and the Vault demo with no voice. A bold hook sits on screen for the first 2 seconds, inside the safe area. The sounds are synthesized in `tools/social/sfx.js` at render time (ffmpeg). They are original, not ripped from a game or a console.
+
+| Sound | What it is | License |
+| --- | --- | --- |
+| pick | Short sine tick | Original, generated here |
+| flip | Short filtered noise snap | Original, generated here |
+| whoosh | Pink-noise sweep | Original, generated here |
+| win | Soft C major chord | Original, generated here |
+
+Each effect is loudness-normalized to about -16 LUFS with a true peak of -3 dB, then limited to 0.8 in the mix. The file is mostly quiet between hits, so a trending sound can be added in the app. There is no music.
