@@ -1,0 +1,8 @@
+{
+  "name": "starting-five-social",
+  "private": true,
+  "description": "Local recorder for the daily social clips. Not part of the site and not a build step.",
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}
