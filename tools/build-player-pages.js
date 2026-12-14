@@ -1,6 +1,6 @@
 // Real, crawlable pages built from the game's own ratings data, so search engines (and the AdSense review) see
 // unique content without running the app: /players/<id>/ for every player who peaked at 75+, /players/ (A-Z),
-// /seasons/<year>/ for every season, /seasons/ and a full sitemap.xml (also keeps the info pages from build-info-pages.js).
+// /seasons/<year>/ for every season, /seasons/, /daily/ and a full sitemap.xml (also keeps the info pages from build-info-pages.js).
 // Run after ratings or rosters change, then rebuild info pages if the guides changed:
 //   node tools/build-player-pages.js
 'use strict';
@@ -342,9 +342,23 @@ let idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
 idx = /<!--seo-start-->[\s\S]*?<!--seo-end-->/.test(idx) ? idx.replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => homeBlock) : idx.replace('<div id="appVer"', () => homeBlock + '\n  <div id="appVer"');
 fs.writeFileSync(ROOT + 'index.html', idx);
 
+// ---------- Daily ----------
+// A real page, not a redirect. Shared links still open the auction from the play button.
+// Team and season pages stay on QUIET (noindex, and left out of the sitemap below).
+const dailyDesc = 'The Starting Five Daily is one auction a day: the same ten players for everyone. You and the house each have $20 and need five. A new theme at midnight Pacific.';
+write('daily/', shell('/daily/', 'The Daily Auction', dailyDesc, `<h1>THE DAILY</h1>
+<p class="pg-lead">One shared auction a day. Ten players, twenty dollars, five spots.</p>
+<div class="pg-cta"><a class="pg-btn gold big" id="dailyPlay" href="/#/daily">PLAY TODAY'S DAILY</a></div>
+<div class="pg-prose">
+<p>At midnight Pacific the theme changes. It might be one team's season, a single position, or a stretch of years. Everyone bids on the same ten players, in the same order.</p>
+<p>You and the house each start with $20 and each have to field five. Raise, or pass. A pass sells the player to whoever holds the bid. One dollar stays back for every spot you still need, so a bid cannot leave you short of a full lineup. When the auction ends, your score is your five's ratings, adjusted for how they fit together, shown as a percent of the best five that auction could produce. You can play without an account.</p>
+<p>Bidding details and scoring are in the <a href="/daily-guide/">Daily guide</a>.</p>
+</div>
+<script>(function () { var a = document.getElementById('dailyPlay'); if (a && location.search) a.href = '/' + location.search + '#/daily'; })();</script>`, ''));
+
 // ---------- sitemap ----------
 // Team and season URLs stay crawlable from links (noindex, follow) and are not submitted here.
-const info = ['', 'how-to-play/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'players/', 'top/'];
+const info = ['', 'daily/', 'how-to-play/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'players/', 'top/'];
 const urls = info.concat(keep.map(e => 'players/' + e.id + '/'));
 fs.writeFileSync(ROOT + 'sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map(u => '  <url><loc>' + SITE + '/' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
