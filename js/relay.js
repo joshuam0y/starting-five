@@ -1,7 +1,7 @@
 // The online room relay, the same one Head to Head, Online Tournament and Court Builder use: every phone joins a
 // topic on a public MQTT relay over a secure WebSocket (with two more relays to fall back on), and every message
 // is AES-GCM, with a key made from the room code. Nothing runs on our server; the game runs on the host's phone.
-//   const net = UI.relay.open({ ns: 'sfpp', code, onMsg, onUp });  net.send(obj); net.end();
+//   const net = UI.relay.open({ ns: 'sfhs', code, onMsg, onUp });  net.send(obj); net.end();
 (function () {
   'use strict';
   const UI = window.UI = window.UI || {};

@@ -1,10 +1,10 @@
-// Puffer Party rules (js/puffer-rules.js) against the real player index: node tools/test-puffer.js
+// Hot Shot rules (js/hotshot-rules.js) against the real player index: node tools/test-hotshot.js
 // Categories, forgiving names (last names, nicknames, typos, accents), answers (fits, misses, repeats), rarity points,
-// the shared fuse passing with the puffer (never under 10 seconds), 2 lives, pops, the next category, and the last player in winning.
+// the shared fuse passing with the ball (never under 10 seconds), 2 lives, pops, the next category, and the last player in winning.
 global.window = global;
 require('../data/player-index.js');
-require('../js/puffer-rules.js');
-const P = window.PUFFER, idx = window.PLAYER_INDEX;
+require('../js/hotshot-rules.js');
+const P = window.HOTSHOT, idx = window.PLAYER_INDEX;
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m); } else { fail++; console.log('  FAIL', m); } };
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -38,11 +38,11 @@ g.cat = { k: 'team:LAL', t: P.cat('team:LAL').t };   // fix the category for the
 const t0 = g.turn;
 ok(P.answer(g, h, (t0 + 1) % 3, 'Kobe Bryant', now, idx) !== null, 'only the holder can answer');
 ok(/name/.test(P.answer(g, h, t0, 'Kxbe Bxxxx', now, idx)), 'a name nobody has does not count');
-ok(/does not fit/.test(P.answer(g, h, t0, 'Larry Bird', now, idx)) && g.turn === t0, 'a player who does not fit keeps the puffer');
-ok(P.answer(g, h, t0, 'Kobe Bryant', now, idx) === null && g.turn === (t0 + 1) % 3, 'a good answer passes the puffer');
+ok(/does not fit/.test(P.answer(g, h, t0, 'Larry Bird', now, idx)) && g.turn === t0, 'a player who does not fit keeps the ball');
+ok(P.answer(g, h, t0, 'Kobe Bryant', now, idx) === null && g.turn === (t0 + 1) % 3, 'a good answer passes the ball');
 ok(g.pl[t0].pts === 1 && g.bonus && g.bonus.pts === 1 && g.bonus.label === 'Star', 'a star answer: +1, shown as Star');
 ok(/already/.test(P.answer(g, h, g.turn, 'kobe bryant', now, idx)), 'a name already used for this category does not count');
-// the time left passes with the puffer
+// the time left passes with the ball
 const end = h.fuseEnd;
 now += 1000;
 P.answer(g, h, g.turn, 'Magic Johnson', now, idx);
@@ -55,7 +55,7 @@ const holder = g.turn, round = g.round, oldCat = g.cat.k;
 ok(!P.tick(g, h, h.fuseEnd - 1, rnd, idx), 'no pop before the fuse ends');
 ok(P.tick(g, h, h.fuseEnd, rnd, idx) && g.pl[holder].lives === 1 && !g.pl[holder].out, 'the first pop costs the holder a life');
 ok(g.round === round + 1 && g.cat.k !== oldCat && g.used.length === 0, 'a pop starts a new category');
-ok(!g.pl[g.turn].out && g.turn !== holder, 'the puffer goes to the next player still in');
+ok(!g.pl[g.turn].out && g.turn !== holder, 'the ball goes to the next player still in');
 g.turn = holder; P.tick(g, h, h.fuseEnd, rnd, idx);
 ok(g.pl[holder].out && g.pl[holder].lives === 0, 'the second pop puts them out');
 now = h.fuseEnd - 20000;
@@ -63,7 +63,7 @@ ok(h.fuseEnd - (now + 20000) === 0 && h.fuseEnd > 0, 'a pop starts a new fuse');
 // the CPU answers a known player who fits
 const b = P.botAnswer(g, idx, rnd);
 ok(b && P.find(idx, b).some(id => P.cat(g.cat.k).f(idx[id][1])), 'the CPU names a player who fits (' + b + ')');
-// the last one floating wins
+// the last one standing wins
 P.tick(g, h, h.fuseEnd, rnd, idx); g.turn = P.alive(g).find(i => g.pl[i].lives === 1) != null ? P.alive(g).find(i => g.pl[i].lives === 1) : g.turn; P.tick(g, h, h.fuseEnd, rnd, idx);
 ok(g.phase === 'over' && g.winner >= 0 && !g.pl[g.winner].out && P.alive(g).length === 1, 'the last player in wins (' + (g.pl[g.winner] || {}).name + ')');
 // a long random game always ends with one winner

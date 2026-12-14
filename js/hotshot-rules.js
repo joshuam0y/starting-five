@@ -1,12 +1,13 @@
-// Puffer Party rules (no DOM, so tools/test-puffer.js can run them in node). Hot potato with basketball categories:
-// the room shares one hidden fuse (15 to 35 seconds). Whoever holds the puffer names a real player who fits the
-// category; a player already named for this category does not count. A good answer passes the puffer (and the time
-// left on the fuse) to the next player; with under 10 seconds left the fuse goes back to 10. When it pops, the holder
-// loses one of 2 lives (both gone: out), a new category and a new fuse start, and the last player left wins.
+// Hot Shot rules (no DOM, so tools/test-hotshot.js can run them in node). Pass the ball with basketball categories:
+// the room shares one hidden clock (15 to 35 seconds; fuseEnd in the code). Whoever holds the ball names a real player
+// who fits the category; a player already named for this category does not count. A good answer passes the ball (and
+// the time left on the clock) to the next player; with under 10 seconds left the clock goes back to 10. When it runs
+// out (a pop), the holder loses one of 2 lives (both gone: out), a new category and a new clock start, and the last
+// player left wins.
 // Names are forgiving: case, accents and punctuation do not matter, a last name alone works (the best known player
 // with it who fits), and a small typo is fixed. Rarer answers score more, by the player's peak rating (our ratings
 // come from each season's real box scores): a star is +1, a regular +2, a deep cut +3, a way deep cut +5.
-// The game object g is shared with every phone; the fuse (h.fuseEnd) stays on the host's phone, so nobody sees it.
+// The game object g is shared with every phone; the clock (h.fuseEnd) stays on the host's phone, so nobody sees it.
 // Answers are checked against data/player-index.js: { id: [name, [[season, team, ovr, pos], ...]] }.
 (function () {
   'use strict';
@@ -133,11 +134,11 @@
     return null;
   }
   const say = (g, m) => { g.log.push(m); if (g.log.length > 30) g.log.shift(); };
-  // the holder names a player: null when it counts (the puffer moves on), else why not
+  // the holder names a player: null when it counts (the ball moves on), else why not
   function answer(g, h, seat, text, now, idx) {
     if (g.phase !== 'play') return 'The game is not on.';
-    if (seat !== g.turn) return 'You do not have the puffer.';
-    if (now >= h.fuseEnd) return 'Too late. It popped.';
+    if (seat !== g.turn) return 'You do not have the ball.';
+    if (now >= h.fuseEnd) return 'Too late. Time ran out.';
     const r = resolve(idx, text), ids = r.ids, c = cat(g.cat.k);
     if (!ids.length) return 'No player by that name. Check the spelling.';
     const fit = ids.filter(id => c.f(idx[id][1]));
@@ -152,7 +153,7 @@
     g.bonus = { seat, name: idx[id][0], pts: rr.pts, label: rr.label, n: g.hits };
     say(g, p.name + ': ' + idx[id][0] + ' (' + rr.label + ' +' + rr.pts + ')');
     g.turn = nextAlive(g, seat);
-    if (h.fuseEnd - now < FUSE_FLOOR) h.fuseEnd = now + FUSE_FLOOR;   // the time left passes with the puffer, but never under 8 seconds
+    if (h.fuseEnd - now < FUSE_FLOOR) h.fuseEnd = now + FUSE_FLOOR;   // the time left passes with the ball, but never under 10 seconds
     g.v++;
     return null;
   }
@@ -165,7 +166,7 @@
     g.pop = { seat: out, name: p.name, n: g.pops, lives: p.lives };
     say(g, 'POP! ' + p.name + (p.out ? ' is out.' : ' loses a life (' + p.lives + ' left).'));
     const left = alive(g);
-    if (left.length <= 1) { g.phase = 'over'; g.winner = left.length ? left[0] : out; g.cat = null; say(g, g.pl[g.winner].name + ' is the last one floating.'); }
+    if (left.length <= 1) { g.phase = 'over'; g.winner = left.length ? left[0] : out; g.cat = null; say(g, g.pl[g.winner].name + ' is the last one standing.'); }
     else { g.turn = nextAlive(g, out); newRound(g, h, now, rnd, idx); }
     g.v++;
     return true;
@@ -178,5 +179,5 @@
     const stars = ids.filter(id => peak(idx[id]) >= 80), from = stars.length && rnd() < 0.7 ? stars : ids;   // mostly the names everyone knows
     return idx[from[Math.floor(rnd() * from.length)]][0];
   }
-  window.PUFFER = { FUSE_MIN, FUSE_MAX, FUSE_FLOOR, LIVES, MIN_ANSWERS, TEAMS, cat, allKeys, pool, find, resolve, rarity, suggest, norm, alive, nextAlive, newGame, newRound, start, answer, tick, botAnswer };
+  window.HOTSHOT = { FUSE_MIN, FUSE_MAX, FUSE_FLOOR, LIVES, MIN_ANSWERS, TEAMS, cat, allKeys, pool, find, resolve, rarity, suggest, norm, alive, nextAlive, newGame, newRound, start, answer, tick, botAnswer };
 })();

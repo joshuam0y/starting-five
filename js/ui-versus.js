@@ -362,7 +362,7 @@
     }).catch(e => { NET.status = 'error'; NET.err = e.message || 'The connection failed.'; route(); });
   }
   const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const newCode = () => Array.from({ length: 5 }, (_, i) => { const ch = i ? CODE_CH : CODE_CH.replace('T', '').replace('P', ''); return ch[Math.floor(Math.random() * ch.length)]; }).join('');   // never starts with T (tournament rooms do)
+  const newCode = () => Array.from({ length: 5 }, (_, i) => { const ch = i ? CODE_CH : CODE_CH.replace('T', '').replace('H', ''); return ch[Math.floor(Math.random() * ch.length)]; }).join('');   // never starts with T (tournament rooms do)
   function host() { connectRoom('host', newCode()); }
   // a new online room opens on the 2020s and the auction, unless the seasons were already picked (the wheel and the open board stay a tap away)
   function onlineDefaults() {

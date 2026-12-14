@@ -18,7 +18,7 @@ Nothing to install. You can play without an account. An account is email and pas
 
 **Tournament.** Four or eight players in one bracket. Everyone drafts on one device, or each person plays on their own phone. AI teams can fill empty seats.
 
-**Puffer Party.** A party game for 2 to 8 phones in a room with a code, or against the CPU. The puffer shows a basketball category and has a hidden fuse (15 to 35 seconds) the whole room shares. Name a real player who fits and it passes on, with the time that is left (never under 10 seconds). A name already used for that category does not count. Last names, nicknames, and small typos are fine. Each player has 2 lives, and a pop costs the holder one. Rarer players score more, from the player's peak rating: a star +1, a regular +2, a deep cut +3, a way deep cut +5. The last player in wins.
+**Hot Shot.** A party game for 2 to 8 phones in a room with a code, or against the CPU. Each round shows a basketball category, and the ball has a hidden clock (15 to 35 seconds) the whole room shares. Name a real player who fits and it passes on, with the time that is left (never under 10 seconds). A name already used for that category does not count. Last names, nicknames, and small typos are fine. Each player has 2 lives, and running out of time costs the holder one. Rarer players score more, from the player's peak rating: a star +1, a regular +2, a deep cut +3, a way deep cut +5. The last player in wins.
 
 **Court Builder.** A board game for 2 to 4 players online. The host's phone checks every move and sends the board back.
 
@@ -86,9 +86,9 @@ js/ui-challenge.js         Season Mode
 js/ui-catan.js             Court Builder
 js/ui-tournament.js        local bracket
 js/ui-tournament-online.js online bracket
-js/relay.js                online room relay (MQTT, AES-GCM) for Puffer Party
-js/puffer-rules.js         Puffer Party rules (tested by tools/test-puffer.js)
-js/ui-puffer.js            Puffer Party rooms and screens
+js/relay.js                online room relay (MQTT, AES-GCM) for Hot Shot
+js/hotshot-rules.js        Hot Shot rules (tested by tools/test-hotshot.js)
+js/ui-hotshot.js           Hot Shot rooms and screens
 js/ui-profile.js           accounts
 css/                       styles
 data/                      rosters, ratings, schedules, one file per historical season
