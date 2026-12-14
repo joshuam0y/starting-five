@@ -42,7 +42,7 @@
     const o = opts || {};
     const dis = o.disabled;
     return `<a class="mtile${o.cls ? ' ' + o.cls : ''}${dis ? ' disabled' : ''}" href="${dis ? '#/home' : esc(href)}"${dis ? ' aria-disabled="true" tabindex="-1"' : ''}${o.attrs || ''}>
-      ${icon ? `<span class="mt-ic">${UI.icon(icon)}</span>` : ''}<span class="mt-l">${esc(label)}</span>${o.sub ? `<span class="mt-s">${o.sub}</span>` : ''}</a>`;
+      ${o.tag ? `<span class="mt-tag">${esc(o.tag)}</span>` : ''}${icon ? `<span class="mt-ic">${UI.icon(icon)}</span>` : ''}<span class="mt-l">${esc(label)}</span>${o.sub ? `<span class="mt-s">${o.sub}</span>` : ''}${o.cta ? `<span class="mt-cta">${esc(o.cta)}</span>` : ''}</a>`;
   };
 
   // ---------- Main menu ----------
@@ -69,6 +69,7 @@
         <div class="mm-install" id="mmInstall">${UI.installButton ? UI.installButton() : ''}</div>
         <div class="mm-k">${m && m.year ? 'THE ' + esc(UI.seasonLabel(m.year)) + ' NBA SEASON' : 'EVERY SEASON FROM 1946-47 TO 2026-27'}</div>
         <div class="mm-grid">
+          ${UI.tile('#/challenge/tournament/online', 'live', 'ONLINE TOURNAMENT', { cls: 'mt-hero mt-versus mt-hot mt-feat', disabled: !engineOk, tag: 'MOST POPULAR', sub: '4 OR 8 FRIENDS, EVERYONE ON THEIR OWN PHONE', cta: 'PLAY ONLINE' })}
           ${UI.tile('#/daily', 'calendar', 'DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily', disabled: !engineOk, sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() })}
           ${UI.tile('#/ranked', 'league', 'RANKED', { cls: 'mt-hero mt-versus mt-ranked mt-hot', disabled: !engineOk, sub: 'FIND A MATCH, CLIMB THE LADDER' })}
           ${UI.tile('#/challenge/vs', 'trade', 'HEAD TO HEAD', { cls: 'mt-hero mt-versus mt-hot', disabled: !engineOk, sub: 'UNRANKED: A FRIEND, ONLINE OR ONE PHONE' })}
@@ -77,7 +78,6 @@
           ${UI.tile('#/new', 'ball', 'THE ASSOCIATION', { cls: 'mt-assoc', disabled: !engineOk, sub: 'A FULL FRANCHISE' })}
           ${cont}
           ${UI.tile('#/challenge/tournament', 'playoffs', 'TOURNAMENT', { cls: 'mt-tn', disabled: !engineOk, sub: '4 OR 8 FRIENDS, ONE PHONE, ONE BRACKET' })}
-          ${UI.tile('#/challenge/tournament/online', 'live', 'ONLINE TOURNAMENT', { cls: 'mt-tn', disabled: !engineOk, sub: 'EVERYONE ON THEIR OWN PHONE' })}
           <div class="mm-row3">${UI.tile('#/saves', 'load', 'LOAD', { cls: 'mt-half' })}${UI.tile('#/top20', 'awards', 'TOP 20', { cls: 'mt-half' })}${UI.tile('#/teams', 'teams', 'ROSTERS', { cls: 'mt-half' })}</div>
         </div>
         <form class="mm-join" id="mmJoin" autocomplete="off"><label for="mmCode">HAVE A CODE?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="btn btn-gold btn-small">JOIN</button></form>
