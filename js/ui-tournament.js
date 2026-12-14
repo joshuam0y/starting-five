@@ -207,12 +207,17 @@
   window.TOURNAMENT = { buildBracket, advance, seedOrder: n => (n === 8 ? [[0, 7], [3, 4], [1, 6], [2, 5]] : [[0, 3], [1, 2]]) };
 
   // ---------- routing ----------
+  // a new screen starts at the top; a redraw of the same screen (a pick, a bid, the other phones) keeps your place,
+  // and the draft and the match come back to the live part (the wheel, the bid, the court) instead of the top
+  let RPAGE = '';
+  const live = (app, sels) => { if (UI.toLive) UI.toLive(app, sels || (TN.page === 'match' ? UI.LIVE_SERIES : UI.LIVE_DRAFT)); };
   function render() {
     if (APP) APP.classList.toggle('tn-noR', TN.opts && TN.opts.ratings === false);
     if (!APP) return;
     const app = APP;
     stopTick(); dropCourt();
-    window.scrollTo(0, 0);
+    const fresh = RPAGE !== TN.page; RPAGE = TN.page;
+    if (fresh) window.scrollTo(0, 0);
     if (HOOK.on && HOOK.pages[TN.page]) { HOOK.pages[TN.page](app); return; }
     if (TN.page === 'draft' && TN.cfg) draft(app);
     else if (TN.page === 'bracket' && TN.rounds.length) bracketPage(app);
@@ -404,7 +409,7 @@
   function aucReveal(app, o, then) {
     const autos = aucPending(o.st); TA.seen = o.st.log.length;
     if (!autos.length || !UI.aucReveal || TA.rev) return false;
-    TA.rev = true; window.scrollTo(0, 0);
+    TA.rev = true; live(app);
     UI.aucReveal(app, { entries: autos, byId: o.B.byId, blind: o.t && o.t.opts && o.t.opts.ratings === false, me: o.w, name: i => (o.t.names && o.t.names[i]) || '', color: p => (((o.B.teamFor ? o.B.teamFor(p.team, p.season) : null) || {}).colors || ['#555'])[0], onDone: () => { TA.rev = false; then(); } });
     return true;
   }
@@ -480,8 +485,8 @@
     if (up) up.addEventListener('click', () => setAmt(TA.amt + ao.raise));
     app.querySelectorAll('[data-tto]').forEach(b => b.addEventListener('click', () => setAmt(+b.dataset.tto)));
     app.querySelectorAll('[data-tadd]').forEach(b => b.addEventListener('click', () => setAmt(TA.amt + +b.dataset.tadd)));
-    const bd = UI.$('#tAucBid', app); if (bd) bd.addEventListener('click', () => o.act('raise', TA.amt));
-    const ps = UI.$('#tAucPass', app); if (ps) ps.addEventListener('click', () => o.act('pass'));
+    const bd = UI.$('#tAucBid', app); if (bd) bd.addEventListener('click', () => { o.act('raise', TA.amt); live(app); });
+    const ps = UI.$('#tAucPass', app); if (ps) ps.addEventListener('click', () => { o.act('pass'); live(app); });
     const qt = UI.$('#tnQuit', app); if (qt && o.quit) qt.addEventListener('click', o.quit);
     bindRules(app);
     if (timed) {
@@ -523,7 +528,7 @@
     if (cfg.bench) { TN.who = 0; TN.hand = true; TN.lineup = true; TN.sw = null; save(); draft(app); }   // each human sets their starters in turn
     else if (humDone() < TN.n) { TN.cpu = true; TN.spin = null; save(); draft(app); }
     else startBracket(B);
-    window.scrollTo(0, 0);
+    live(app);
   }
   // the ban round: each human bans players in turn before the draft. o: { cfg, B, name, k (this ban, from 0), total, mine, onBan(id), redraw(), quit() }
   const BQ = { q: '' };
@@ -569,7 +574,7 @@
       if (cfg.auction && TN.auc && !TN.auc.done) { aucHS(app, cfg, B); return; }
       if ((cfg.bansN || 0) > 0 && (cfg.bans || []).length < humDone() * cfg.bansN) {   // the ban round: the humans take turns on this phone
         const kk = (cfg.bans || []).length, who2 = kk % humDone();
-        banUI(app, { cfg, B, name: nm(who2), k: kk, total: humDone() * cfg.bansN, mine: true, blind: TN.opts.ratings === false, redraw: () => draft(app), quit, onBan: id => { cfg.bans = (cfg.bans || []).concat([id]); save(); draft(app); window.scrollTo(0, 0); } });
+        banUI(app, { cfg, B, name: nm(who2), k: kk, total: humDone() * cfg.bansN, mine: true, blind: TN.opts.ratings === false, redraw: () => draft(app), quit, onBan: id => { cfg.bans = (cfg.bans || []).concat([id]); save(); draft(app); live(app); } });
         return;
       }
       if (TN.hand) {
@@ -637,13 +642,13 @@
       const take = id => {
         TN.picks[w].push(id); TN.spin = null;
         if (window.SFX) window.SFX.play('chime');
-        if (cfg.bench && TN.picks[w].length >= per() && (!turnsOn() || nextSeat() < 0)) { TN.lineup = true; TN.sw = null; save(); draft(app); window.scrollTo(0, 0); return; }
+        if (cfg.bench && TN.picks[w].length >= per() && (!turnsOn() || nextSeat() < 0)) { TN.lineup = true; TN.sw = null; save(); draft(app); live(app); return; }
         advance();
       };
       const advance = () => {
         if (turnsOn()) {
           const nx = nextSeat();
-          if (nx >= 0) { TN.who = nx; TN.hand = true; save(); draft(app); window.scrollTo(0, 0); return; }
+          if (nx >= 0) { TN.who = nx; TN.hand = true; save(); draft(app); live(app); return; }
           if (humDone() < TN.n) { runAI(B); TN.cpu = true; TN.spin = null; save(); draft(app); } else startBracket(B);
           return;
         }
@@ -653,7 +658,7 @@
           else startBracket(B);
           return;
         }
-        save(); draft(app); window.scrollTo(0, 0);
+        save(); draft(app); live(app);
       };
       UI.swapBind(app, i => {
         const pk = TN.picks[w];
@@ -665,7 +670,7 @@
       const lk = UI.$('#tnLineup', app);
       if (lk) lk.addEventListener('click', () => {
         TN.sw = null;
-        if (cfg.auction && w + 1 < humDone()) { TN.who = w + 1; TN.hand = true; TN.lineup = true; UI.toast(nm(w) + ' is locked in. Pass the phone.'); save(); draft(app); window.scrollTo(0, 0); return; }   // after an auction every human sets their starters in turn
+        if (cfg.auction && w + 1 < humDone()) { TN.who = w + 1; TN.hand = true; TN.lineup = true; UI.toast(nm(w) + ' is locked in. Pass the phone.'); save(); draft(app); live(app); return; }   // after an auction every human sets their starters in turn
         TN.lineup = false; save(); advance();
       });
       if (cfg.board && !TN.lineup) boardBind(app, cfg, B, five, takeChecked);
@@ -863,7 +868,7 @@
         WATCH = 0; dropCourt(); TN.watch = null;
         m.shown = Math.max(m.shown || 0, n);
         if (m.shown >= res.games.length) { if (window.SFX) window.SFX.play('crowd'); finish(ri, mi); }
-        save(); matchPage(app); window.scrollTo(0, 0);
+        save(); matchPage(app); live(app, UI.LIVE_SERIES);
       };
       const watch = n => {
         WATCH = n; if (ctl()) { TN.watch = { r: ri, i: mi, n }; save(); }
@@ -922,7 +927,7 @@
 
   // what the online tournament drives: the same bracket, match and champion screens on every phone
   window.TOURNAMENT.api = { hook: HOOK, get: () => TN, render, save, ensure, board, banUI, aucView, aucPending, aucSound, rulesBox, RULES_BTN, bindRules, boardHtml, boardBind, TV, BGT, rosterOf, spinFor, aiChoose, ovrTag, startBracket, teamOf, tName, logo, lblC, short, lbl,
-    ALL_YEARS, decOf, shuffle, CPU_NAMES, clearRuns: RUNS_CLEAR, nm, f1,
+    live, ALL_YEARS, decOf, shuffle, CPU_NAMES, clearRuns: RUNS_CLEAR, nm, f1,
     nm2: nm, mount(app) { APP = app; render(); },
     swap(obj) { TN = Object.assign(FRESH(), obj || ls.get() || {}); TN.opts = Object.assign({ timer: 24, cap: 0, bestOf: 7, seeding: 'random', ratings: true }, TN.opts || {}); RUNS_CLEAR(); WATCH = 0; AUTO = false; dropCourt(); },
     setWatch(n) { WATCH = n; AUTO = true; }, court: () => courtCtl, watchN: () => WATCH };

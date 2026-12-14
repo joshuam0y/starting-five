@@ -18,6 +18,36 @@
       '<div class="row-btns"><a class="btn" href="#/teams">ROSTERS</a><a class="btn" href="?stub=1#/home">OPEN WITH TEST DATA</a></div>');
   };
 
+  // ---------- back to the live screen ----------
+  // After a pick, a bid, a spin or a sim: bring the active part of the page (the wheel, the bid, the court) into
+  // view under the sticky top bar, instead of jumping to the top of the document. sels: CSS selectors, the first
+  // visible match of each counts, and the block from the highest to the lowest is what we try to show. When it
+  // fits on the screen, scroll only as far as needed (more of the page above stays in view); when it does not,
+  // its top goes just under the top bar. Nothing found: the top of root (the #app element), never the guide.
+  UI.LIVE_DRAFT = ['.vs-timer', '.vs-clock', '.ch-wheel', '.ch-landed', '.ch-ready', '.ch-filters', '.auc-turn', '.auc-card', '.auc-bid', '.auc-wait'];   // the wheel, the board, the bid
+  UI.LIVE_SERIES = ['.vs-score', '.vs-acts', '.vs-glist > li:last-child'];   // the series score, the sim buttons, the newest game
+  UI.toLive = function (root, sels, opt) {
+    root = root || document.getElementById('app');
+    if (!root) return;
+    const o = opt || {};
+    const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+    const els = (sels || []).map(s => [...root.querySelectorAll(s)].find(vis)).filter(Boolean);
+    const bar = document.querySelector('.topbar'), pos = bar ? getComputedStyle(bar).position : '';
+    const top0 = bar && (pos === 'sticky' || pos === 'fixed') ? bar.getBoundingClientRect().height : 0, pad = 8;
+    let y;
+    if (!els.length) {
+      y = root.getBoundingClientRect().top + window.scrollY - top0;
+      if (window.scrollY < y) return;   // already at or above the screen: leave it
+    } else {
+      const rs = els.map(e => e.getBoundingClientRect());
+      const t = Math.min.apply(null, rs.map(r => r.top)), b = Math.max.apply(null, rs.map(r => r.bottom));
+      const yTop = window.scrollY + t - top0 - pad, yFit = window.scrollY + b - window.innerHeight + pad;
+      y = o.top || b - t > window.innerHeight - top0 - 2 * pad ? yTop : Math.min(yTop, Math.max(window.scrollY < yTop ? yFit : yTop, 0));
+      if (!o.top && t >= top0 && b <= window.innerHeight) return;   // already all in view: do not move the page under the thumb
+    }
+    window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: o.smooth ? 'smooth' : 'auto' });
+  };
+
   // ---------- navigation ----------
   // The top bar (index.html) holds five links: My Team, Schedule, Standings, Stats, League (plus Menu).
   // Every page is also in the grouped Menu (MENU below).

@@ -27,6 +27,11 @@
   const SEEN = {};
   let APP = null, OFF = 0, SIG = '', LAST = { page: '', mine: '' }, PEND = '', TICK = null, ON = false;
   const ANIM = {};
+  // a pick, a spin or a bid from this phone: the next redraw (now on the host, when the state comes back on a guest)
+  // brings the page back to the wheel or the bid instead of the top
+  let LIVE_AT = 0;
+  const wantLive = () => { LIVE_AT = Date.now(); if (APP && NET.role === 'host') doLive(APP); };   // the host has already redrawn
+  function doLive(app) { const at = LIVE_AT; LIVE_AT = 0; if (at && Date.now() - at < 6000 && A.live) A.live(app); }
   let SW = null;   // 8-man: the roster spot tapped first, waiting for its swap partner
   const per = t => 5 + ((t || TN()).cfg && +(t || TN()).cfg.bench > 0 ? +(t || TN()).cfg.bench : 0);   // picks each: five, plus the bench (8-man)
   (UI.rooms = UI.rooms || {}).tn = () => (NET.role && NET.code ? NET.code : '');   // for friend invites
@@ -736,7 +741,8 @@
       return;
     }
     A.aucView(app, { t, cfg, B, st: t.auc, w: mySeat(), now: () => Date.now() + OFF, still: () => TN().auc === t.auc && /#\/challenge\/tournament\/online/.test(location.hash),
-      act: (a, to) => act({ k: 'auc', a, to }), redraw: () => aucPage(app, t, cfg, B) });
+      act: (a, to) => { act({ k: 'auc', a, to }); wantLive(); }, redraw: () => aucPage(app, t, cfg, B) });
+    doLive(app);
   }
   function draft(app) {
     if (UI.challengeWheel.busy && UI.challengeWheel.busy()) return;   // a spin is running: its landing redraws the page
@@ -805,6 +811,7 @@
         ${clk ? `<div class="vs-timer" id="vsTimer"><i style="--w:100%"></i><span>${cfg.timer}</span></div>` : ''}
         ${body}${fit}`;
       refreshNet(); bindProg(UI.$('#tnProg', app));
+      doLive(app);
       const lk = UI.$('#tnLock', app); if (lk) lk.addEventListener('click', () => { SW = null; act({ k: 'lock' }); });
       const fc = UI.$('#tnForce', app); if (fc) fc.addEventListener('click', () => act({ k: 'force' }));
       UI.swapBind(app, i => {
@@ -815,7 +822,7 @@
       });
       A.bindRules(app); UI.$('#tnQuit', app).addEventListener('click', () => HOOK.quit());
       if (spin && !ANIM[spin.n]) UI.challengeWheel.animate(app, teams, () => { ANIM[spin.n] = true; const cs = TN().spins[on]; if (cs && cs.n === spin.n) draft(app); }, { year: spin.year, abbr: spin.abbr }, { mode: B.era ? 'alltime' : 'versus', seasons: cfg.seasons });
-      const once = (id, a) => { const b = UI.$(id, app); if (b) b.addEventListener('click', () => { b.disabled = true; act(a); }); };
+      const once = (id, a) => { const b = UI.$(id, app); if (b) b.addEventListener('click', () => { b.disabled = true; act(a); wantLive(); }); };
       if (cfg.board && (cfg.turns ? mineTurn : k < per(t))) {
         const onFive = cfg.turns && on >= 0 ? t.picks[on].map(id => byId[id]).filter(Boolean) : five;
         A.boardBind(app, cfg, B, onFive, id => {
@@ -824,7 +831,7 @@
           if (B.takenSet(flat()).has(p ? B.base(p) : id)) { UI.toast('Already drafted.', 'error'); return; }
           if (window.SFX) window.SFX.play('chime');
           act({ k: 'take', id });
-          window.scrollTo(0, 0);
+          wantLive();
         }, true);
       } else if (cfg.board) A.boardBind(app, cfg, B, five, () => {}, false);
       once('#chSpin', { k: 'spin' }); once('#chRespin', { k: 'respin' }); once('#tnFree', { k: 'free' });
@@ -834,7 +841,7 @@
         app.querySelectorAll('[data-add]').forEach(x => { x.disabled = true; });
         if (window.SFX) window.SFX.play('chime');
         act({ k: 'take', id: b.dataset.add });
-        window.scrollTo(0, 0);
+        wantLive();
       }));
       if (clk) {
         const total = cfg.timer * 1000 + (t.clk[on].phase === 'pick' && !cfg.board ? SPIN_MS : 0);
