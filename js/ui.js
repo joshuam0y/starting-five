@@ -80,7 +80,7 @@
     ['LEAGUE', [['league', 'League Home'], ['news', 'News'], ['awards', 'Awards'], ['history', 'History'], ['records', 'Records'], ['history/franchise', 'Franchise History']],
       [['news/transactions', 'Transactions'], ['awardshow', 'Awards Show'], ['retirements', 'Retirements'], ['classes', 'Draft Classes'], ['top20', 'Top 20'], ['teams', 'All Teams']]],
     ['MODES', [['daily', 'Daily'], ['ranked', 'Ranked'], ['challenge/vs', 'Head to Head'], ['challenge/tournament', 'Tournament'], ['challenge', 'Season Mode']].concat(window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? [['vault', 'The Vault']] : []),
-      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['fantasy', 'Fantasy Draft']]],
+      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['puffer', 'Puffer Party'], ['fantasy', 'Fantasy Draft']]],
     ['GAME', [['home', 'Main Menu'], ['saves', 'Saves'], ['settings', 'Settings'], ['me', 'My Profile']], [['commish', 'Commissioner']]]
   ];
   const INFO = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
@@ -255,7 +255,7 @@
     if (g0 && g0.expansionDraft && !['expansion', 'home', 'saves', 'settings', 'new', 'daily', 'ranked', 'challenge', 'me', 'u', 'squad'].concat(UI.INFO_ROUTES || []).includes(page) && UI.pages.expansion) { location.replace('#/expansion'); return; }
     const navKey = NAV[page] || page;
     // the top links belong to the Association; the home screen, Season Mode, Head to Head and the info pages are bare
-    document.body.classList.toggle('no-assoc-nav', ['home', 'challenge', 'new', 'saves', 'continue', 'ranked', 'daily', 'me', 'u', 'squad', 'catan'].concat(UI.INFO_ROUTES || []).includes(page) || (!UI.state.game && ['teams', 'team', 'player'].includes(page)));
+    document.body.classList.toggle('no-assoc-nav', ['home', 'challenge', 'new', 'saves', 'continue', 'ranked', 'daily', 'me', 'u', 'squad', 'catan', 'puffer'].concat(UI.INFO_ROUTES || []).includes(page) || (!UI.state.game && ['teams', 'team', 'player'].includes(page)));
     UI.$$('#mainnav a').forEach(a => a.classList.toggle('on', a.getAttribute('data-nav') === navKey));
     const more = UI.$('#mainnav .navmore');
     if (more) more.classList.toggle('on', !UI.$(`#mainnav > a[data-nav="${navKey}"]`) && !!more.querySelector(`a[data-nav="${navKey}"]`));

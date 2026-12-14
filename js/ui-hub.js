@@ -78,6 +78,7 @@
           ${UI.tile('#/new', 'ball', 'THE ASSOCIATION', { cls: 'mt-assoc', disabled: !engineOk, sub: 'A FULL FRANCHISE' })}
           ${cont}
           ${UI.tile('#/challenge/tournament', 'playoffs', 'TOURNAMENT', { cls: 'mt-tn', disabled: !engineOk, sub: '4 OR 8 FRIENDS, ONE PHONE, ONE BRACKET' })}
+          ${UI.pages.puffer ? UI.tile('#/puffer', 'live', 'PUFFER PARTY', { cls: 'mt-tn', sub: 'NAME A PLAYER, PASS THE PUFFER' }) : ''}
           <div class="mm-row3">${UI.tile('#/saves', 'load', 'LOAD', { cls: 'mt-half' })}${UI.tile('#/top20', 'awards', 'TOP 20', { cls: 'mt-half' })}${UI.tile('#/teams', 'teams', 'ROSTERS', { cls: 'mt-half' })}</div>
         </div>
         <form class="mm-join" id="mmJoin" autocomplete="off"><label for="mmCode">HAVE A CODE?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="btn btn-gold btn-small">JOIN</button></form>
@@ -90,7 +91,7 @@
       e.preventDefault();
       const c = UI.$('#mmCode', app).value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (c.length !== 5) { UI.toast('A room code has five letters and numbers.'); return; }
-      location.hash = c[0] === 'T' ? '#/challenge/tournament/join/' + c : '#/challenge/vs/join/' + c;
+      location.hash = c[0] === 'T' ? '#/challenge/tournament/join/' + c : c[0] === 'P' ? '#/puffer/' + c : '#/challenge/vs/join/' + c;
     });
     const sfxB = UI.$('#mmSfx', app); if (sfxB) sfxB.addEventListener('click', () => { window.SFX.set(!window.SFX.on); sfxB.textContent = 'SOUND EFFECTS: ' + (window.SFX.on ? 'ON' : 'OFF'); });
     const thB = UI.$('#mmTheme', app);
