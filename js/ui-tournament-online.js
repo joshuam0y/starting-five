@@ -33,7 +33,9 @@
   const mySeat = () => ((TN() || {}).seats || []).indexOf(CID);
   const flat = () => [].concat.apply([], TN().picks);
   const cleanName = (v, i) => String(v || '').trim().slice(0, 20) || 'PLAYER ' + (i + 1);
-  const fresh = (name) => ({ page: 'lobby', n: 4, humans: 0, ai: [], names: [name], seats: [CID], live: [true], opts: { timer: 24, cap: 0, bestOf: 7, seeding: 'random', ratings: true, order: 'turns', board: 0, dupes: 0, bench: 0, auction: 0, bans: 0 }, skip: [], cfg: null, teams: [], picks: [], seeds: [], rounds: [], cur: null, champ: -1, rating: null, watch: null, spins: [], respins: [], spun: [], clk: [], hnow: 0, epoch: 0, hostCid: CID });
+  // a new room opens on the 2020s and the auction (the wheel and the open board stay a tap away)
+  const skip2020s = () => { const off = A.ALL_YEARS.filter(y => A.decOf(y) !== 2020); return off.length < A.ALL_YEARS.length ? off : []; };
+  const fresh = (name) => ({ page: 'lobby', n: 4, humans: 0, ai: [], names: [name], seats: [CID], live: [true], opts: { timer: 24, cap: 0, bestOf: 7, seeding: 'random', ratings: true, order: 'turns', board: 0, dupes: 0, bench: 0, auction: 1, bans: 0 }, skip: skip2020s(), cfg: null, teams: [], picks: [], seeds: [], rounds: [], cur: null, champ: -1, rating: null, watch: null, spins: [], respins: [], spun: [], clk: [], hnow: 0, epoch: 0, hostCid: CID });
 
   // ---------- the relay ----------
   function loadMqtt() {
@@ -614,7 +616,7 @@
           <div class="ch-chips">${chips([[4, '4 TEAMS'], [8, '8 TEAMS']], n, 'n', v => t.seats.length > v)}</div></div>
         <div class="ch-step"><div class="ch-step-k">2 | THE SEASON</div>
           ${host ? `<div class="row-btns vs-seas-all"><button type="button" class="btn btn-small${!t.skip.length ? ' on' : ''}" data-seas="all">ALL</button><button type="button" class="btn btn-small" data-seas="none">CLEAR</button>
-            ${decs.map(d => `<button type="button" class="btn btn-small${A.ALL_YEARS.filter(y => A.decOf(y) === d).every(y => t.skip.indexOf(y) < 0) ? ' on' : ''}" data-dec="${d}">${d + 1}S</button>`).join('')}</div>
+            ${decs.map(d => `<button type="button" class="btn btn-small${A.ALL_YEARS.filter(y => A.decOf(y) === d).every(y => t.skip.indexOf(y) < 0) ? ' on' : ''}" data-dec="${d}">${d}S</button>`).join('')}</div>
           <div class="vs-seas">${C.SEASONS.map(s => `<button type="button" class="ch-chip${t.skip.indexOf(s.year) < 0 ? ' on' : ''}" data-yr="${s.year}">${esc(s.label)}</button>`).join('')}</div>` : ''}
           <small class="muted">${!ch.length ? 'Pick at least one season.' : ch.length === 1 ? 'One season: the whole ' + esc(A.lbl(ch[0])) + ' league.' : ch.length + ' seasons on. Every spin lands on a team and a season from them. Nobody can be drafted twice.'}</small></div>
         <div class="ch-step"><div class="ch-step-k">3 | THE RULES</div>

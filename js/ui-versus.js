@@ -364,6 +364,13 @@
   const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const newCode = () => Array.from({ length: 5 }, (_, i) => { const ch = i ? CODE_CH : CODE_CH.replace('T', ''); return ch[Math.floor(Math.random() * ch.length)]; }).join('');   // never starts with T (tournament rooms do)
   function host() { connectRoom('host', newCode()); }
+  // a new online room opens on the 2020s and the auction, unless the seasons were already picked (the wheel and the open board stay a tap away)
+  function onlineDefaults() {
+    const ys = ALL_YEARS.filter(y => decOf(y) !== 2020);
+    if (ys.length < ALL_YEARS.length) VS.skip = ys;
+    VS.year = chosen().length === 1 ? chosen()[0] : 0;
+    VS.opts.auction = 1; VS.opts.board = 0; VS.opts.cap = 0;
+  }
   function watchRoom(code) { const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length >= 4) connectRoom('watch', c); }
   // a phone that reloads or drops can get back into its room from the setup page
   const ROOMKEY = 'a13-vs-room';
@@ -721,7 +728,7 @@
         if (v !== 'cpu') { VS.cpu = false; VS.names = VS.names.map(n => (isCpuName(n) ? '' : n)); }   // leaving VS CPU: its name does not stay on a player
         if (v === 'cpu') { hangUp(); VS.cpu = true; VS.opts.auction = 1; VS.opts.bench = 0; { const L = (window.TOURNAMENT && window.TOURNAMENT.api && window.TOURNAMENT.api.CPU_NAMES) || ['CPU Shaq', 'CPU Curry', 'CPU Duncan', 'CPU Giannis']; VS.names[1] = L[Math.floor(Math.random() * L.length)]; } }   // a legend's name, like the tournament bots   // the computer: an auction, five each
         else if (v === 'local') hangUp();
-        else if (v === 'host' && NET.role !== 'host') host();
+        else if (v === 'host' && NET.role !== 'host') { if (!VS.skip.length) onlineDefaults(); host(); }
         else if (v === 'join' && NET.role !== 'guest') { hangUp(); Object.assign(NET, { role: 'guest', code: '', status: 'code', err: '' }); }
         route();
       }));
