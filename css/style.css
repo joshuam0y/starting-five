@@ -895,6 +895,14 @@ img.hs.hs-br { object-fit: cover; object-position: center 18%; }
 .mm-foot { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .mm-foot a { color: var(--muted, var(--n99aaaa)); text-decoration: none; }
 .mm-foot a:hover { color: var(--gold2); }
+.mm-more { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; font-size: 13px; text-align: center; }
+.mm-more span { font: 600 11px/1.4 var(--display); letter-spacing: .2em; color: var(--muted, var(--n99aaaa)); }
+.mm-more a { color: var(--text2); text-decoration: none; border-bottom: 1px solid var(--gold-dim); }
+.mm-more a b { color: var(--gold2); }
+.mm-more a:hover { color: var(--gold2); }
+.nm-more { max-width: 980px; margin: 14px auto 0; font: 600 11px/1.4 var(--display); letter-spacing: .14em; color: var(--muted); }
+.navmore-list .nm-more a.nm-i { display: inline; margin-left: 8px; font-family: inherit; letter-spacing: .04em; text-transform: none; color: var(--text2); }
+.navmore-list .nm-more a.nm-i b { color: var(--gold2); }
 .inf { max-width: 720px; margin: 0 auto; padding: 8px 16px 40px; line-height: 1.6; }
 .inf h3 { margin: 22px 0 4px; font-family: var(--display); letter-spacing: .06em; color: var(--gold2); }
 .inf ul { padding-left: 20px; }

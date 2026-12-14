@@ -18,6 +18,9 @@
       '<div class="row-btns"><a class="btn" href="#/teams">ROSTERS</a><a class="btn" href="?stub=1#/home">OPEN WITH TEST DATA</a></div>');
   };
 
+  // ---------- more games: our other sites, linked from the top-bar Menu and the main menu (each opens a new tab) ----------
+  UI.MORE_GAMES = [{ name: 'NBA Mantle', url: 'https://nba-deployment.vercel.app', line: 'guess the mystery player from similarity scores' }];
+
   // ---------- back to the live screen ----------
   // After a pick, a bid, a spin or a sim: bring the active part of the page (the wheel, the bid, the court) into
   // view under the sticky top bar, instead of jumping to the top of the document. sels: CSS selectors, the first
@@ -101,6 +104,7 @@
     more.innerHTML = `<summary>Menu</summary><div class="navmore-list nm2" role="menu">
       <div class="nm-tabs">${groups.map(([t]) => `<button type="button" class="nm-tab" data-grp="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       ${groups.map(([t, a, b]) => `<div class="nm-group" data-grp="${esc(t)}"><div class="nm-tiles">${a.map(link('nm-tile')).join('')}</div>${b.length ? `<div class="nm-sub">${b.map(link('nm-s')).join('')}</div>` : ''}</div>`).join('')}
+      <div class="nm-more">MORE GAMES ${UI.MORE_GAMES.map(gm => `<a class="nm-i" href="${esc(gm.url)}" target="_blank" rel="noopener" role="menuitem"><b>${esc(gm.name)}</b>: ${esc(gm.line)}</a>`).join('')}</div>
       <div class="nm-foot">${INFO.filter(([r]) => has(r)).map(link('nm-i')).join('')}${window.SFX ? `<a href="#" class="nm-i" id="nmSfx" role="menuitem">Sound: ${window.SFX.on ? 'on' : 'off'}</a>` : ''}</div></div>`;
     const tabs = [...more.querySelectorAll('.nm-tab')], grps = [...more.querySelectorAll('.nm-group')];
     const show = t => { NM_TAB = t; tabs.forEach(b => b.classList.toggle('on', b.dataset.grp === t)); grps.forEach(gr => gr.classList.toggle('on', gr.dataset.grp === t)); };
