@@ -18,6 +18,39 @@
       '<div class="row-btns"><a class="btn" href="#/teams">ROSTERS</a><a class="btn" href="?stub=1#/home">OPEN WITH TEST DATA</a></div>');
   };
 
+  // ---------- more games: our other sites, linked from the top-bar Menu and the main menu (each opens a new tab) ----------
+  UI.MORE_GAMES = [{ name: 'NBA Mantle', url: 'https://nba-deployment.vercel.app', line: 'guess the mystery player from similarity scores' }];
+
+  // ---------- back to the live screen ----------
+  // After a pick, a bid, a spin or a sim: bring the active part of the page (the wheel, the bid, the court) into
+  // view under the sticky top bar, instead of jumping to the top of the document. sels: CSS selectors, the first
+  // visible match of each counts, and the block from the highest to the lowest is what we try to show. When it
+  // fits on the screen, scroll only as far as needed (more of the page above stays in view); when it does not,
+  // its top goes just under the top bar. Nothing found: the top of root (the #app element), never the guide.
+  UI.LIVE_DRAFT = ['.vs-timer', '.vs-clock', '.ch-wheel', '.ch-landed', '.ch-ready', '.ch-filters', '.auc-turn', '.auc-card', '.auc-bid', '.auc-wait'];   // the wheel, the board, the bid
+  UI.LIVE_SERIES = ['.vs-score', '.vs-acts', '.vs-glist > li:last-child'];   // the series score, the sim buttons, the newest game
+  UI.toLive = function (root, sels, opt) {
+    root = root || document.getElementById('app');
+    if (!root) return;
+    const o = opt || {};
+    const vis = el => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+    const els = (sels || []).map(s => [...root.querySelectorAll(s)].find(vis)).filter(Boolean);
+    const bar = document.querySelector('.topbar'), pos = bar ? getComputedStyle(bar).position : '';
+    const top0 = bar && (pos === 'sticky' || pos === 'fixed') ? bar.getBoundingClientRect().height : 0, pad = 8;
+    let y;
+    if (!els.length) {
+      y = root.getBoundingClientRect().top + window.scrollY - top0;
+      if (window.scrollY < y) return;   // already at or above the screen: leave it
+    } else {
+      const rs = els.map(e => e.getBoundingClientRect());
+      const t = Math.min.apply(null, rs.map(r => r.top)), b = Math.max.apply(null, rs.map(r => r.bottom));
+      const yTop = window.scrollY + t - top0 - pad, yFit = window.scrollY + b - window.innerHeight + pad;
+      y = o.top || b - t > window.innerHeight - top0 - 2 * pad ? yTop : Math.min(yTop, Math.max(window.scrollY < yTop ? yFit : yTop, 0));
+      if (!o.top && t >= top0 && b <= window.innerHeight) return;   // already all in view: do not move the page under the thumb
+    }
+    window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: o.smooth ? 'smooth' : 'auto' });
+  };
+
   // ---------- navigation ----------
   // The top bar (index.html) holds five links: My Team, Schedule, Standings, Stats, League (plus Menu).
   // Every page is also in the grouped Menu (MENU below).
@@ -50,7 +83,7 @@
     ['LEAGUE', [['league', 'League Home'], ['news', 'News'], ['awards', 'Awards'], ['history', 'History'], ['records', 'Records'], ['history/franchise', 'Franchise History']],
       [['news/transactions', 'Transactions'], ['awardshow', 'Awards Show'], ['retirements', 'Retirements'], ['classes', 'Draft Classes'], ['top20', 'Top 20'], ['teams', 'All Teams']]],
     ['MODES', [['daily', 'Daily'], ['ranked', 'Ranked'], ['challenge/vs', 'Head to Head'], ['challenge/tournament', 'Tournament'], ['challenge', 'Season Mode']].concat(window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? [['vault', 'The Vault']] : []),
-      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['fantasy', 'Fantasy Draft']]],
+      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['hotshot', 'Hot Shot'], ['fantasy', 'Fantasy Draft']]],
     ['GAME', [['home', 'Main Menu'], ['saves', 'Saves'], ['settings', 'Settings'], ['me', 'My Profile']], [['commish', 'Commissioner']]]
   ];
   const INFO = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
@@ -71,6 +104,7 @@
     more.innerHTML = `<summary>Menu</summary><div class="navmore-list nm2" role="menu">
       <div class="nm-tabs">${groups.map(([t]) => `<button type="button" class="nm-tab" data-grp="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       ${groups.map(([t, a, b]) => `<div class="nm-group" data-grp="${esc(t)}"><div class="nm-tiles">${a.map(link('nm-tile')).join('')}</div>${b.length ? `<div class="nm-sub">${b.map(link('nm-s')).join('')}</div>` : ''}</div>`).join('')}
+      <div class="nm-more">MORE GAMES ${UI.MORE_GAMES.map(gm => `<a class="nm-i" href="${esc(gm.url)}" target="_blank" rel="noopener" role="menuitem"><b>${esc(gm.name)}</b>: ${esc(gm.line)}</a>`).join('')}</div>
       <div class="nm-foot">${INFO.filter(([r]) => has(r)).map(link('nm-i')).join('')}${window.SFX ? `<a href="#" class="nm-i" id="nmSfx" role="menuitem">Sound: ${window.SFX.on ? 'on' : 'off'}</a>` : ''}</div></div>`;
     const tabs = [...more.querySelectorAll('.nm-tab')], grps = [...more.querySelectorAll('.nm-group')];
     const show = t => { NM_TAB = t; tabs.forEach(b => b.classList.toggle('on', b.dataset.grp === t)); grps.forEach(gr => gr.classList.toggle('on', gr.dataset.grp === t)); };
@@ -225,7 +259,7 @@
     if (g0 && g0.expansionDraft && !['expansion', 'home', 'saves', 'settings', 'new', 'daily', 'ranked', 'challenge', 'me', 'u', 'squad'].concat(UI.INFO_ROUTES || []).includes(page) && UI.pages.expansion) { location.replace('#/expansion'); return; }
     const navKey = NAV[page] || page;
     // the top links belong to the Association; the home screen, Season Mode, Head to Head and the info pages are bare
-    document.body.classList.toggle('no-assoc-nav', ['home', 'challenge', 'new', 'saves', 'continue', 'ranked', 'daily', 'me', 'u', 'squad', 'catan'].concat(UI.INFO_ROUTES || []).includes(page) || (!UI.state.game && ['teams', 'team', 'player'].includes(page)));
+    document.body.classList.toggle('no-assoc-nav', ['home', 'challenge', 'new', 'saves', 'continue', 'ranked', 'daily', 'me', 'u', 'squad', 'catan', 'hotshot'].concat(UI.INFO_ROUTES || []).includes(page) || (!UI.state.game && ['teams', 'team', 'player'].includes(page)));
     UI.$$('#mainnav a').forEach(a => a.classList.toggle('on', a.getAttribute('data-nav') === navKey));
     const more = UI.$('#mainnav .navmore');
     if (more) more.classList.toggle('on', !UI.$(`#mainnav > a[data-nav="${navKey}"]`) && !!more.querySelector(`a[data-nav="${navKey}"]`));

@@ -1084,4 +1084,6 @@
     if (ST.g && ST.net) render();   // came back to the page while still in a room
     else { ST.g = null; ST.role = null; render(); }
   };
+  P.catan.navLabel = 'Court Builder';   // off the main menu; the top-bar Menu (GAME tab) still links here
+  P.catan.navDesc = '2 to 4 players, an online board game';
 })();

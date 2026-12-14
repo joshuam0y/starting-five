@@ -895,6 +895,14 @@ img.hs.hs-br { object-fit: cover; object-position: center 18%; }
 .mm-foot { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .mm-foot a { color: var(--muted, var(--n99aaaa)); text-decoration: none; }
 .mm-foot a:hover { color: var(--gold2); }
+.mm-more { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; font-size: 13px; text-align: center; }
+.mm-more span { font: 600 11px/1.4 var(--display); letter-spacing: .2em; color: var(--muted, var(--n99aaaa)); }
+.mm-more a { color: var(--text2); text-decoration: none; border-bottom: 1px solid var(--gold-dim); }
+.mm-more a b { color: var(--gold2); }
+.mm-more a:hover { color: var(--gold2); }
+.nm-more { max-width: 980px; margin: 14px auto 0; font: 600 11px/1.4 var(--display); letter-spacing: .14em; color: var(--muted); }
+.navmore-list .nm-more a.nm-i { display: inline; margin-left: 8px; font-family: inherit; letter-spacing: .04em; text-transform: none; color: var(--text2); }
+.navmore-list .nm-more a.nm-i b { color: var(--gold2); }
 .inf { max-width: 720px; margin: 0 auto; padding: 8px 16px 40px; line-height: 1.6; }
 .inf h3 { margin: 22px 0 4px; font-family: var(--display); letter-spacing: .06em; color: var(--gold2); }
 .inf ul { padding-left: 20px; }
@@ -1164,9 +1172,26 @@ body.no-assoc-nav .nm-tab[data-grp="MY TEAM"], body.no-assoc-nav .nm-tab[data-gr
 
 .app-soc a { border-bottom: 0; padding: 0; display: inline-flex; width: 30px; height: 30px; } .app-soc svg { width: 100%; height: 100%; } .app-soc a:hover { color: #f2ead8; }
 /* readable guide under the app (written by tools/build-player-pages.js). The game stays in #app above it. */
-.home-guide { max-width: 760px; margin: 28px auto 64px; padding: 8px 20px 12px; color: var(--text, #ece6d6); font: 17px/1.65 Barlow, Arial, sans-serif; }
+/* collapsed behind Learn more, so it never pushes the game around; the text stays in the page for crawlers */
+.home-guide-wrap { max-width: 760px; margin: 24px auto 40px; padding: 0 20px; }
+.home-guide-more { display: block; width: max-content; max-width: 100%; margin: 0 auto; padding: 8px 14px; cursor: pointer; list-style: none; color: var(--text2, #c9c2b0); font: 600 13px/1.2 var(--display, Oswald, sans-serif); letter-spacing: .14em; text-transform: uppercase; border: 1px solid var(--gold-dim, #6b5a2a); border-radius: 999px; }
+.home-guide-more::-webkit-details-marker { display: none; }
+.home-guide-more::after { content: ' +'; color: var(--gold2, #e7c75a); }
+.home-guide-wrap[open] > .home-guide-more::after { content: ' -'; }
+.home-guide-more:hover { color: #f2ead8; }
+.home-guide { max-width: 760px; margin: 18px auto 24px; padding: 8px 0 12px; color: var(--text, #ece6d6); font: 17px/1.65 Barlow, Arial, sans-serif; }
 .home-guide h1 { font: 700 32px/1.15 var(--display, Oswald, sans-serif); letter-spacing: .03em; margin: 0 0 14px; color: var(--nf2ead8, #f2ead8); }
 .home-guide h2 { font: 600 22px/1.2 var(--display, Oswald, sans-serif); letter-spacing: .04em; margin: 28px 0 8px; color: var(--gold2, #e7c75a); }
 .home-guide p { margin: 0 0 14px; }
 .home-guide a { color: var(--gold2, #e7c75a); }
 .home-links { color: var(--text2, #c9c2b0); }
+/* the featured tile (Online Tournament): first on the main menu, full width, a tag and a play button */
+.mm .mm-grid .mtile.mt-feat { grid-column: 1 / -1; grid-row: span 1; min-height: 150px; position: relative; }
+.mtile .mt-tag { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 999px; background: var(--gold, #c9a227); color: var(--n131009, #131009); font: 700 11px/1.2 var(--display, Oswald, sans-serif); letter-spacing: .12em; }
+.mtile .mt-cta { white-space: nowrap; align-self: flex-start; margin-top: 10px; padding: 8px 16px; border: 1px solid var(--gold2, #e7c75a); border-radius: 4px; color: var(--gold2, #e7c75a); font: 700 14px/1 var(--display, Oswald, sans-serif); letter-spacing: .14em; }
+.mtile.mt-feat:hover .mt-cta { background: var(--gold2, #e7c75a); color: var(--n131009, #131009); }
+@media (max-width: 600px) {
+  .mm .mm-grid .mtile.mt-feat { min-height: 0; grid-template-areas: 'ic tag' 'ic l' 'ic s' 'ic cta'; }
+  .mm .mm-grid .mtile.mt-feat .mt-tag { position: static; grid-area: tag; justify-self: start; font-size: 10px; padding: 2px 8px; }
+  .mm .mm-grid .mtile.mt-feat .mt-cta { grid-area: cta; justify-self: start; margin-top: 8px; padding: 7px 14px; font-size: 13px; }
+}

@@ -362,8 +362,15 @@
     }).catch(e => { NET.status = 'error'; NET.err = e.message || 'The connection failed.'; route(); });
   }
   const CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const newCode = () => Array.from({ length: 5 }, (_, i) => { const ch = i ? CODE_CH : CODE_CH.replace('T', ''); return ch[Math.floor(Math.random() * ch.length)]; }).join('');   // never starts with T (tournament rooms do)
+  const newCode = () => Array.from({ length: 5 }, (_, i) => { const ch = i ? CODE_CH : CODE_CH.replace('T', '').replace('H', ''); return ch[Math.floor(Math.random() * ch.length)]; }).join('');   // never starts with T (tournament rooms do)
   function host() { connectRoom('host', newCode()); }
+  // a new online room opens on the 2020s and the auction, unless the seasons were already picked (the wheel and the open board stay a tap away)
+  function onlineDefaults() {
+    const ys = ALL_YEARS.filter(y => decOf(y) !== 2020);
+    if (ys.length < ALL_YEARS.length) VS.skip = ys;
+    VS.year = chosen().length === 1 ? chosen()[0] : 0;
+    VS.opts.auction = 1; VS.opts.board = 0; VS.opts.cap = 0;
+  }
   function watchRoom(code) { const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length >= 4) connectRoom('watch', c); }
   // a phone that reloads or drops can get back into its room from the setup page
   const ROOMKEY = 'a13-vs-room';
@@ -548,7 +555,10 @@
     if (!APP) return;
     if (VS.page === 'draft') draft(APP); else if (VS.page === 'series') series(APP); else setup(APP);
   }
-  function go(page) { VS.page = page; push(); route(); window.scrollTo(0, 0); }
+  // the live part of each screen: after a pick, a bid, a spin or a sim the page comes back here (UI.toLive), not to the top
+  const LIVE_DRAFT = UI.LIVE_DRAFT, LIVE_SERIES = UI.LIVE_SERIES;
+  const toLive = (app, sels) => { if (UI.toLive) UI.toLive(app || APP, sels || (VS.page === 'series' ? LIVE_SERIES : LIVE_DRAFT)); };
+  function go(page) { VS.page = page; push(); route(); if (page === 'setup') window.scrollTo(0, 0); else toLive(); }
   // both fives, introduced before the series (both phones play it online)
   function seriesIntro(B, done) {
     if (!UI.slib || !VS.cfg || !B) { done(); return; }
@@ -721,7 +731,7 @@
         if (v !== 'cpu') { VS.cpu = false; VS.names = VS.names.map(n => (isCpuName(n) ? '' : n)); }   // leaving VS CPU: its name does not stay on a player
         if (v === 'cpu') { hangUp(); VS.cpu = true; VS.opts.auction = 1; VS.opts.bench = 0; { const L = (window.TOURNAMENT && window.TOURNAMENT.api && window.TOURNAMENT.api.CPU_NAMES) || ['CPU Shaq', 'CPU Curry', 'CPU Duncan', 'CPU Giannis']; VS.names[1] = L[Math.floor(Math.random() * L.length)]; } }   // a legend's name, like the tournament bots   // the computer: an auction, five each
         else if (v === 'local') hangUp();
-        else if (v === 'host' && NET.role !== 'host') host();
+        else if (v === 'host' && NET.role !== 'host') { if (!VS.skip.length) onlineDefaults(); host(); }
         else if (v === 'join' && NET.role !== 'guest') { hangUp(); Object.assign(NET, { role: 'guest', code: '', status: 'code', err: '' }); }
         route();
       }));
@@ -1044,7 +1054,7 @@
       if (!canAct((VS.cfg.bans || []).length % 2)) return;
       VS.cfg.bans = (VS.cfg.bans || []).concat([b.dataset.ban]); VS.bq = '';
       if (window.SFX) window.SFX.play('chime');
-      push(); draft(app); window.scrollTo(0, 0);
+      push(); draft(app); toLive(app);
     }));
   }
   // the auction: the player who is up, the standing bid and your money. Bid any amount from one raise up to what you can spend.
@@ -1137,7 +1147,7 @@
     bindNet(app); bindReact(app);
     UI.$('#vsSetup', app).addEventListener('click', () => go('setup'));
     const fresh = () => { st.until = cfg.timer ? Date.now() + cfg.timer * 1000 : null; };
-    const done = () => { cfg.sides[0].picks = st.won[0].slice(); cfg.sides[1].picks = st.won[1].slice(); fresh(); if (window.SFX) window.SFX.play('chime'); push(); draft(app); };   // no jump to the top: the bid bar stays where your thumb is
+    const done = () => { cfg.sides[0].picks = st.won[0].slice(); cfg.sides[1].picks = st.won[1].slice(); fresh(); if (window.SFX) window.SFX.play('chime'); push(); draft(app); toLive(app); };   // no jump to the top: the bid bar stays in view (it only moves when it went off the screen)
     const setAmt = v => { AB.amt = Math.max(min, Math.min(max, Math.round(v))); auctionPage(app, cfg, B); };
     const dn = UI.$('#aucDown', app); if (dn) dn.addEventListener('click', () => setAmt(AB.amt - A.raise));
     const up = UI.$('#aucUp', app); if (up) up.addEventListener('click', () => setAmt(AB.amt + A.raise));
@@ -1184,7 +1194,7 @@
         const autos = VS.auc.log.slice(AB.seen).filter(x => x.auto);
         AB.seen = VS.auc.log.length;
         if (autos.length && UI.aucReveal) {
-          REV = true; stopTick(); window.scrollTo(0, 0);
+          REV = true; stopTick(); toLive(app);
           UI.aucReveal(app, { entries: autos, byId, blind, me: me() != null ? me() : (cfg.cpu ? 0 : -1), name: i => who(i), color: p => (B.teamFor(p.team, p.season).colors || ['#555'])[0], onDone: () => { REV = false; if (VS.auc && VS.auc.until && cfg.timer) VS.auc.until = Date.now() + cfg.timer * 1000; if (/^#\/challenge\/vs/.test(location.hash)) route(); } });
           return;
         }
@@ -1331,7 +1341,7 @@
       UI.$('#vsSetup', app).addEventListener('click', () => go('setup'));
       // a new spin on either phone: both animate it
       if (spin && !ANIM[spin.n]) {
-        UI.challengeWheel.animate(app, teams, () => { ANIM[spin.n] = true; route(); }, { year: spin.year, abbr: spin.abbr }, { mode: B.era ? 'alltime' : 'versus', seasons: cfg.seasons });
+        UI.challengeWheel.animate(app, teams, () => { ANIM[spin.n] = true; route(); if (VS.page === 'draft') toLive(); }, { year: spin.year, abbr: spin.abbr }, { mode: B.era ? 'alltime' : 'versus', seasons: cfg.seasons });
       }
       const sp = UI.$('#chSpin', app);
       if (sp) sp.addEventListener('click', () => {
@@ -1361,7 +1371,7 @@
         if (B.takenSet(gone).has(p ? B.base(p) : id)) { UI.toast('Already drafted.', 'error'); return; }
         VS.cfg.sides[i].picks.push(id);
         if (window.SFX) window.SFX.play('chime'); VS.spin = null; VS.turn = turnFor(VS.cfg, taken.length + 1, 'spin'); push();
-        draft(app); window.scrollTo(0, 0);
+        draft(app); toLive(app);
       }
       app.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => takeP(b.dataset.add)));
       app.querySelectorAll('.vs-side').forEach((el, i) => UI.swapBind(el, k => {
@@ -1493,7 +1503,7 @@
         ${done ? `<div class="vs-fits">${S.map((sd, i) => UI.challengeFit(sd.fit, { compact: true, title: (who(i) + "'s lineup").toUpperCase() })).join('')}</div>` : ''}${reactBar()}`;
       if (keep) { const ph = UI.$('#vsCourt', app); if (ph) ph.replaceWith(keep); }
       bindNet(app); bindReact(app);
-      const reveal = n => { if (n >= r.games.length && (VS.shown || 0) < n && window.SFX) window.SFX.play('crowd'); WATCH = 0; VS.watch = null; dropCourt(); VS.shown = Math.max(VS.shown || 0, n); push(); series(app); window.scrollTo(0, 0); };
+      const reveal = n => { if (n >= r.games.length && (VS.shown || 0) < n && window.SFX) window.SFX.play('crowd'); WATCH = 0; VS.watch = null; dropCourt(); VS.shown = Math.max(VS.shown || 0, n); push(); series(app); toLive(app, LIVE_SERIES); };
       const watch = n => {
         WATCH = n; series(app);
         const el = UI.$('#vsCourt', app), g = r.games[n - 1];

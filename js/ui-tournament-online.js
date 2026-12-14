@@ -27,13 +27,20 @@
   const SEEN = {};
   let APP = null, OFF = 0, SIG = '', LAST = { page: '', mine: '' }, PEND = '', TICK = null, ON = false;
   const ANIM = {};
+  // a pick, a spin or a bid from this phone: the next redraw (now on the host, when the state comes back on a guest)
+  // brings the page back to the wheel or the bid instead of the top
+  let LIVE_AT = 0;
+  const wantLive = () => { LIVE_AT = Date.now(); if (APP && NET.role === 'host') doLive(APP); };   // the host has already redrawn
+  function doLive(app) { const at = LIVE_AT; LIVE_AT = 0; if (at && Date.now() - at < 6000 && A.live) A.live(app); }
   let SW = null;   // 8-man: the roster spot tapped first, waiting for its swap partner
   const per = t => 5 + ((t || TN()).cfg && +(t || TN()).cfg.bench > 0 ? +(t || TN()).cfg.bench : 0);   // picks each: five, plus the bench (8-man)
   (UI.rooms = UI.rooms || {}).tn = () => (NET.role && NET.code ? NET.code : '');   // for friend invites
   const mySeat = () => ((TN() || {}).seats || []).indexOf(CID);
   const flat = () => [].concat.apply([], TN().picks);
   const cleanName = (v, i) => String(v || '').trim().slice(0, 20) || 'PLAYER ' + (i + 1);
-  const fresh = (name) => ({ page: 'lobby', n: 4, humans: 0, ai: [], names: [name], seats: [CID], live: [true], opts: { timer: 24, cap: 0, bestOf: 7, seeding: 'random', ratings: true, order: 'turns', board: 0, dupes: 0, bench: 0, auction: 0, bans: 0 }, skip: [], cfg: null, teams: [], picks: [], seeds: [], rounds: [], cur: null, champ: -1, rating: null, watch: null, spins: [], respins: [], spun: [], clk: [], hnow: 0, epoch: 0, hostCid: CID });
+  // a new room opens on the 2020s and the auction (the wheel and the open board stay a tap away)
+  const skip2020s = () => { const off = A.ALL_YEARS.filter(y => A.decOf(y) !== 2020); return off.length < A.ALL_YEARS.length ? off : []; };
+  const fresh = (name) => ({ page: 'lobby', n: 4, humans: 0, ai: [], names: [name], seats: [CID], live: [true], opts: { timer: 24, cap: 0, bestOf: 7, seeding: 'random', ratings: true, order: 'turns', board: 0, dupes: 0, bench: 0, auction: 1, bans: 0 }, skip: skip2020s(), cfg: null, teams: [], picks: [], seeds: [], rounds: [], cur: null, champ: -1, rating: null, watch: null, spins: [], respins: [], spun: [], clk: [], hnow: 0, epoch: 0, hostCid: CID });
 
   // ---------- the relay ----------
   function loadMqtt() {
@@ -614,7 +621,7 @@
           <div class="ch-chips">${chips([[4, '4 TEAMS'], [8, '8 TEAMS']], n, 'n', v => t.seats.length > v)}</div></div>
         <div class="ch-step"><div class="ch-step-k">2 | THE SEASON</div>
           ${host ? `<div class="row-btns vs-seas-all"><button type="button" class="btn btn-small${!t.skip.length ? ' on' : ''}" data-seas="all">ALL</button><button type="button" class="btn btn-small" data-seas="none">CLEAR</button>
-            ${decs.map(d => `<button type="button" class="btn btn-small${A.ALL_YEARS.filter(y => A.decOf(y) === d).every(y => t.skip.indexOf(y) < 0) ? ' on' : ''}" data-dec="${d}">${d + 1}S</button>`).join('')}</div>
+            ${decs.map(d => `<button type="button" class="btn btn-small${A.ALL_YEARS.filter(y => A.decOf(y) === d).every(y => t.skip.indexOf(y) < 0) ? ' on' : ''}" data-dec="${d}">${d}S</button>`).join('')}</div>
           <div class="vs-seas">${C.SEASONS.map(s => `<button type="button" class="ch-chip${t.skip.indexOf(s.year) < 0 ? ' on' : ''}" data-yr="${s.year}">${esc(s.label)}</button>`).join('')}</div>` : ''}
           <small class="muted">${!ch.length ? 'Pick at least one season.' : ch.length === 1 ? 'One season: the whole ' + esc(A.lbl(ch[0])) + ' league.' : ch.length + ' seasons on. Every spin lands on a team and a season from them. Nobody can be drafted twice.'}</small></div>
         <div class="ch-step"><div class="ch-step-k">3 | THE RULES</div>
@@ -734,7 +741,8 @@
       return;
     }
     A.aucView(app, { t, cfg, B, st: t.auc, w: mySeat(), now: () => Date.now() + OFF, still: () => TN().auc === t.auc && /#\/challenge\/tournament\/online/.test(location.hash),
-      act: (a, to) => act({ k: 'auc', a, to }), redraw: () => aucPage(app, t, cfg, B) });
+      act: (a, to) => { act({ k: 'auc', a, to }); wantLive(); }, redraw: () => aucPage(app, t, cfg, B) });
+    doLive(app);
   }
   function draft(app) {
     if (UI.challengeWheel.busy && UI.challengeWheel.busy()) return;   // a spin is running: its landing redraws the page
@@ -803,6 +811,7 @@
         ${clk ? `<div class="vs-timer" id="vsTimer"><i style="--w:100%"></i><span>${cfg.timer}</span></div>` : ''}
         ${body}${fit}`;
       refreshNet(); bindProg(UI.$('#tnProg', app));
+      doLive(app);
       const lk = UI.$('#tnLock', app); if (lk) lk.addEventListener('click', () => { SW = null; act({ k: 'lock' }); });
       const fc = UI.$('#tnForce', app); if (fc) fc.addEventListener('click', () => act({ k: 'force' }));
       UI.swapBind(app, i => {
@@ -813,7 +822,7 @@
       });
       A.bindRules(app); UI.$('#tnQuit', app).addEventListener('click', () => HOOK.quit());
       if (spin && !ANIM[spin.n]) UI.challengeWheel.animate(app, teams, () => { ANIM[spin.n] = true; const cs = TN().spins[on]; if (cs && cs.n === spin.n) draft(app); }, { year: spin.year, abbr: spin.abbr }, { mode: B.era ? 'alltime' : 'versus', seasons: cfg.seasons });
-      const once = (id, a) => { const b = UI.$(id, app); if (b) b.addEventListener('click', () => { b.disabled = true; act(a); }); };
+      const once = (id, a) => { const b = UI.$(id, app); if (b) b.addEventListener('click', () => { b.disabled = true; act(a); wantLive(); }); };
       if (cfg.board && (cfg.turns ? mineTurn : k < per(t))) {
         const onFive = cfg.turns && on >= 0 ? t.picks[on].map(id => byId[id]).filter(Boolean) : five;
         A.boardBind(app, cfg, B, onFive, id => {
@@ -822,7 +831,7 @@
           if (B.takenSet(flat()).has(p ? B.base(p) : id)) { UI.toast('Already drafted.', 'error'); return; }
           if (window.SFX) window.SFX.play('chime');
           act({ k: 'take', id });
-          window.scrollTo(0, 0);
+          wantLive();
         }, true);
       } else if (cfg.board) A.boardBind(app, cfg, B, five, () => {}, false);
       once('#chSpin', { k: 'spin' }); once('#chRespin', { k: 'respin' }); once('#tnFree', { k: 'free' });
@@ -832,7 +841,7 @@
         app.querySelectorAll('[data-add]').forEach(x => { x.disabled = true; });
         if (window.SFX) window.SFX.play('chime');
         act({ k: 'take', id: b.dataset.add });
-        window.scrollTo(0, 0);
+        wantLive();
       }));
       if (clk) {
         const total = cfg.timer * 1000 + (t.clk[on].phase === 'pick' && !cfg.board ? SPIN_MS : 0);
