@@ -1,14 +1,14 @@
 rosters: 30 of 30 teams loaded
-team moves: 0 
-ESPN players 322 | league players 471 | matched 307 | qualified 262 | most games 21
-moves: 196 up 87 down 109
-UP   Trevon Brazile 69>77 (18g), Yaxel Lendeborg 73>80 (20g), Charles Bassey 60>66 (18g), Cedric Coward 69>75 (20g), Brayden Burries 73>79 (21g), Bones Hyland 68>74 (21g), Derik Queen 70>76 (21g), Buddy Hield 64>69 (17g), Meleek Thomas 70>75 (17g), Cam Spencer 73>78 (21g)
-DOWN Scoot Henderson 79>74 (20g), Mikal Bridges 82>77 (20g), Rudy Gobert 83>78 (20g), Bub Carrington 77>73 (19g), Alex Sarr 82>78 (19g), Devin Vassell 80>76 (19g), Toumani Camara 76>72 (20g), Dillon Brooks 81>77 (19g), Jared McCain 78>74 (20g), DeMar DeRozan 82>78 (17g)
-Ty Jerome 79 > 81 (16 games, 23.25 ppg)
+team moves: 7 Michael Porter Jr. BKN>NOH, Terance Mann BKN>NOH, Trey Murphy III NOH>BKN, Dejounte Murray NOH>PHX, Jordan Poole NOH>BKN, Jalen Green PHX>NOH, Tony Bradley UTA>FA
+ESPN players 316 | league players 472 | matched 304 | qualified 258 | most games 26
+moves: 197 up 91 down 106
+UP   Trevon Brazile 69>77 (23g), Yaxel Lendeborg 73>81 (24g), Brayden Burries 73>80 (26g), Buddy Hield 64>70 (22g), Charles Bassey 60>66 (22g), Cedric Coward 69>75 (25g), Cam Spencer 73>79 (26g), Bones Hyland 68>74 (26g), Derik Queen 70>76 (26g), Danny Wolf 65>70 (19g)
+DOWN Rudy Gobert 83>77 (24g), Bilal Coulibaly 76>71 (24g), Alex Sarr 82>77 (24g), Scoot Henderson 79>74 (25g), Mikal Bridges 82>77 (25g), Aaron Gordon 82>77 (22g), Brandon Miller 83>78 (21g), Bub Carrington 77>73 (19g), Julian Champagnie 79>75 (26g), Toumani Camara 76>72 (25g)
+Ty Jerome 79 > 81 (19 games, 21.894737 ppg)
 ages set from birth dates: 0
-written: 149 ratings changed
-G League players 437
+written: 101 ratings changed
+G League players 456
 overseas, removed: none
-G League adds 1: Markelle Fultz 64
-written: free agents now 30
+G League adds 1: Dalano Banton 62
+written: free agents now 32
 2027: nothing to do
