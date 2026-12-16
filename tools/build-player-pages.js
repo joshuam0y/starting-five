@@ -12,6 +12,10 @@ require(ROOT + 'js/challenge.js');
 const C = window.CHALLENGE;
 const MIN_PEAK = 75;
 require(ROOT + 'data/awards-prior.js'); require(ROOT + 'data/awards-recent.js');
+require(ROOT + 'data/stat-leaders.js');
+require(ROOT + 'data/draft-results.js');
+require(ROOT + 'data/targets.js');
+require(ROOT + 'js/progression.js');
 const awardsOf = id => ((window.AWARDS_PRIOR || {})[id] || []).concat((window.AWARDS_RECENT || {})[id] || []);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const lbl = y => (y - 1) + '-' + String(y).slice(2);
@@ -21,7 +25,6 @@ const ATTR_NAME = { close: 'close shooting', mid: 'mid-range shooting', three: '
   stamina: 'stamina', durability: 'durability', oiq: 'offensive IQ', diq: 'defensive IQ' };
 const POS_NAME = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' };
 const ht = n => n ? Math.floor(n / 12) + "'" + (n % 12) + '"' : '';
-const tier = o => o >= 90 ? 'an all-time great' : o >= 85 ? 'a superstar' : o >= 80 ? 'an All-Star level player' : o >= 75 ? 'a quality starter' : 'a role player';
 
 // ---------- load every season ----------
 const seasons = {};            // year -> { label, teams, champion, realMvp, players }
@@ -139,41 +142,23 @@ const pct = v => v == null || isNaN(v) ? '' : (v <= 1 ? (v * 100).toFixed(1) : N
 const peakOf = e => Math.max.apply(null, e.rows.map(r => r.ovr));
 const AK = Object.keys(ATTR_NAME);
 const peakRow = e => e.rows.reduce((a, b) => b.ovr > a.ovr ? b : a);
+const simMemo = {};
 const similar = e => {
-  const a = peakRow(e).attrs; if (!a || a.close == null) return [];
+  if (simMemo[e.id]) return simMemo[e.id];
+  const a = peakRow(e).attrs; if (!a || a.close == null) return (simMemo[e.id] = []);
   const out = [];
   keep.forEach(o => { if (o.id === e.id) return; const b = peakRow(o).attrs; if (!b || b.close == null) return;
     let d = 0; AK.forEach(k => { const x = (a[k] || 0) - (b[k] || 0); d += x * x; }); out.push([d, o]); });
-  return out.sort((x, y) => x[0] - y[0]).slice(0, 5).map(x => x[1]);
+  return (simMemo[e.id] = out.sort((x, y) => x[0] - y[0]).slice(0, 5).map(x => x[1]));
 };
 const AW_ORDER = ['Champion', 'MVP', 'Finals MVP', 'DPOY', 'ROY', 'Scoring Champion', '6MOY', 'MIP', 'All-NBA 1st Team', 'All-NBA 2nd Team', 'All-NBA 3rd Team', 'All-Defensive 1st Team', 'All-Defensive 2nd Team', 'All-Rookie 1st Team', 'All-Rookie 2nd Team', 'All-Star'];
-function playerPage(e) {
+const copy = require('./player-copy').create({
+  seasons, years, keep, teamName, teamShort, lbl, esc, plink, peakOf, peakRow, similar, awardsOf, recOf, canonAb, POS_NAME, ATTR_NAME, ht
+});
+function playerPage(e, blurb) {
   const rows = e.rows, peak = rows.reduce((a, b) => b.ovr > a.ovr ? b : a);
-  const first = rows[0], last = rows[rows.length - 1];
-  const teams = []; rows.forEach(r => { const n = teamShort(r.year, r.team); if (r.team !== 'FA' && teams.indexOf(n) < 0) teams.push(n); });
-  const pos = POS_NAME[peak.pos] || 'player';
   const at = peak.attrs, ak = Object.keys(at).filter(k => at[k] != null).sort((a, b) => at[b] - at[a]);
-  const best = ak.slice(0, 3).map(k => ATTR_NAME[k] || k), worst = ak.slice(-2).map(k => ATTR_NAME[k] || k);
-  const span = first.year === last.year ? lbl(first.year) : lbl(first.year) + ' to ' + lbl(last.year);
-  const up = rows.filter(r => r.year < peak.year), down = rows.filter(r => r.year > peak.year);
-  let arc = '';
-  if (rows.length === 1) arc = `${e.name} appears in one season of the game, ${lbl(peak.year)}.`;
-  else if (!up.length) arc = `${e.name} starts at his best in ${lbl(first.year)} and ${down.length ? 'trends down from there' : 'holds steady'}.`;
-  else if (!down.length) arc = `${e.name} is still climbing: his highest rating is his latest season, ${lbl(last.year)}.`;
-  else arc = `${e.name} peaks in ${lbl(peak.year)} at ${peak.ovr} overall, after ${up.length} season${up.length > 1 ? 's' : ''} of growth, and has ${down.length} season${down.length > 1 ? 's' : ''} on the way down.`;
-  const t = peak.tend || {};
-  const style = [];
-  if (t.usage != null) style.push(t.usage >= 75 ? 'a high-usage scorer who wants the ball' : t.usage <= 40 ? 'a low-usage role player who fits around stars' : 'a balanced offensive piece');
-  if (t.three != null && t.three >= 60) style.push('takes plenty of threes');
-  if (t.rim != null && t.rim >= 65) style.push('lives at the rim');
-  if (t.pass != null && t.pass >= 65) style.push('looks to pass first');
-  const ps = peak.stats || {};
-  const line = (ps.pts != null) ? `${num(ps.pts)} points, ${num(ps.reb)} rebounds and ${num(ps.ast)} assists per game` : '';
-  const lede = `${e.name} is ${tier(peak.ovr)} in Starting Five, rated ${peak.ovr} overall at his peak in ${lbl(peak.year)} as a ${pos} for ${teamName(peak.year, peak.team)}.`;
-  const p1 = `${lede} In the game he covers ${span} (${rows.length} season${rows.length > 1 ? 's' : ''})${teams.length ? ' with ' + teams.slice(0, 6).join(', ') + (teams.length > 6 ? ' and more' : '') : ''}. ${arc}`;
-  const p2 = `At his peak the ratings point to ${best.join(', ')} as his strengths${worst.length ? ', and ' + worst.join(' and ') + ' as the weakest parts of his game' : ''}.` +
-    (style.length ? ` On the court he plays as ${style.join(', ')}.` : '') + (line ? ` That season's line in our data: ${line}.` : '');
-  const p3 = `Ratings in Starting Five are fitted from real Basketball-Reference stats to the 2K13 scale, so a ${peak.ovr} here means what it meant in that game. Use ${e.name} in the Daily auction, Head to Head or Build Any Team, and see how he fits next to four other players.`;
+  blurb = blurb || copy.bits(e);
 
   const attrRows = ak.slice(0, 10).map(k => `<tr><td>${esc(ATTR_NAME[k] || k)}</td><td><div class="pg-bar"><i style="width:${Math.max(4, Math.min(100, at[k]))}%"></i></div></td><td>${at[k]}</td></tr>`).join('');
   const seasonRows = rows.slice().reverse().map(r => {
@@ -184,17 +169,15 @@ function playerPage(e) {
   const mateLinks = mates.map(p => `<li>${plink(p.id, p.name)} <span>${p.ovr}</span></li>`).join('');
   const aw = awardsOf(e.id), cnt = {}; aw.forEach(a => { (cnt[a.award] = cnt[a.award] || []).push(a.year); });
   const awRows = AW_ORDER.filter(k => cnt[k]).map(k => `<tr><td>${esc(k)}</td><td>${cnt[k].length}</td><td>${cnt[k].map(y => lbl(y)).join(', ')}</td></tr>`).join('');
-  const hl = [];
-  if (cnt.MVP) hl.push(cnt.MVP.length + 'x MVP'); if (cnt.Champion) hl.push(cnt.Champion.length + 'x champion'); if (cnt['Finals MVP']) hl.push(cnt['Finals MVP'].length + 'x Finals MVP');
-  if (cnt.DPOY) hl.push(cnt.DPOY.length + 'x Defensive Player of the Year'); if (cnt['All-Star']) hl.push(cnt['All-Star'].length + 'x All-Star');
-  const nba = ['1st', '2nd', '3rd'].reduce((n, t) => n + (cnt['All-NBA ' + t + ' Team'] || []).length, 0); if (nba) hl.push(nba + 'x All-NBA');
-  const awP = hl.length ? `<p>${esc(e.name)}'s real honors in our records: ${esc(hl.join(', '))}. Awards are tracked from the 1991-92 season on.</p>` : '';
   const sim = similar(e), simP = sim.length ? `<h2 class="pg-h2">SIMILAR PLAYERS</h2><p class="pg-lead">Closest attribute profiles at peak.</p><ul class="pg-list">${sim.map(o => `<li>${plink(o.id, o.name)} <span>${peakOf(o)} peak</span></li>`).join('')}</ul>` : '';
-  const bio = [peak.ht ? ht(peak.ht) : '', peak.wt ? peak.wt + ' lb' : '', pos].filter(Boolean).join(' | ');
+  const posName = POS_NAME[peak.pos] || 'player';
+  const bio = [peak.ht ? ht(peak.ht) : '', peak.wt ? peak.wt + ' lb' : '', posName].filter(Boolean).join(' | ');
   const body = `<p class="pg-crumb"><a href="/players/">Players</a> / ${esc(e.name)}</p>
 <h1>${esc(e.name).toUpperCase()}</h1>
 <p class="pg-lead">${esc(bio)}${bio ? ' | ' : ''}Peak ${peak.ovr} OVR (${lbl(peak.year)})</p>
-<div class="pg-prose"><p>${esc(p1)}</p><p>${esc(p2)}</p>${awP}<p>${esc(p3)}</p></div>
+<div class="pg-prose">${blurb.career}</div>
+<h2 class="pg-h2">IN THE GAME</h2>
+<div class="pg-prose">${blurb.game}</div>
 <h2 class="pg-h2">PEAK RATINGS, ${lbl(peak.year)}</h2>
 <table class="pg-tbl pg-attr"><tbody>${attrRows}</tbody></table>
 <h2 class="pg-h2">SEASON BY SEASON</h2>
@@ -203,11 +186,25 @@ ${awRows ? `<h2 class="pg-h2">HONORS</h2><div class="pg-scroll"><table class="pg
 ${simP}
 ${mateLinks ? `<h2 class="pg-h2">${lbl(peak.year)} ${esc(teamShort(peak.year, peak.team).toUpperCase())} TEAMMATES</h2><ul class="pg-list">${mateLinks}</ul>` : ''}
 <div class="pg-cta"><a class="pg-btn gold big" href="/#/daily">PLAY TODAY'S DAILY</a></div>`;
-  const title = `${e.name} Ratings and Career | Peak ${peak.ovr} OVR`;
-  const desc = `${e.name}: ${peak.ovr} overall at his ${lbl(peak.year)} peak, ${rows.length} season${rows.length > 1 ? 's' : ''} of ratings, attributes and stats in Starting Five.`;
-  return shell('/players/' + e.id + '/', title, desc, body, '/players/');
+  return shell('/players/' + e.id + '/', blurb.title, blurb.desc, body, '/players/');
 }
-keep.forEach(e => write('players/' + e.id + '/', playerPage(e)));
+const packed = keep.map(e => ({ e, b: copy.bits(e) }));
+const titleN = {}, descN = {};
+packed.forEach(p => { titleN[p.b.title] = (titleN[p.b.title] || 0) + 1; descN[p.b.desc] = (descN[p.b.desc] || 0) + 1; });
+const proseWords = [];
+packed.forEach(p => {
+  if (titleN[p.b.title] > 1) p.b.title += ' (' + p.e.id + ')';
+  if (descN[p.b.desc] > 1) p.b.desc += ' (' + p.e.id + ')';
+  const html = playerPage(p.e, p.b);
+  write('players/' + p.e.id + '/', html);
+  const chunks = html.match(/<div class="pg-prose">[\s\S]*?<\/div>/g) || [];
+  const text = chunks.join(' ').replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  proseWords.push({ id: p.e.id, n: text.split(/\s+/).filter(Boolean).length, text });
+});
+proseWords.sort((a, b) => a.n - b.n);
+const bad = proseWords.filter(w => /undefined|NaN|\bnull\b|\[object/.test(w.text) || /[\u2013\u2014]/.test(w.text));
+console.log('prose words min ' + proseWords[0].n + ' (' + proseWords[0].id + '), median ' + proseWords[Math.floor(proseWords.length / 2)].n + ', under 120: ' + proseWords.filter(w => w.n < 120).length + ', bad: ' + bad.length);
+if (bad.length) bad.slice(0, 8).forEach(w => console.log('BAD ' + w.id));
 
 // ---------- players index (A-Z) ----------
 const groups = {};
@@ -217,6 +214,8 @@ write('players/', shell('/players/', 'All Players', `${keep.length} NBA players 
   `<h1>PLAYERS</h1><p class="pg-lead">${keep.length} players rated 75 or higher at their peak, across ${years.length} seasons from ${lbl(years[0])} to ${lbl(years[years.length - 1])}.</p>
 <div class="pg-chips pg-az">${letters.map(L => `<a href="#l-${L}">${L}</a>`).join('')}</div>
 ${letters.map(L => `<h2 class="pg-h2" id="l-${L}">${L}</h2><ul class="pg-list pg-cols">${groups[L].sort((a, b) => a.name.localeCompare(b.name)).map(e => `<li><a href="/players/${e.id}/">${esc(e.name)}</a> <span>${peakOf(e)}</span></li>`).join('')}</ul>`).join('')}`, '/players/'));
+
+if (process.env.PLAYERS_ONLY === '1') process.exit(0);
 
 // Team and season pages stay on the site for readers. They are left out of the sitemap and marked noindex
 // so a review does not treat a thousand near-copies as the whole site.
