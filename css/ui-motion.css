@@ -1,0 +1,106 @@
+/* Motion layer (js/ui-motion.js). */
+.mo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 1. toggle squash */
+.gs-sw i { transform-origin: center; }
+.gs-sw.mo-press i { transform: scale(1.18, .84); }
+.gs-sw:active { transform: scale(.97); }
+
+/* 2. hold to confirm */
+.mo-hold { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.mo-hold::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--loss); transform-origin: left; transform: scaleX(0); opacity: .85; }
+.mo-hold.mo-holding::before { transform: scaleX(1); transition: transform var(--mo-hold, 850ms) linear; }
+.mo-hold.mo-holding { color: var(--nf2ead8); border-color: var(--loss); }
+.mo-hold.mo-held { animation: moHeld .45s ease; }
+.mo-hold.mo-hint::after { content: 'HOLD TO CONFIRM'; position: absolute; left: 50%; top: calc(100% + 6px); translate: -50% 0; z-index: 40; padding: 5px 9px; background: var(--n131009); border: 1px solid var(--loss); color: var(--nf2ead8); font: 600 11px/1 var(--display); letter-spacing: .12em; white-space: nowrap; pointer-events: none; animation: moHint 1.4s ease forwards; }
+.mo-hold.mo-hint { overflow: visible; animation: moShake .32s ease; }
+@keyframes moHeld { 0% { transform: scale(1); } 40% { transform: scale(.94); } 100% { transform: scale(1); } }
+@keyframes moShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes moHint { 0% { opacity: 0; translate: -50% -4px; } 12%, 80% { opacity: 1; translate: -50% 0; } 100% { opacity: 0; } }
+
+/* 3. magnetic buttons */
+.btn-gold { transition: translate .18s cubic-bezier(.2, .8, .3, 1.4), background-color .15s, border-color .15s, color .15s; }
+.btn-gold.mo-mag { transition: translate .08s linear, background-color .15s, border-color .15s, color .15s; }
+
+/* 4. tap pill glide */
+.mo-glide { position: relative; }
+.mo-pill { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0; will-change: transform, width; }
+.mo-glide-ready .mo-pill { transition: transform .32s cubic-bezier(.3, 1.3, .5, 1), width .32s cubic-bezier(.3, 1.3, .5, 1), height .2s ease, opacity .15s; }
+.mo-fill .mo-pill { background: var(--gold); box-shadow: 0 2px 10px rgba(212, 175, 55, .35); }
+.mo-fill > :not(.mo-pill) { position: relative; z-index: 1; }
+.mo-fill > .on { background: transparent !important; transition: color .2s; }
+.gs-seg.mo-glide > button:first-of-type { border-left: 0; }
+.mo-line .mo-pill { top: auto !important; bottom: 0; height: 3px; background: var(--gold); border-radius: 2px 2px 0 0; box-shadow: 0 0 10px rgba(212, 175, 55, .5); }
+.mo-line > .on { border-bottom-color: transparent !important; }
+
+/* 5. skeleton handoff */
+.mo-skel { display: grid; gap: 10px; padding: 6px 0; min-height: 60px; }
+.mo-skel i { display: block; height: 14px; border-radius: 3px; background: linear-gradient(90deg, var(--bg3) 0%, var(--line2) 45%, var(--bg3) 90%); background-size: 220% 100%; animation: moShim 1.15s linear infinite; }
+.mo-skel i:nth-child(2) { width: 92%; }
+.mo-skel i:nth-child(3) { width: 74%; }
+.mo-skel i:nth-child(4) { width: 48%; }
+.mo-in { animation: moIn .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes moShim { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+@keyframes moIn { from { opacity: 0; transform: translateY(8px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* 6. button to progress */
+#meSave, [data-progress] { position: relative; overflow: hidden; isolation: isolate; }
+.mo-prog, .mo-done { color: transparent !important; }
+.mo-prog:disabled { opacity: 1; }
+.mo-prog::before, .mo-done::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; z-index: -1; background: var(--gold2, #f0d77a); }
+.mo-prog::before { width: 92%; animation: moFill 2.4s cubic-bezier(.1, .7, .3, 1) both; }
+.mo-done::before { width: 100%; transition: width .2s; }
+.mo-prog::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--n131009); border-right-color: transparent; border-radius: 50%; animation: moSpin .7s linear infinite; }
+.mo-done::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 12px; margin: -8px 0 0 -3px; border: solid var(--n131009); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); animation: moCheck .35s .05s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes moFill { from { width: 0; } }
+@keyframes moSpin { to { transform: rotate(360deg); } }
+@keyframes moCheck { to { transform: rotate(45deg) scale(1); } }
+
+/* 7. origin aware Menu */
+.navmore[open] .navmore-list:not(.mo-open) { opacity: 0; }
+.navmore-list.mo-open { transform-origin: var(--mo-ox, 50%) 0; animation: moMenu .26s cubic-bezier(.2, .9, .3, 1.15) both; }
+.navmore-list.mo-open .nm-tile, .navmore-list.mo-open .nm-s { animation: moItem .3s cubic-bezier(.2, .8, .3, 1) both; }
+.navmore-list.mo-open .nm-group > :nth-child(2) .nm-tile, .navmore-list.mo-open .nm-tile:nth-child(2) { animation-delay: .03s; }
+.navmore-list.mo-open .nm-tile:nth-child(3) { animation-delay: .06s; }
+.navmore-list.mo-open .nm-tile:nth-child(4) { animation-delay: .09s; }
+.navmore-list.mo-open .nm-tile:nth-child(n+5) { animation-delay: .12s; }
+@keyframes moMenu { from { opacity: 0; transform: scale(.94, .82); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+@keyframes moItem { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* 8. search expand */
+.mo-sx { flex: none; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--line2); border-radius: 19px; color: var(--text2); cursor: pointer; transition: border-color .15s, color .15s, opacity .15s; }
+.mo-sx:hover, .mo-sx[aria-expanded="true"] { border-color: var(--gold); color: var(--gold2); }
+.mo-sx svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.topbar .mo-sx-box { position: absolute; top: 50%; right: var(--sx-r, 80px); z-index: 35; width: var(--sx-w0, 38px); translate: 0 -50%; opacity: 0; transition: width .3s cubic-bezier(.3, 1.2, .5, 1), opacity .18s; }
+.topbar.mo-sx-on .mo-sx-box { width: var(--sx-w, 420px); opacity: 1; }
+.topbar.mo-sx-on .mo-sx { opacity: 0; pointer-events: none; }
+.mo-sx-box .ps-in { height: 40px; padding-top: 0; padding-bottom: 0; border-radius: 20px; border-color: var(--gold); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+.mo-sx-box .ps-list { z-index: 36; }
+
+/* 9. velocity tilt */
+.tile-grid, .navmore-list .nm-group { perspective: 900px; }
+.mo-tilt { will-change: rotate; transform-style: preserve-3d; }
+
+/* 10. liquid heart */
+.pk-card { position: relative; }
+.mo-heart { position: absolute; top: 12px; right: 12px; z-index: 3; width: 44px; height: 44px; padding: 7px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .35); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mo-heart:hover { background: rgba(0, 0, 0, .5); }
+.mo-heart svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.mo-heart .mo-hl { fill: none; stroke: var(--nf2ead8); stroke-width: 1.8; stroke-linejoin: round; transition: stroke .2s; }
+.mo-heart.on .mo-hl { stroke: #ff4d6d; }
+.mo-heart .mo-liq { transform: translateY(24px); transition: transform .7s cubic-bezier(.3, .9, .4, 1); }
+.mo-heart.on .mo-liq { transform: translateY(-4px); }
+.mo-heart .mo-wave { fill: #ff4d6d; animation: moWave 1.1s linear infinite; }
+.mo-heart.mo-pop svg { animation: moPop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes moWave { from { transform: translateX(0); } to { transform: translateX(12px); } }
+@keyframes moPop { 0% { transform: scale(1); } 30% { transform: scale(.78); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+@media (max-width: 700px) {
+  .mo-sx { width: 34px; height: 34px; }
+  .mo-heart { top: 8px; right: 8px; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mo-pill, .mo-sx-box, .mo-heart .mo-liq { transition: none !important; }
+  .navmore-list.mo-open, .navmore-list.mo-open .nm-tile, .mo-in, .mo-skel i, .mo-heart .mo-wave { animation: none !important; }
+  .navmore[open] .navmore-list:not(.mo-open) { opacity: 1; }
+}

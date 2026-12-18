@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 783, t: 'Smoother feel: a search button in the top bar, a Menu that opens from its button, sliding tabs, springy switches, hold to quit, and a heart to favorite any player.' },
   { v: 782, t: 'Player pages: a career writeup for each player, with the peak season, key stats, and where he shows up in the Daily and the drafts.' },
   { v: 781, t: 'More games: NBA Mantle, guess the mystery player from similarity scores. Find it on the main menu and in Menu.' },
   { v: 780, t: 'New: Hot Shot. Name a player, pass the ball before the hidden clock runs out: 2 lives, rarer players score more. Online rooms now open on the 2020s and the auction.' },
