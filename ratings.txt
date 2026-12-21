@@ -1,14 +1,14 @@
 rosters: 30 of 30 teams loaded
-team moves: 0 
-ESPN players 322 | league players 471 | matched 307 | qualified 262 | most games 21
-moves: 196 up 87 down 109
-UP   Trevon Brazile 69>77 (18g), Yaxel Lendeborg 73>80 (20g), Charles Bassey 60>66 (18g), Cedric Coward 69>75 (20g), Brayden Burries 73>79 (21g), Bones Hyland 68>74 (21g), Derik Queen 70>76 (21g), Buddy Hield 64>69 (17g), Meleek Thomas 70>75 (17g), Cam Spencer 73>78 (21g)
-DOWN Scoot Henderson 79>74 (20g), Mikal Bridges 82>77 (20g), Rudy Gobert 83>78 (20g), Bub Carrington 77>73 (19g), Alex Sarr 82>78 (19g), Devin Vassell 80>76 (19g), Toumani Camara 76>72 (20g), Dillon Brooks 81>77 (19g), Jared McCain 78>74 (20g), DeMar DeRozan 82>78 (17g)
-Ty Jerome 79 > 81 (16 games, 23.25 ppg)
+team moves: 13 Michael Porter Jr. BKN>NOH, Terance Mann BKN>NOH, Aaron Gordon DEN>LAC, Kris Dunn LAC>DEN, Derrick Jones Jr. LAC>DEN, Rui Hachimura LAC>DEN, Trey Murphy III NOH>BKN, Dejounte Murray NOH>PHX, Jordan Poole NOH>BKN, Jalen Green PHX>NOH, Tony Bradley UTA>FA, Zeke Nnaji DEN>LAC, Blake Wesley LAC>IND
+ESPN players 318 | league players 472 | matched 305 | qualified 261 | most games 30
+moves: 209 up 90 down 119
+UP   Trevon Brazile 69>77 (25g), Yaxel Lendeborg 73>80 (28g), Brayden Burries 73>80 (30g), Corey Kispert 68>74 (21g), Buddy Hield 64>70 (26g), Walter Clayton 62>68 (26g), Charles Bassey 60>66 (26g), Cedric Coward 69>75 (29g), Cam Spencer 73>79 (30g), Javon Small 65>71 (22g)
+DOWN Bilal Coulibaly 76>70 (28g), Alex Sarr 82>76 (28g), Scoot Henderson 79>73 (28g), Mikal Bridges 82>76 (28g), Rudy Gobert 83>77 (27g), Toumani Camara 76>71 (28g), Anfernee Simons 75>70 (28g), Jaylen Wells 76>71 (30g), DeMar DeRozan 82>77 (24g), Aaron Gordon 82>77 (23g)
+Ty Jerome 79 > 81 (19 games, 21.894737 ppg)
 ages set from birth dates: 0
-written: 149 ratings changed
-G League players 437
+written: 151 ratings changed
+G League players 458
 overseas, removed: none
-G League adds 1: Markelle Fultz 64
-written: free agents now 30
+G League adds 2: Monte Morris 66, Dalano Banton 62
+written: free agents now 33
 2027: nothing to do
