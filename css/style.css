@@ -1181,7 +1181,9 @@ body.no-assoc-nav .nm-tab[data-grp="MY TEAM"], body.no-assoc-nav .nm-tab[data-gr
 .home-guide a { color: var(--gold2, #e7c75a); }
 .home-links { color: var(--text2, #c9c2b0); line-height: 2; }
 @media (max-width: 600px) { .home-guide { margin-top: 28px; padding-top: 20px; font-size: 16px; } .home-guide h1 { font-size: 26px; } .home-guide h2 { font-size: 20px; } }
-/* the featured tile (Online Tournament): first on the main menu, full width, a tag and a play button */
+/* Online Tournament: its own full row, right under the Daily */
+.mm .mm-grid .mtile.mt-online { grid-column: 1 / -1; grid-row: span 1; min-height: 0; }
+/* the featured tile (the Daily): first on the main menu, full width, a tag and a play button */
 .mm .mm-grid .mtile.mt-feat { grid-column: 1 / -1; grid-row: span 1; min-height: 150px; position: relative; }
 .mtile .mt-tag { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 999px; background: var(--gold, #c9a227); color: var(--n131009, #131009); font: 700 11px/1.2 var(--display, Oswald, sans-serif); letter-spacing: .12em; }
 .mtile .mt-cta { white-space: nowrap; align-self: flex-start; margin-top: 10px; padding: 8px 16px; border: 1px solid var(--gold2, #e7c75a); border-radius: 4px; color: var(--gold2, #e7c75a); font: 700 14px/1 var(--display, Oswald, sans-serif); letter-spacing: .14em; }

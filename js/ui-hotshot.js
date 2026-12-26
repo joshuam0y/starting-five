@@ -274,5 +274,6 @@
   P.puffer = function (app, arg) { location.replace('#/hotshot' + (arg ? '/' + arg : '')); };
   P.puffer.hidden = true;
   P.hotshot.navLabel = 'Hot Shot';
+  P.hotshot.hidden = !UI.SHOW_HOTSHOT;   // js/ui-hub.js turns it on
   P.hotshot.navDesc = 'Name a player and pass the ball before the hidden clock runs out';
 })();

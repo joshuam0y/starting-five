@@ -83,7 +83,7 @@
     ['LEAGUE', [['league', 'League Home'], ['news', 'News'], ['awards', 'Awards'], ['history', 'History'], ['records', 'Records'], ['history/franchise', 'Franchise History']],
       [['news/transactions', 'Transactions'], ['awardshow', 'Awards Show'], ['retirements', 'Retirements'], ['classes', 'Draft Classes'], ['top20', 'Top 20'], ['teams', 'All Teams']]],
     ['MODES', [['daily', 'Daily'], ['ranked', 'Ranked'], ['challenge/vs', 'Head to Head'], ['challenge/tournament', 'Tournament'], ['challenge', 'Season Mode']].concat(window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? [['vault', 'The Vault']] : []),
-      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['hotshot', 'Hot Shot'], ['fantasy', 'Fantasy Draft']]],
+      [['new', 'New League'], ['challenge/tournament/online', 'Online Tournament'], ['fantasy', 'Fantasy Draft']].concat(UI.SHOW_HOTSHOT ? [['hotshot', 'Hot Shot']] : [])],
     ['GAME', [['home', 'Main Menu'], ['saves', 'Saves'], ['settings', 'Settings'], ['me', 'My Profile']], [['commish', 'Commissioner']]]
   ];
   const INFO = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
