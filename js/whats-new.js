@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 789, t: 'Easier on phones: nothing covers the buttons, names or prices, text is bigger, and sharing your Daily score is one tap.' },
   { v: 786, t: 'The Daily leads the main menu, with Online Tournament right under it. Hot Shot is taking a break.' },
   { v: 784, t: 'Every past Daily now has its own page: the ten players, the best score and one way to bid for it. Plus new strategy guides, team and season summaries, and we are on YouTube.' },
   { v: 783, t: 'Smoother feel: a search button in the top bar, a Menu that opens from its button, sliding tabs, springy switches, hold to quit, and a heart to favorite any player.' },

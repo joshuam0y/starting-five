@@ -99,8 +99,11 @@
     const thB = UI.$('#mmTheme', app);
     const thLabel = () => { if (thB) thB.textContent = 'LIGHT MODE: ' + (window.THEME.get() === 'light' ? 'ON' : 'OFF'); };
     if (thB) thB.addEventListener('click', () => { window.THEME.set(window.THEME.get() === 'light' ? 'dark' : 'light'); thLabel(); });
+    // launch cards wait until this visitor has finished a Daily: a first visit gets the menu, nothing over it
+    const finishedDaily = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^a13-rk-d-\d{4}-/.test(k) && !/-rv$/.test(k) && (JSON.parse(localStorage.getItem(k)) || {}).fin) return true; } } catch (e) { /* private mode */ } return false; };
+    const promo = finishedDaily() && !/^#\/daily/.test(location.hash);
     // one-time card for the Vault launch
-    if (UI.introCard && window.VAULT_RULES && window.VAULT_RULES.LAUNCHED) {
+    if (promo && UI.introCard && window.VAULT_RULES && window.VAULT_RULES.LAUNCHED) {
       const vt = (l, gold) => `<span class="ic-tile${gold ? ' hot' : ''}"><b>${l}</b></span>`;
       UI.introCard({
         key: 'the-vault', kicker: 'NEW', title: 'THE VAULT',
@@ -110,7 +113,7 @@
       });
     }
     // one-time card for the light mode launch (skipped when already in light mode)
-    if (thB && UI.introCard && window.THEME.get() !== 'light') {
+    if (promo && thB && UI.introCard && window.THEME.get() !== 'light') {
       const tile = (l, gold) => `<span class="ic-tile${gold ? ' hot' : ''}"><b>${l}</b></span>`;
       UI.introCard({
         key: 'light-mode', kicker: 'NEW', title: 'LIGHT MODE',

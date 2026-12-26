@@ -86,7 +86,7 @@ write('daily/archive/', shell('/daily/archive/', 'Daily Archive: Every Past Boar
 
 // ---------- the hub ----------
 const L = boards[boards.length - 1];
-const hero = `<section class="pg-hero dl-hero"><div class="pg-in"><small>THE DAILY | #${D.dayNo(L.day)} IS IN THE BOOKS</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
+const hero = `<section class="pg-hero dl-hero"><div class="pg-in"><small data-daily-no="${D.START}">TODAY'S DAILY IS LIVE</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
 <p>One auction a day, the same for everyone. Can you build the best five? <span class="pg-next" data-next-daily>A new board at midnight Pacific</span></p>
 <div class="pg-hero-btns"><a class="pg-btn gold big" id="dailyPlay" href="/#/daily">PLAY TODAY'S DAILY</a><a class="pg-btn big" href="/daily/archive/">PAST BOARDS</a></div></div></section>`;
 const hub = `<h2 class="pg-h2 first">LAST BOARD: ${esc(L.info.title)}</h2>

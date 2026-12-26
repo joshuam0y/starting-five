@@ -886,7 +886,7 @@
 .tc-ar:disabled { opacity: .3; }
 .tc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
 .tc-name { font-family: var(--display); letter-spacing: .06em; font-size: 18px; color: var(--nf2ead8); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-dock { position: sticky; bottom: calc(var(--mb-h, var(--bar-h, 56px)) + 6px); z-index: 20; margin: 14px -4px 0; padding: 0; }
+.vs-dock { margin: 14px 0 0; padding: 0; }   /* after the setup, never over an input */
 .vs-dock-in { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(5, 5, 5, .96); border: 1px solid var(--gold); box-shadow: 0 -8px 24px rgba(0, 0, 0, .55); }
 .vs-ready { display: flex; gap: 8px; flex: 1 1 260px; min-width: 0; }
 .vs-rd { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text2); cursor: pointer; text-align: left; }
@@ -1724,3 +1724,31 @@ a.pr-i:hover { border-color: var(--gold); }
 .ss-champ .ss-big { font-size: clamp(48px, 13vw, 92px); letter-spacing: .06em; }
 .ss-vs .logo { filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .6)); }
 .ss-score b { font-size: 76px; }
+
+/* setup and result pages: their buttons sit in the page, so nothing covers an input, a room code or a price */
+.ch-go.dl-go, .vs-setup .ch-go, .tn-entry .ch-go { position: static; box-shadow: none; padding: 0; background: none; }
+.dl-go { margin: 12px 0; }
+.dl-go .btn { flex: 1 1 200px; min-height: 52px; display: flex; align-items: center; justify-content: center; }
+.tn-need { margin: 0 0 8px; font-size: 14px; color: var(--gold2); }
+.tn-entry .btn:disabled, .auc-go .btn:disabled { opacity: 1; background: var(--bg3); border-color: var(--line2); color: var(--text2); }
+.auc-go .btn:disabled small { opacity: 1; }
+#pfGuest::placeholder { color: color-mix(in srgb, var(--text2) 78%, var(--bg)); opacity: 1; }
+.rk-house li small, .rk-house .vs-side-h small { font-size: 11px; }
+.auc-rt { display: grid; justify-items: center; gap: 2px; flex: none; }
+.auc-info .auc-rt small { font-size: 10px; letter-spacing: .08em; line-height: 1; }
+.auc-keep { font-size: 12px; line-height: 1.25; color: var(--text2); }
+@media (max-width: 560px) {
+  /* the theme gets the full width on one line, then the title and the buttons */
+  .dl-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .dl-top > div { display: contents; }
+  .dl-top .ch-top-k { grid-column: 1 / -1; letter-spacing: .12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-date { display: none; }
+  .tn-entry #tnCode { font-size: 24px; min-height: 0; height: 52px; padding-top: 0; padding-bottom: 0; }
+  .rk-fcards .rk-fc b, .rk-fstat .rk-fc b { font-size: 11px; line-height: 1.15; letter-spacing: 0; white-space: normal; overflow-wrap: anywhere; min-height: 2.3em; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .rk-fcards .rk-fc b { letter-spacing: -.02em !important; hyphens: manual; overflow-wrap: break-word; }
+  .rk-fcards .rk-fc { padding-left: 0; padding-right: 0; }
+  .rk-fcards { gap: 3px; }
+  .rk-score:has(.rk-fcards) { padding-left: 8px; padding-right: 8px; }
+  .rk-fb { padding-left: 9px; padding-right: 9px; }
+  .rk-fc em, .rk-fc s, .rk-fc u, .rk-fstat .rk-fc u { font-size: 11px; letter-spacing: .02em; }
+}

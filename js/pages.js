@@ -7,6 +7,12 @@
   const show = id => { tabs.forEach(b => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $$('[data-panel]').forEach(p => p.classList.toggle('on', p.dataset.panel === id)); };
   tabs.forEach(b => b.addEventListener('click', () => { show(b.dataset.tab); try { history.replaceState(null, '', '#' + b.dataset.tab); } catch (e) { /* file:// */ } }));
   const h = location.hash.slice(1); if (h && tabs.some(b => b.dataset.tab === h)) show(h);
+  // today's Daily number, counted from #1 on the Pacific calendar like the game does (js/ui-ranked.js dayNo)
+  const no = document.querySelector('[data-daily-no]');
+  if (no) {
+    const put = () => { const pt = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); no.textContent = 'DAILY #' + (Math.round((Date.parse(pt) - Date.parse(no.dataset.dailyNo)) / 864e5) + 1) + ' IS LIVE'; };
+    put(); setInterval(put, 30000);
+  }
   // the next Daily: midnight Pacific
   const nx = document.querySelector('[data-next-daily]');
   if (nx) {

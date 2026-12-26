@@ -167,8 +167,9 @@
       const t = document.createElement('textarea'); t.value = all; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
       let ok = false; try { ok = document.execCommand('copy'); } catch (x) { /* no copy */ } t.remove();
       UI.toast(ok ? 'Copied. Paste it anywhere.' : all);
+      return ok;
     }
-    return 'copied';
+    return true;
   }
 
   // ---------- the daily streak: counted from the daily auctions you finished on this device (so earlier plays count too) ----------
@@ -882,7 +883,17 @@
   }
   const TIERKEY = { 'THE BEST POSSIBLE': 'best', 'LEGENDARY': 'legend', 'ELITE': 'elite', 'ALL STAR': 'allstar', 'STARTER LEVEL': 'starter', 'ROLE PLAYERS': 'role' };   // each tier has its own colour
   // the five player cards (face, last name, position, team chip, season, overall): in the reveal they flip in and count up, on the result pages they just sit there
-  const fiveCards = (five, still) => `<div class="rk-fcards${still ? ' rk-fstat' : ''}">${five.map(p => `<div class="rk-fc${still ? ' in' : ''}" style="--c1:${esc((p.colors || ['#d4af37'])[0])}"><div class="rk-ff">${UI.faceImg(p, (p.colors || ['#d4af37'])[0])}</div><b>${esc(String(p.name).split(' ').slice(-1)[0])}</b><em>${esc(C.posLabel(p))}</em><u>${esc(p.team || '')}</u><s>${p.season ? esc("'" + String(p.season - 1).slice(2) + '-' + String(p.season).slice(2)) : ''}</s><i class="ch-ovr ${UI.ovrClass(ovrOf(p))}" data-o="${esc(ovrOf(p))}">${still ? esc(ovrOf(p)) : 0}</i></div>`).join('')}</div>`;
+  const lastName = n => { const w = String(n).split(' '); return w.slice(w.length > 2 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(w[w.length - 1]) ? -2 : -1).join(' ').replace(/[^\s-]{12,}/g, x => x.slice(0, Math.ceil(x.length / 2)) + '\u00AD' + x.slice(Math.ceil(x.length / 2))); };   // a very long name can break in the middle
+  const fiveCards = (five, still) => `<div class="rk-fcards${still ? ' rk-fstat' : ''}">${five.map(p => `<div class="rk-fc${still ? ' in' : ''}" style="--c1:${esc((p.colors || ['#d4af37'])[0])}"><div class="rk-ff">${UI.faceImg(p, (p.colors || ['#d4af37'])[0])}</div><b>${esc(lastName(p.name))}</b><em>${esc(C.posLabel(p))}</em><u>${esc(p.team || '')}</u><s>${p.season ? esc("'" + String(p.season - 1).slice(2) + '-' + String(p.season).slice(2)) : ''}</s><i class="ch-ovr ${UI.ovrClass(ovrOf(p))}" data-o="${esc(ovrOf(p))}">${still ? esc(ovrOf(p)) : 0}</i></div>`).join('')}</div>`;
+  // the result page's share button: it says COPIED for a moment, and the toast sits clear of the button row
+  async function sharePage(btn, run) {
+    const t = document.getElementById('toast'), bar = btn.closest('.ch-go').getBoundingClientRect();
+    if (t) { const room = bar.top - 130 > 0; t.style.bottom = room ? (window.innerHeight - bar.top + 10) + 'px' : 'auto'; t.style.top = room ? '' : (bar.bottom + 10) + 'px'; setTimeout(() => { t.style.bottom = t.style.top = ''; }, 3200); }
+    btn.disabled = true;
+    const ok = await run();
+    btn.disabled = false;
+    if (ok) { btn.textContent = 'COPIED'; setTimeout(() => { btn.textContent = 'SHARE YOUR SCORE'; }, 2500); }
+  }
   // the result reveal popup: five cards, score, percent, rank stamp, share. Used by the finished game and by the 'already played' screen
   function resultPop(o) {
     const { app, era, day, TH, five, score, pct, byId, doShare } = o;
@@ -927,19 +938,19 @@
           ov.addEventListener('click', e => { if (!ov.classList.contains('done') && !e.target.closest('button:not(#fSkip)')) finish(); });
         }
       }
-      if (!isP) ov.querySelector('#popShare').addEventListener('click', async () => { const b = ov.querySelector('#popShare'); b.disabled = true; try { await doShare(b); } catch (e) { /* closes anyway */ } b.textContent = 'COPIED'; b.disabled = true; setTimeout(shut, 1000); });
+      if (!isP) ov.querySelector('#popShare').addEventListener('click', async () => { const b = ov.querySelector('#popShare'); b.disabled = true; let ok = false; try { ok = await doShare(b); } catch (e) { /* not copied */ } b.disabled = false; if (ok) b.textContent = 'COPIED'; });
   }
 
   function remoteDone(app, day, sv) {
     const TH = THEME[day].info, pct = sv.pct;
     const pool = (THEME[day] && THEME[day].pool) || [], byId = {}; pool.forEach(p => { byId[p.id] = p; });
     const five = (sv.names || []).map(n => pool.find(p => p.name === n)).filter(Boolean);   // the five players are looked up in the day's ten
-    app.innerHTML = `<div class="ch-top"><div><div class="ch-top-k">DAILY #${dayNo(day)} | ${esc(day)} | ${esc(TH.title)}</div><div class="ch-top-t">YOU ALREADY PLAYED TODAY</div></div><a class="btn btn-small" href="#/daily">BACK</a></div>
+    app.innerHTML = `<div class="ch-top dl-top"><div><div class="ch-top-k">DAILY #${dayNo(day)}<span class="dl-date"> | ${esc(day)}</span> | ${esc(TH.title)}</div><div class="ch-top-t">YOU ALREADY PLAYED TODAY</div></div><a class="btn btn-small" href="#/daily">BACK</a></div>
       <section class="rk-score">${five.length === 5 ? fiveCards(five, true) : ''}<small>YOUR LINEUP SCORE</small><b>${Number(sv.score).toFixed(1)}</b>${pct == null ? '' : `<div class="rk-pct"><b>${pct.toFixed(1)}%</b> OF A PERFECT FIVE</div>`}<div class="rk-streak" id="rkStreak"></div><div class="rk-tier on rk-tier-pg" id="rkTierPg"></div><div class="rk-std" id="rkReach"></div><div class="rk-std" id="rkStd"></div>${five.length === 5 ? '' : '<span class="muted">' + (sv.names ? esc(sv.names.join(', ')) : 'Played on another device.') + '</span>'}</section>
-      <div class="ch-go"><a class="btn btn-gold" href="#/daily">SEE THE BOARD</a>${pct == null ? '' : '<button type="button" class="btn" id="dlShare">SHARE YOUR SCORE</button>'}</div>${pct == null ? '' : sqKey(sv.ovrs)}`;
+      <div class="ch-go dl-go">${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SHARE YOUR SCORE</button>'}<a class="btn" href="#/daily">SEE THE BOARD</a></div>${pct == null ? '' : sqKey(sv.ovrs)}`;
     const sk = streakNow(), el = UI.$('#rkStreak', app); if (el && sk.n) el.innerHTML = '<b>' + sk.n + '</b> DAY DAILY STREAK';
-    const doShare = async btn => { if (btn) btn.disabled = true; await shareCard({}, dailyShareText(day, TH.title, sv.ovrs, pct), '#/daily'); if (btn) btn.disabled = false; };
-    const sh = UI.$('#dlShare', app); if (sh) sh.addEventListener('click', () => doShare(sh));
+    const doShare = () => shareCard({}, dailyShareText(day, TH.title, sv.ovrs, pct), '#/daily');
+    const sh = UI.$('#dlShare', app); if (sh) sh.addEventListener('click', () => sharePage(sh, doShare));
     // the same reveal as right after a game, rebuilt from the saved names: the five players are looked up in the day's ten
     if (pct != null && five.length === 5 && sv.score != null) resultPop({ app, era: 'ALL', day, TH, five, score: Number(sv.score), pct, byId, doShare });
     UI.profile.rpc('daily_stats', { p_day: day }).then(t => {
@@ -1012,7 +1023,7 @@
         <ol class="vs-auc-won">${won.map(w => `<li>${w.p ? '<b class="ch-ovr ' + UI.ovrClass(ovrOf(w.p)) + '">' + esc(ovrOf(w.p)) + '</b> ' : ''}${esc(w.p ? w.p.name : '?')}${w.p ? ' <small class="muted">' + esc(C.posLabel(w.p)) + (w.p.team ? ' | ' + esc(w.p.team) : '') + (w.p.season ? " '" + String(w.p.season - 1).slice(2) + '-' + String(w.p.season).slice(2) : '') + '</small>' : ''} <small class="muted">${money(w.price || 0)}</small></li>`).join('') || '<li class="muted">Nobody yet</li>'}</ol></div>`;
     };
     const TH = (THEME[day] || {}).info || { title: era === 'ALL' ? 'ALL-TIME' : eraName(era), kind: '' }, isPr = day.indexOf('practice:') === 0, prKey = isPr ? day.slice(9, day.lastIndexOf(':')) : '';
-    const hdr = `<div class="ch-top"><div><div class="ch-top-k">${isPr ? prTag(day) : 'DAILY #' + dayNo(day) + ' | ' + esc(day)} | ${esc(TH.title)}</div><div class="ch-top-t">${st.done ? 'YOUR FIVE IS SET' : 'PLAYER ' + (st.i + 1) + ' OF ' + st.ids.length}</div></div><span class="ch-top-acts">${st.done ? '' : '<button type="button" class="btn btn-small" id="aucHelp" aria-label="How to play">RULES</button>'}<a class="btn btn-small" href="${isPr ? '#/daily/practice' : '#/daily'}">BACK</a></span></div>`;
+    const hdr = `<div class="ch-top dl-top"><div><div class="ch-top-k">${isPr ? prTag(day) : 'DAILY #' + dayNo(day) + '<span class="dl-date"> | ' + esc(day) + '</span>'} | ${esc(TH.title)}</div><div class="ch-top-t">${st.done ? 'YOUR FIVE IS SET' : 'PLAYER ' + (st.i + 1) + ' OF ' + st.ids.length}</div></div><span class="ch-top-acts">${st.done ? '' : '<button type="button" class="btn btn-small" id="aucHelp" aria-label="How to play">RULES</button>'}<a class="btn btn-small" href="${isPr ? '#/daily/practice' : '#/daily'}">BACK</a></span></div>`;
     if (st.done) {
       stopClock();
       countPlay(key, isPr ? 'practice' : 'daily', TH.key || prKey, TH.title);
@@ -1021,13 +1032,14 @@
       const pct = score != null && perfectScore > 0 ? Math.min(100, 100 * score / perfectScore) : null;
       app.innerHTML = `${hdr}
         <section class="rk-score">${fiveCards(five, true)}<small>YOUR LINEUP SCORE</small><b>${score == null ? '-' : score.toFixed(1)}</b>${pct == null ? '' : `<div class="rk-pct"><b>${pct.toFixed(1)}%</b> OF A PERFECT FIVE</div>`}${!isPr && beatLine(day, pct) ? '<div class="dy-beat-res">' + esc(beatLine(day, pct)) + '</div>' : ''}<div class="rk-streak" id="rkStreak"></div><div class="rk-tier on rk-tier-pg" id="rkTierPg"></div><div class="rk-std" id="rkReach"></div><div class="rk-std" id="rkStd"></div><span class="muted">The house scored ${hs == null ? '-' : hs.toFixed(1)}. ${score != null && hs != null ? (score > hs ? 'You beat the house.' : score < hs ? 'The house won this one.' : 'A tie.') : ''}</span></section>
+        <div class="ch-go dl-go">${isPr ? `<a class="btn btn-gold" href="#/daily/practice/${esc(prKey)}/${Date.now()}">PLAY AGAIN</a><a class="btn" href="#/daily/practice">ARCHIVE</a>` : `${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SHARE YOUR SCORE</button>'}<a class="btn" href="#/daily">SEE THE BOARD</a>`}</div>
         <details class="rk-det rk-house"><summary>WHAT EACH PLAYER COST, AND THE HOUSE'S FIVE</summary><div class="vs-sides vs-compact">${sideBox(0, 'YOU')}${sideBox(1, 'THE HOUSE')}</div></details>
         <div id="rkSub" class="rkn"><span class="muted">Sending your score...</span></div>
         <div id="rkFr"></div>
-        <div class="ch-go">${isPr ? `<a class="btn btn-gold" href="#/daily/practice/${esc(prKey)}/${Date.now()}">PLAY AGAIN</a><a class="btn" href="#/daily/practice">ARCHIVE</a>` : `<a class="btn btn-gold" href="#/daily">SEE THE BOARD</a>${pct == null ? '' : '<button type="button" class="btn" id="dlShare">SHARE YOUR SCORE</button>'}`}</div>${!isPr && pct != null ? sqKey(five.map(ovrOf)) : ''}`;
+        ${!isPr && pct != null ? sqKey(five.map(ovrOf)) : ''}`;
       const dsh = UI.$('#dlShare', app);
-      const doShare = async btn => { btn.disabled = true; const r = await shareCard({ k: 'DAILY #' + dayNo(day), title: 'OF A PERFECT FIVE', color: '#d4af37', big: pct.toFixed(1) + '%', sub: TH.title, name: UI.profile.account() || '' }, dailyShareText(day, TH.title, five.map(ovrOf), pct), '#/daily'); btn.disabled = false;  };
-      if (dsh) dsh.addEventListener('click', () => doShare(dsh));
+      const doShare = () => shareCard({ k: 'DAILY #' + dayNo(day), title: 'OF A PERFECT FIVE', color: '#d4af37', big: pct.toFixed(1) + '%', sub: TH.title, name: UI.profile.account() || '' }, dailyShareText(day, TH.title, five.map(ovrOf), pct), '#/daily');
+      if (dsh) dsh.addEventListener('click', () => sharePage(dsh, doShare));
         if (pct != null) resultPop({ app, era, day, TH, five, score, pct, byId, doShare });   // the result pops up with the share button every time this screen opens
       const paintStreak = () => { const sk = UI.$('#rkStreak', app), n = streakNow(); if (sk && n.n) sk.innerHTML = '<b>' + n.n + '</b> DAY DAILY STREAK' + (n.best > n.n ? ' | BEST ' + n.best : ''); };
       paintStreak();
@@ -1072,7 +1084,7 @@
     const min = st.price + A.raise, max = C.aucMax(st, 0);
     if (DB.i !== st.i || DB.price !== st.price || DB.amt < min || DB.amt > max) { DB.i = st.i; DB.price = st.price; DB.amt = min; }
     const slots = i => Array.from({ length: per }, (_, k) => { const id = st.won[i][k]; const x = id && st.log.filter(l => l.id === id)[0]; return id ? `<li class="on"><span>${byId[id] ? '<b class="auc-ov ch-ovr ' + UI.ovrClass(ovrOf(byId[id])) + '">' + esc(ovrOf(byId[id])) + '</b>' : ''}${esc(byId[id] ? byId[id].name : '?')}${byId[id] && byId[id].season ? ' <small class="auc-yr">' + esc("'" + String(byId[id].season - 1).slice(2) + "-'" + String(byId[id].season).slice(2)) + '</small>' : ''}</span><b>${money(x ? x.price : 0)}</b></li>` : '<li class="empty"><span>OPEN</span></li>'; }).join('');
-    const side = (i, cls, name) => `<aside class="auc-side ${cls}${st.turn === i ? ' turn' : ''}${st.holder === i ? ' holds' : ''}"><div class="auc-who"><small>${name}</small><b class="auc-cash">${money(A.budget - st.spent[i])}</b><small>${st.won[i].length} OF ${per} SPOTS</small></div><ol class="auc-slots">${slots(i)}</ol></aside>`;
+    const side = (i, cls, name) => `<aside class="auc-side ${cls}${st.turn === i ? ' turn' : ''}${st.holder === i ? ' holds' : ''}"><div class="auc-who"><small>${name}</small><b class="auc-cash">${money(A.budget - st.spent[i])}</b><small>${st.won[i].length} OF ${per} SPOTS</small>${i === 0 && per - st.won[0].length > 1 ? '<span class="auc-keep">Keep $1 for each open spot</span>' : ''}</div><ol class="auc-slots">${slots(i)}</ol></aside>`;
     if (!st.until) st.until = Date.now() + DAILY_CLOCK * 1000;
     const quick = [A.raise, 2, 5].filter((v, k, a2) => a2.indexOf(v) === k && v >= A.raise).map(v => ({ to: v, label: '+' + money(v) })).filter(x => st.price + x.to <= max);
     const tm = cur.colors || null;
@@ -1081,7 +1093,7 @@
         <main class="auc-stage">
           ${UI.timerBar(st.until, DAILY_CLOCK)}
           <section class="auc-card"><div class="auc-face">${UI.faceImg(cur, '#555')}</div>
-            <div class="auc-info"><small>UP FOR BID</small><div class="auc-nm"><b class="ch-ovr auc-ovr ${UI.ovrClass(cur.ovr)}" title="Rating">${esc(cur.ovr)}</b><h2>${esc(cur.name)}</h2></div><p>${esc(C.posLabel(cur))}${cur.season ? ' | \'' + String(cur.season - 1).slice(2) + '-\'' + String(cur.season).slice(2) : ''}${(() => { const tn = C.teamNick(cur.season, cur.from || cur.team); return tn ? ' | ' + esc(tn) : ''; })()}</p></div>
+            <div class="auc-info"><small>UP FOR BID</small><div class="auc-nm"><span class="auc-rt"><b class="ch-ovr auc-ovr ${UI.ovrClass(cur.ovr)}">${esc(cur.ovr)}</b><small>RATING</small></span><h2>${esc(cur.name)}</h2></div><p>${esc(C.posLabel(cur))}${cur.season ? ' | \'' + String(cur.season - 1).slice(2) + '-\'' + String(cur.season).slice(2) : ''}${(() => { const tn = C.teamNick(cur.season, cur.from || cur.team); return tn ? ' | ' + esc(tn) : ''; })()}</p></div>
             <div class="auc-price"><small>${st.holder === 0 ? 'YOU HOLD' : 'THE HOUSE HOLDS'}</small><b>${money(st.price)}</b></div></section>
           ${mine && !canRaise ? `<div class="auc-bid"><div class="auc-broke"><b>YOU CAN'T TOP ${money(st.price)}</b><span>You have ${money(A.budget - st.spent[0])}${per - st.won[0].length > 1 ? ' and must keep ' + money((per - st.won[0].length - 1) * A.start) + ' for your other open spots' : ''}, so the most you can bid is ${money(Math.max(0, max))}.</span></div><div class="auc-go"><button type="button" class="btn btn-big" disabled>BID<small>can't top ${money(st.price)}</small></button><button type="button" class="btn btn-gold btn-big" id="aucPass">PASS<small>${st.holder === 0 ? 'You get him' : 'The house gets him'} for ${money(st.price)}</small></button></div></div>` : `
           <div class="auc-bid"><div class="auc-step"><button type="button" class="btn" id="aucDown"${DB.amt - A.raise < min ? ' disabled' : ''}>&minus;</button><div class="auc-amt"><small>YOUR BID</small><b>${money(DB.amt)}</b></div><button type="button" class="btn" id="aucUp"${DB.amt + A.raise > max ? ' disabled' : ''}>+</button></div>
@@ -1568,7 +1580,7 @@
       const show = async (kind, quiet) => {
         curTab = kind;
         app.querySelectorAll('#dyTabs [data-bt]').forEach(b => b.classList.toggle('btn-gold', b.dataset.bt === kind));
-        if (kind === 'today') { put(todayTbl(rows) || msg('No scores yet today.')); return; }
+        if (kind === 'today') { put(todayTbl(rows) || msg(!rows ? 'The board did not load. Try again in a moment.' : st && st.played ? st.played + ' played today. ' + (signed ? 'Finish your Daily to appear on the board.' : 'Sign in to appear on the board.') : 'No scores yet today.')); return; }
         if (kind === 'friends') {
           if (!signed) { board.innerHTML = msg('Sign in to see how your friends did.'); return; }
           if (!quiet) board.innerHTML = msg('Loading...');
@@ -1604,7 +1616,7 @@
         try { n = await UI.profile.rpc('daily_stats', { p_day: day }); } catch (e) { /* try again next time */ }
         try { r = await UI.profile.rpc('lb_daily', { p_day: day, p_era: 'ALL', p_region: null, p_limit: 100 }); } catch (e) { /* try again next time */ }
         if (!body.isConnected) return;
-        if (n && n.played) { const el = body.querySelector('.rk-stat'); if (el) el.outerHTML = statHtml(n); }
+        if (n && n.played) { st = n; const el = body.querySelector('.rk-stat'); if (el) el.outerHTML = statHtml(n); }
         const fresh = r ? Math.max(0, r.length - (rows || []).length) : 0;
         if (r) rows = r;
         await show(curTab, true);

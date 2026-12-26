@@ -573,11 +573,11 @@
       <section class="ch-hero"><div class="ch-hero-k">ONLINE TOURNAMENT</div><h1 class="ch-hero-t">EVERYONE, YOUR OWN PHONE.</h1>
         <p class="ch-hero-p">Four or eight teams. One phone hosts and runs the bracket, everyone else joins with a room code. You all draft at the same time on your own phones, then watch every game together.</p></section>
       <div id="tnNet">${netBar()}</div>
-      <div class="ch-setup tn-setup">
-        ${UI.profile.bar()}
-        <div class="ch-step"><div class="ch-step-k">2 | HOST A ROOM</div>
+      <div class="ch-setup tn-setup tn-entry">
+        ${UI.profile.bar(1)}
+        <div class="ch-step"><div class="ch-step-k">2 | HOST A ROOM</div>${name ? '' : '<p class="tn-need">Enter a name first</p>'}
           <div class="ch-go"><button type="button" class="btn btn-gold btn-big" id="tnHost"${name ? '' : ' disabled'}>HOST A ROOM</button>${saved && saved.code ? '<button type="button" class="btn" id="tnResume">RESUME YOUR ROOM ' + esc(saved.code) + '</button>' : ''}</div></div>
-        <div class="ch-step"><div class="ch-step-k">3 | OR JOIN ONE</div>
+        <div class="ch-step"><div class="ch-step-k">3 | OR JOIN ONE</div>${name ? '' : '<p class="tn-need">Enter a name first</p>'}
           <div class="vs-join"><label class="field"><span>ROOM CODE</span><input id="tnCode" maxlength="5" placeholder="ABCDE" value="${esc(PEND || '')}" autocomplete="off" autocapitalize="characters"></label><button type="button" class="btn btn-gold" id="tnJoin"${name ? '' : ' disabled'}>JOIN</button><button type="button" class="btn" id="tnWatchBtn">WATCH INSTEAD</button></div>
           ${room && room.code ? '<div class="ch-go"><button type="button" class="btn" id="tnRejoin">REJOIN ROOM ' + esc(room.code) + '</button></div>' : ''}</div>
         <div class="ch-go"><a class="btn" href="#/challenge/tournament">ONE PHONE INSTEAD</a><a class="btn" href="#/home">HOME</a></div>

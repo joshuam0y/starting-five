@@ -1193,3 +1193,13 @@ body.no-assoc-nav .nm-tab[data-grp="MY TEAM"], body.no-assoc-nav .nm-tab[data-gr
   .mm .mm-grid .mtile.mt-feat .mt-tag { position: static; grid-area: tag; justify-self: start; font-size: 10px; padding: 2px 8px; }
   .mm .mm-grid .mtile.mt-feat .mt-cta { grid-area: cta; justify-self: start; margin-top: 8px; padding: 7px 14px; font-size: 13px; }
 }
+
+/* phones: readable menu subtitles and full size tap targets in the top bar */
+@media (max-width: 560px) {
+  .mm .mm-grid .mt-s, .mm .mm-grid .mt-hero .mt-s, .mm .mm-grid .mt-tn .mt-s, .mm .mm-k { font-size: 12px; }
+  .mm .mm-grid .mt-daily .mt-s { font-size: 13px; }
+}
+@media (max-width: 900px) {
+  .topbar .mo-sx, .topbar .gd-help-btn { width: 44px; height: 44px; }
+  .topbar .pf-chip { min-height: 44px; }
+}

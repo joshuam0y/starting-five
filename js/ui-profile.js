@@ -47,10 +47,10 @@
       else { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k); } } catch (e) { /* none */ } done(); }
     },
     // the card for the top of a multiplayer screen
-    bar() {
+    bar(step) {   // step: this card's number when the page counts its steps
       const n = P.account(), g = P.name();
-      if (n) return `<div class="ch-step pf-bar"><div class="ch-step-k">SIGNED IN</div><div class="pf-row"><span class="pf-who">${esc(n)}</span><button type="button" class="btn btn-small" data-pf="open">ACCOUNT AND FRIENDS</button></div></div>`;
-      return `<div class="ch-step pf-bar"><div class="ch-step-k">${g ? 'PLAYING AS GUEST' : 'YOUR NAME FOR ONLINE PLAY'}</div><div class="pf-row"><label class="field"><span>NAME</span><input id="pfGuest" maxlength="16" placeholder="3 to 16 letters or numbers" value="${esc(g)}" autocomplete="off"></label><button type="button" class="btn btn-gold" id="pfGuestGo">${g ? 'RENAME' : 'PLAY AS GUEST'}</button></div><div class="pf-row"><span class="muted">No account needed to play with a room code. Sign in to keep your name and add friends.</span><button type="button" class="btn btn-small" data-pf="open">SIGN IN OR CREATE ACCOUNT</button></div><p class="muted pf-err" id="pfGuestErr" hidden></p></div>`;
+      if (n) return `<div class="ch-step pf-bar"><div class="ch-step-k">${step ? step + ' | ' : ''}SIGNED IN</div><div class="pf-row"><span class="pf-who">${esc(n)}</span><button type="button" class="btn btn-small" data-pf="open">ACCOUNT AND FRIENDS</button></div></div>`;
+      return `<div class="ch-step pf-bar"><div class="ch-step-k">${step ? step + ' | ' : ''}${g ? 'PLAYING AS GUEST' : 'YOUR NAME FOR ONLINE PLAY'}</div><div class="pf-row"><label class="field"><span>NAME</span><input id="pfGuest" maxlength="16" placeholder="3 to 16 letters" value="${esc(g)}" autocomplete="off"></label><button type="button" class="btn btn-gold" id="pfGuestGo">${g ? 'RENAME' : 'PLAY AS GUEST'}</button></div><div class="pf-row"><span class="muted">No account needed to play with a room code. Sign in to keep your name and add friends.</span><button type="button" class="btn btn-small" data-pf="open">SIGN IN OR CREATE ACCOUNT</button></div><p class="muted pf-err" id="pfGuestErr" hidden></p></div>`;
     },
     // makes the bar work; onChange() runs after a sign in, a sign out or a rename
     wire(root, onChange) {
