@@ -8,6 +8,7 @@ const none = () => {};
 if (!global.localStorage) global.localStorage = { getItem: () => null, setItem: none, removeItem: none };
 if (!global.location) global.location = { hash: '', search: '' };
 if (!global.addEventListener) global.addEventListener = none;
+if (!global.navigator) global.navigator = { onLine: true };   // Node 20 (the GitHub job) has none
 const doc = global.document, warn = console.warn, si = global.setInterval;
 global.document = { addEventListener: none, querySelector: () => null, getElementById: () => null, createElement: () => ({}), hidden: true };
 console.warn = none; global.setInterval = () => 0;   // the UI file starts its pollers on load; a generator must not
