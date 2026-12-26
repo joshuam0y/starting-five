@@ -1,19 +1,18 @@
 name: Weekly ratings update
 # Every Sunday night (Pacific): move the 2026-27 ratings a little toward real production, rebuild the daily answer keys for the days they take effect,
-# and push them on a branch (ratings/<date>) with an issue for you. The ratings only go live (ratings-apply.yml) once the issue is closed, on or after the effective Wednesday.
+# and push them on a branch (ratings/<date>). ratings-apply.yml puts the branch live on or after the effective Wednesday.
+# The answer key is NOT sent from here: the site still plays the old boards until then, and the server would refuse real scores.
 on:
   schedule:
     - cron: '30 7 * * 1'
   workflow_dispatch:
 permissions:
   contents: write
-  issues: write
 jobs:
   update:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      DAILY_KEY_SECRET: ${{ secrets.DAILY_KEY_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,16 +46,4 @@ jobs:
           git commit -m "Ratings update effective $eff"
           # a newer build for the same Wednesday replaces the old branch (it is rebuilt from today's main, so nothing is lost)
           git push -f -u origin "$branch"
-          gh label create ratings-update --force --color d4af37 || true
-          # send the new answer key to Supabase by itself; only when that does not work is there an issue asking you to paste the SQL
-          if node tools/push-daily-key.js "$eff" 60; then
-            echo "answer key sent, no issue needed"
-            exit 0
-          fi
-          gh issue create --title "Run daily_key.sql before $eff (ratings update)" --label ratings-update --assignee "${{ github.repository_owner }}" --body "A ratings update is ready on the branch ratings/$eff and goes live on **$eff** at 12:05 am Pacific. $(grep -E 'moves:|Ty Jerome' ratings.txt | tr '\n' ' ')
-
-          1. Open https://supabase.com/dashboard/project/feozimahsjhnvlqlkwyh/sql/new
-          2. Paste the contents of https://raw.githubusercontent.com/${{ github.repository }}/$branch/supabase/daily_key.sql and click Run.
-          3. Close this issue. The ratings are applied on or after $eff, once this is closed.
-
-          If this stays open, the ratings do not go live and nothing breaks."
+          echo "ready on $branch; ratings-apply.yml puts it live and sends its answer key"

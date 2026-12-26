@@ -1,14 +1,19 @@
 name: Apply ratings update
-# Merges a ready ratings branch on or after its effective date. If the answer key could not be sent automatically there is an open issue; it waits until that is closed.
+# Puts the newest ready ratings branch live on or after its effective date, then sends the answer key of the boards on main to Supabase.
+# Only boards after today (Pacific) are taken (tools/apply-ratings.js): finished days and today's game never change.
+# Older ratings branches are dropped, because every build is measured from the start of the season and replaces the one before.
+# A merge, push or key that fails turns this run red.
 on:
   schedule:
     - cron: '5 8 * * 3'
-    - cron: '0 10 * * 2'
+    - cron: '0 10 * * 2'    # a second try for a branch that did not make it last Wednesday
   workflow_dispatch:
 permissions:
   contents: write
   issues: write
   pages: write
+concurrency:
+  group: ratings-apply
 jobs:
   apply:
     runs-on: ubuntu-latest
@@ -17,24 +22,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
-      - name: Remind on Tuesday, merge on or after the effective date
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Merge the newest ready branch
         run: |
+          set -euo pipefail
           git config user.name "ratings-bot"
           git config user.email "ratings-bot@users.noreply.github.com"
           today=$(TZ=America/Los_Angeles date +%F)
-          for ref in $(git branch -r --list 'origin/ratings/*' | sed 's#^ *origin/##'); do
-            eff="${ref#ratings/}"
-            issue=$(gh issue list --label ratings-update --state all --search "$eff in:title" --json number,state --jq '.[0] | "\(.number) \(.state)"')
-            num="${issue% *}"; state="${issue#* }"
-            if [ "${{ github.event.schedule }}" = "0 16 * * 2" ]; then
-              if [ "$state" = "OPEN" ]; then gh issue comment "$num" --body "Reminder: run the SQL and close this issue before $eff, or the new ratings do not go live."; fi
-              continue
-            fi
-            if [[ "$today" < "$eff" ]]; then echo "$ref: not before $eff"; continue; fi
-            # an open issue means the SQL still has to be run by hand; no issue means the key was sent automatically
-            if [ "$state" = "OPEN" ]; then gh issue comment "$num" --body "Waiting for the SQL: run it and close this issue, then the new ratings go live."; continue; fi
-            git checkout main && git pull -q
-            git merge --no-edit "origin/$ref" && git push origin main && git push origin --delete "$ref"
-            gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+          ready=()
+          for ref in $(git for-each-ref --sort=refname --format='%(refname:lstrip=3)' 'refs/remotes/origin/ratings/'); do
+            if [[ "${ref#ratings/}" > "$today" ]]; then echo "$ref: not before ${ref#ratings/}"; else ready+=("$ref"); fi
           done
+          if [ "${#ready[@]}" -eq 0 ]; then echo "no ratings branch is ready"; exit 0; fi
+          newest="${ready[${#ready[@]}-1]}"
+          pushed=0
+          for try in 1 2 3; do   # another bot can push to main in between: start again from the new main
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            node tools/apply-ratings.js "origin/$newest" "$today"
+            if git push origin HEAD:main; then pushed=1; break; fi
+            sleep 5
+          done
+          if [ "$pushed" != 1 ]; then echo "::error::could not push $newest to main"; exit 1; fi
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
+          for ref in "${ready[@]}"; do git push origin --delete "$ref"; done
+      - name: Send the answer key of the boards on main
+        if: ${{ !cancelled() }}   # also after a failed merge: the server must match whatever main plays
+        env:
+          DAILY_KEY_SECRET: ${{ secrets.DAILY_KEY_SECRET }}
+        run: |
+          set -euo pipefail
+          git fetch -q origin main
+          git reset -q --hard origin/main
+          from=$(TZ=America/Los_Angeles date -d tomorrow +%F)
+          if node tools/push-daily-key.js "$from" 60; then exit 0; fi
+          gh label create ratings-update --force --color d4af37 || true
+          if [ -z "$(gh issue list --label ratings-update --state open --json number --jq '.[].number')" ]; then
+            gh issue create --title "The daily answer key could not be sent ($from)" --label ratings-update --assignee "${{ github.repository_owner }}" --body "Supabase may refuse real daily scores until its key matches the boards on main. Run the workflow Send the answer key with branch main and first day $from, or run this workflow again. Then close this issue." || true
+          fi
+          exit 1
