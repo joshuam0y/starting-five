@@ -1,9 +1,11 @@
 name: Daily season snapshot
 # Every morning after the last West Coast game: rebuild data/today-2027.js from ESPN (real scores, season totals, injuries,
 # NBA Cup games) so an Association that starts "today" really starts today. Then rebuild the readable pages so the
-# 2026-27 standings match that snapshot. No cache bump: the service worker is network first, and those pages are not in it.
+# 2026-27 standings match that snapshot. The first step publishes the Daily that just ended (daily/ and daily/archive/),
+# on its own commit, so a bad answer from ESPN never holds it back. No cache bump: the service worker is network first, and those pages are not in it.
 on:
   schedule:
+    - cron: '10 8 * * *'    # just after midnight Pacific (12:10 AM in winter, 1:10 AM in summer): only the finished Daily's page
     - cron: '0 10 * * *'    # night only (5 AM Eastern), after the last West Coast game; nothing runs in the daytime
     - cron: '0 11 * * *'    # backups: GitHub often skips or delays scheduled runs; with nothing new a run changes nothing
     - cron: '40 11 * * *'
@@ -11,6 +13,8 @@ on:
 permissions:
   contents: write
   pages: write
+concurrency:
+  group: today-daily   # one run at a time, so two never push over each other
 jobs:
   today:
     runs-on: ubuntu-latest
@@ -21,14 +25,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Rebuild the snapshot
+      - name: Publish the finished Daily
         run: |
-          if ! node tools/update-today.js --write; then echo "ESPN check failed, nothing changed"; exit 0; fi
           git config user.name "today-bot"
           git config user.email "today-bot@users.noreply.github.com"
+          node tools/build-daily-pages.js   # only days that are over in Pacific time
+          git add daily sitemap.xml tools/daily-lines.json
+          if git diff --cached --quiet; then echo "No new Daily to publish"; exit 0; fi
+          git commit -q -m "Daily archive through $(TZ=America/Los_Angeles date -d yesterday +%F)"
+          git pull -q --rebase origin main
+          git push origin main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+      - name: Rebuild the snapshot
+        if: github.event.schedule != '10 8 * * *'
+        run: |
+          if ! node tools/update-today.js --write; then echo "ESPN check failed, nothing changed"; exit 0; fi
           if git diff --quiet -- data/today-2027.js; then echo "No change"; exit 0; fi
           node tools/build-player-pages.js
-          git add data/today-2027.js seasons/2027/index.html teams
+          # every file that generator writes: one left out used to make the pull below fail, and the snapshot was lost
+          git add data/today-2027.js players teams seasons top index.html sitemap.xml
           git commit -q -m "Season snapshot $(TZ=America/New_York date +%F)"
-          git pull -q --rebase origin main && git push origin main
+          git pull -q --rebase origin main
+          git push origin main
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

@@ -4,16 +4,15 @@
 // Run after changing js/ui-info.js, js/whats-new.js or the guides below:  node tools/build-info-pages.js
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'), SITE = 'https://playstartingfive.com', YEAR = new Date().getFullYear();
+const ROOT = path.join(__dirname, '..'), { shell, esc } = require('./page-shell');
 global.window = { UI: { pages: {} } };
+new Function('window', fs.readFileSync(path.join(ROOT, 'js/social.js'), 'utf8'))(global.window);
 new Function('window', fs.readFileSync(path.join(ROOT, 'js/ui-info.js'), 'utf8'))(global.window);
 const INFO = global.window.UI.INFO_PAGES;
 if (!INFO) throw new Error('js/ui-info.js did not expose UI.INFO_PAGES');
 const W = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'js/whats-new.js'), 'utf8'))(W);
 const NEWS = W.WHATS_NEW || [];
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const GUIDES = [['how-to-play', 'How to Play'], ['daily-guide', 'Daily Guide'], ['patch-notes', 'Patch Notes']];
 const INFOS = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
 const TITLE = { about: 'About', faq: 'FAQ', contact: 'Contact', privacy: 'Privacy Policy', terms: 'Terms of Use', disclaimer: 'Disclaimer',
   'how-to-play': 'How to Play', 'daily-guide': 'The Daily: Rules and Strategy', 'patch-notes': 'Patch Notes' };
@@ -28,31 +27,8 @@ const fix = html => html.replace(/href="#\/(about|faq|contact|privacy|terms|disc
 
 function page(k, body, opts) {
   opts = opts || {};
-  const nav = GUIDES.map(([r, l]) => `<a href="/${r}/"${r === k ? ' class="on"' : ''}>${esc(l)}</a>`).join('');
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(TITLE[k])} | Starting Five</title>
-<meta name="description" content="${esc(DESC[k])}">
-<link rel="canonical" href="${SITE}/${k}/">
-<meta property="og:title" content="${esc(TITLE[k])} | Starting Five"><meta property="og:description" content="${esc(DESC[k])}">
-<meta property="og:image" content="${SITE}/assets/icon-512.png"><meta property="og:url" content="${SITE}/${k}/">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><meta name="theme-color" content="#16140f">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/pages.css">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8351957055640154" crossorigin="anonymous"></script>
-</head>
-<body>
-<header class="pg-top"><div class="pg-in"><a class="pg-wm" href="/">STARTING <b>FIVE</b></a><nav class="pg-nav">${nav}</nav><a class="pg-play" href="/">PLAY</a></div></header>
-${opts.hero || ''}
-<main class="pg-in pg-main${opts.wide ? ' wide' : ''}">${opts.hero ? '' : `<h1>${esc(TITLE[k]).toUpperCase()}</h1>`}
-${body}
-</main>
-<footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${GUIDES.concat([['players', 'Players'], ['top', 'Top 100'], ['teams', 'Teams'], ['seasons', 'Seasons']], INFOS).map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
-<p>&copy; ${YEAR} Starting Five. A free, fan-made basketball game. Not affiliated with the NBA, its teams or players.</p></div></footer>
-<script src="/js/pages.js" defer></script>
-</body></html>
-`;
+  return shell('/' + k + '/', TITLE[k], DESC[k], (opts.hero ? '' : `<h1>${esc(TITLE[k]).toUpperCase()}</h1>\n`) + body, '/' + k + '/',
+    { hero: opts.hero, wide: opts.wide, crumbs: [[TITLE[k], '/' + k + '/']], foot: '<script src="/js/pages.js" defer></script>\n' });
 }
 const play = (href, label, cls) => `<a class="pg-btn${cls ? ' ' + cls : ''}" href="${href}">${label}</a>`;
 
@@ -105,7 +81,7 @@ ${MODES.map(([id, n, lead, href, img, steps], i) => `<section class="pg-panel${i
 // ---------- The Daily guide ----------
 const dailyHero = `<section class="pg-hero"><div class="pg-in"><small>THE DAILY</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
 <p>A new auction every day at midnight Pacific. <span class="pg-next" data-next-daily>Next Daily in --:--:--</span></p>
-<div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold')}${play('/#/daily/practice', 'PRACTICE OLD ONES')}</div></div></section>`;
+<div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold')}${play('/daily/archive/', 'PRACTICE OLD ONES')}</div></div></section>`;
 const dailyBody = `
 <div class="pg-mode"><div>
 <h2 class="pg-h2 first">THE RULES</h2>
@@ -138,9 +114,10 @@ ${[['Do not chase the first star', 'The house bids hard early. Overpaying for pl
   ['Let the house overpay', 'Raise a player you do not need to a price the house will still pay. It spends money it will not have for the star at the end.'],
   ['Count the spots', 'Late in the auction, a side that needs three players with $4 left can only bid $2. Watch the house\'s money and spots and time your big bid for when it cannot answer.'],
   ['Fit beats a fifth star', 'Two bigs who cannot shoot hurt the fit score. A cheap shooter or a defensive guard can be worth more than a higher rating that duplicates what you have.'],
-  ['Practice old Dailies', 'The archive has every past theme. Today\'s theme stays hidden there until tomorrow.']]
+  ['Practice old Dailies', 'The <a href="/daily/archive/">Daily archive</a> has every past board with its best score, and a link to play it again. Today\'s theme stays hidden there until tomorrow.']]
   .map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
 </div>
+<p class="pg-lead">Go deeper: <a href="/guides/daily-bidding-strategy/">bidding strategy with real boards</a>, <a href="/guides/how-the-house-bids/">how the house bids</a> and <a href="/guides/lineup-fit/">how fit is scored</a>.</p>
 <div class="pg-cta">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold big')}</div>`;
 
 // ---------- Patch notes ----------

@@ -1,11 +1,11 @@
 // Real, crawlable pages built from the game's own ratings data, so search engines (and the AdSense review) see
 // unique content without running the app: /players/<id>/ for every player who peaked at 75+, /players/ (A-Z),
-// /seasons/<year>/ for every season, /seasons/, /daily/ and a full sitemap.xml (also keeps the info pages from build-info-pages.js).
+// /seasons/<year>/ and /teams/<abbr>/ with written summaries (tools/team-copy.js), /top/, the home page guide and sitemap.xml.
 // Run after ratings or rosters change, then rebuild info pages if the guides changed:
 //   node tools/build-player-pages.js
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..') + '/', SITE = 'https://playstartingfive.com', YEAR = new Date().getFullYear();
+const { ROOT, SITE, esc, shell, write, words, siteLd, writeSitemap } = require('./page-shell');
 global.window = global; console.warn = () => {}; global.document = undefined;
 require(ROOT + 'data/league2012.js');
 require(ROOT + 'js/challenge.js');
@@ -17,7 +17,6 @@ require(ROOT + 'data/draft-results.js');
 require(ROOT + 'data/targets.js');
 require(ROOT + 'js/progression.js');
 const awardsOf = id => ((window.AWARDS_PRIOR || {})[id] || []).concat((window.AWARDS_RECENT || {})[id] || []);
-const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const lbl = y => (y - 1) + '-' + String(y).slice(2);
 const ATTR_NAME = { close: 'close shooting', mid: 'mid-range shooting', three: 'three-point shooting', ft: 'free throws', layup: 'finishing at the rim',
   dunk: 'dunking', post: 'post scoring', handle: 'ball handling', pass: 'passing', oreb: 'offensive rebounding', dreb: 'defensive rebounding',
@@ -94,39 +93,6 @@ function champName(y, champ) {
 const FRANCHISE_ALIAS = { NOP: 'NOH' };
 const canonAb = ab => FRANCHISE_ALIAS[ab] || ab;
 
-// ---------- page shell (same look as the info pages) ----------
-const NAV = [['/players/', 'Players'], ['/top/', 'Top 100'], ['/teams/', 'Teams'], ['/seasons/', 'Seasons'], ['/how-to-play/', 'How to Play'], ['/daily-guide/', 'Daily Guide']];
-const FOOT = [['how-to-play', 'How to Play'], ['daily-guide', 'Daily Guide'], ['patch-notes', 'Patch Notes'], ['players', 'Players'], ['top', 'Top 100'], ['teams', 'Teams'], ['seasons', 'Seasons'],
-  ['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
-function shell(url, title, desc, body, on, opts) {
-  opts = opts || {};
-  const canon = opts.canonical || (SITE + url);
-  const robots = opts.robots ? `<meta name="robots" content="${esc(opts.robots)}">\n` : '';
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} | Starting Five</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${canon}">
-${robots}<meta property="og:title" content="${esc(title)} | Starting Five"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${SITE}/assets/icon-512.png"><meta property="og:url" content="${SITE}${url}">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><meta name="theme-color" content="#16140f">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/pages.css">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8351957055640154" crossorigin="anonymous"></script>
-</head>
-<body>
-<header class="pg-top"><div class="pg-in"><a class="pg-wm" href="/">STARTING <b>FIVE</b></a><nav class="pg-nav">${NAV.map(([h, l]) => `<a href="${h}"${h === on ? ' class="on"' : ''}>${esc(l)}</a>`).join('')}</nav><a class="pg-play" href="/">PLAY</a></div></header>
-<main class="pg-in pg-main">
-${body}
-</main>
-<footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${FOOT.map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
-<p>&copy; ${YEAR} Starting Five. A free, fan-made basketball game. Not affiliated with the NBA, its teams or players. Ratings are our own estimates.</p></div></footer>
-</body></html>
-`;
-}
-const write = (rel, html) => { fs.mkdirSync(ROOT + rel, { recursive: true }); fs.writeFileSync(ROOT + rel + 'index.html', html); };
-
 // ---------- player pages ----------
 const keep = Object.values(by).filter(e => Math.max.apply(null, e.rows.map(r => r.ovr)) >= MIN_PEAK).sort((a, b) => a.name.localeCompare(b.name));
 const keepIds = new Set(keep.map(e => e.id));
@@ -186,7 +152,7 @@ ${awRows ? `<h2 class="pg-h2">HONORS</h2><div class="pg-scroll"><table class="pg
 ${simP}
 ${mateLinks ? `<h2 class="pg-h2">${lbl(peak.year)} ${esc(teamShort(peak.year, peak.team).toUpperCase())} TEAMMATES</h2><ul class="pg-list">${mateLinks}</ul>` : ''}
 <div class="pg-cta"><a class="pg-btn gold big" href="/#/daily">PLAY TODAY'S DAILY</a></div>`;
-  return shell('/players/' + e.id + '/', blurb.title, blurb.desc, body, '/players/');
+  return shell('/players/' + e.id + '/', blurb.title, blurb.desc, body, '/players/', { crumbs: [['Players', '/players/'], [e.name, '/players/' + e.id + '/']] });
 }
 const packed = keep.map(e => ({ e, b: copy.bits(e) }));
 const titleN = {}, descN = {};
@@ -217,9 +183,16 @@ ${letters.map(L => `<h2 class="pg-h2" id="l-${L}">${L}</h2><ul class="pg-list pg
 
 if (process.env.PLAYERS_ONLY === '1') process.exit(0);
 
-// Team and season pages stay on the site for readers. They are left out of the sitemap and marked noindex
-// so a review does not treat a thousand near-copies as the whole site.
-const QUIET = { robots: 'noindex, follow' };
+const { teamStory, seasonStory, rosterTable } = require('./team-copy').create({ seasons, years, lbl, esc, plink, recOf, champName, teamName, num, POS_NAME });
+// A team or season page is only offered to search engines when it has something to read; the alias pages never are.
+const MIN_WORDS = 250;
+const indexable = (url, title, desc, body, on, opts) => {
+  const html = shell(url, title, desc, body, on, opts), n = words(html);
+  if (n >= MIN_WORDS) return html;
+  console.log('thin, left as noindex: ' + url + ' (' + n + ' words)');
+  return shell(url, title, desc, body, on, Object.assign({}, opts, { robots: 'noindex, follow' }));
+};
+const clip = (t, n) => t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '').replace(/[,.;]$/, '') + '...';
 
 // ---------- season pages ----------
 function seasonPage(y) {
@@ -231,24 +204,27 @@ function seasonPage(y) {
   const champ = champName(y, S.champion);
   const mvp = typeof S.realMvp === 'string' ? S.realMvp : (S.realMvp && S.realMvp.name) || '';
   const intro = `The ${S.label} NBA season in Starting Five: ${S.teams.length} teams and ${S.players.length} rated players.` +
-    (champ ? ` ${champ} won the title.` : '') + (mvp ? ` ${mvp} was the league MVP.` : '') +
+    (champ ? ` The ${champ} won the title.` : '') + (mvp ? ` ${mvp} was the league MVP.` : '') +
     (S.asOf ? ` Standings are the real games played before ${S.asOf}.` : '') +
     ` ${top[0] ? top[0].name + ' is the highest rated player at ' + top[0].ovr + ' overall.' : ''}`;
   const near = [y - 1, y + 1].filter(z => seasons[z]);
   const body = `<p class="pg-crumb"><a href="/seasons/">Seasons</a> / ${S.label}</p>
 <h1>${S.label} SEASON</h1>
-<div class="pg-prose"><p>${esc(intro)}</p><p>Every player below is rated on the 2K13 scale, fitted from real Basketball-Reference stats for that year. Pick any of these seasons in Build Any Team or the Draft Challenge and play with the roster.</p></div>
+<div class="pg-prose"><p>${esc(intro)}</p><p>Every player below is rated on the 2K13 scale, fitted from real Basketball-Reference stats for that year. Pick any of these seasons in Build Any Team or the Draft Challenge and play with the roster.</p>${seasonStory(y)}</div>
 <h2 class="pg-h2">TOP 25 PLAYERS</h2>
-<div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>#</th><th>Player</th><th>Team</th><th>Pos</th><th>OVR</th></tr></thead><tbody>${top.map((p, i) => `<tr><td>${i + 1}</td><td>${plink(p.id, p.name)}</td><td>${esc(teamShort(y, p.team))}</td><td>${esc(String(p.pos || '').split(/[-\/]/)[0])}</td><td><b>${p.ovr}</b></td></tr>`).join('')}</tbody></table></div>
-${recs.length ? `<h2 class="pg-h2">STANDINGS</h2><div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>Team</th><th>W</th><th>L</th></tr></thead><tbody>${recs.map(x => `<tr><td>${esc(x.t.city + ' ' + x.t.name)}</td><td>${x.rec.w}</td><td>${x.rec.l}</td></tr>`).join('')}</tbody></table></div>` : ''}
+<div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>#</th><th>Player</th><th>Team</th><th>Pos</th><th>OVR</th></tr></thead><tbody>${top.map((p, i) => `<tr><td>${i + 1}</td><td>${plink(p.id, p.name)}</td><td>${tlink(y, p.team)}</td><td>${esc(String(p.pos || '').split(/[-\/]/)[0])}</td><td><b>${p.ovr}</b></td></tr>`).join('')}</tbody></table></div>
+${recs.length ? `<h2 class="pg-h2">STANDINGS</h2><div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>Team</th><th>W</th><th>L</th></tr></thead><tbody>${recs.map(x => `<tr><td><a href="/teams/${canonAb(x.t.abbr).toLowerCase()}/">${esc(x.t.city + ' ' + x.t.name)}</a></td><td>${x.rec.w}</td><td>${x.rec.l}</td></tr>`).join('')}</tbody></table></div>` : ''}
 <p class="pg-lead">${near.map(z => `<a href="/seasons/${z}/">${lbl(z)} season</a>`).join(' | ')}</p>
 <div class="pg-cta"><a class="pg-btn gold big" href="/">PLAY STARTING FIVE</a></div>`;
-  return shell('/seasons/' + y + '/', `${S.label} NBA Season Ratings`, intro.slice(0, 200), body, '/seasons/', QUIET);
+  return indexable('/seasons/' + y + '/', `${S.label} NBA Season Ratings`, clip(intro, 160), body, '/seasons/', { crumbs: [['Seasons', '/seasons/'], [S.label, '/seasons/' + y + '/']] });
 }
 years.forEach(y => write('seasons/' + y + '/', seasonPage(y)));
-write('seasons/', shell('/seasons/', 'All Seasons', `Every NBA season from ${lbl(years[0])} to ${lbl(years[years.length - 1])} in Starting Five: top players, and standings when that year's record is on file.`,
-  `<h1>SEASONS</h1><p class="pg-lead">${years.length} seasons, ${lbl(years[0])} to ${lbl(years[years.length - 1])}. Top players for each, and the real standings when we have that year's record.</p>
-<ul class="pg-list pg-cols">${years.slice().reverse().map(y => `<li><a href="/seasons/${y}/">${lbl(y)}</a></li>`).join('')}</ul>`, '/seasons/', QUIET));
+const LASTY = years[years.length - 1];
+const yearRow = y => { const S = seasons[y], b = S.players.slice().sort((p, q) => q.ovr - p.ovr)[0]; return `<tr><td><a href="/seasons/${y}/">${lbl(y)}</a></td><td>${S.teams.length}</td><td>${esc(champName(y, S.champion) || 'In progress')}</td><td>${b ? plink(b.id, b.name) + ' ' + b.ovr : ''}</td></tr>`; };
+write('seasons/', shell('/seasons/', 'All Seasons', `Every NBA season from ${lbl(years[0])} to ${lbl(LASTY)} in Starting Five: the champion, the top rated player, and the standings.`,
+  `<h1>SEASONS</h1><p class="pg-lead">${years.length} seasons, ${lbl(years[0])} to ${lbl(LASTY)}, with the real champion and the highest rated player of each.</p>
+<div class="pg-prose"><p>The league opened in ${lbl(years[0])} with ${seasons[years[0]].teams.length} teams and has ${seasons[LASTY].teams.length} now. Each season here has its own rosters and ratings, worked out from that year's stats and that year's pace, so a star of the 1960s is measured against his own league first. Open a season for the top 25 players, the standings and a short summary of how the year looked in our ratings.</p><p>Any of these years can be played: start an Association there, draft from it in Season Mode, or switch it on for a Head to Head pool. <a href="/guides/how-the-ratings-work/">How the ratings work</a> explains how one scale covers every era.</p></div>
+<div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>Season</th><th>Teams</th><th>Champion</th><th>Top rated</th></tr></thead><tbody>${years.slice().reverse().map(yearRow).join('')}</tbody></table></div>`, '/seasons/', { crumbs: [['Seasons', '/seasons/']] }));
 
 // ---------- top 100 ----------
 const top = keep.slice().sort((a, b) => peakOf(b) - peakOf(a) || a.name.localeCompare(b.name)).slice(0, 100);
@@ -300,11 +276,12 @@ function teamPage(ab) {
     (starList[0] ? ` The highest rated player to wear the uniform is ${starList[0].name} at ${starList[0].ovr} overall (${lbl(starList[0].year)}).` : '');
   const headCells = `<th>Season</th><th>Name</th>${withRec.length ? '<th>Record</th>' : ''}<th>Best player</th><th>OVR</th>`;
   const body = `<p class="pg-crumb"><a href="/teams/">Teams</a> / ${esc(ab)}</p><h1>${esc(h).toUpperCase()}</h1>
-<div class="pg-prose"><p>${esc(intro)}</p></div>
+<div class="pg-prose"><p>${esc(intro)}</p>${teamStory(ab, h, rs)}</div>
 <h2 class="pg-h2">TOP RATED PLAYERS</h2><ul class="pg-list pg-cols">${starList.map(o => `<li>${plink(o.id, o.name)} <span>${o.ovr} | ${lbl(o.year)}</span></li>`).join('')}</ul>
 <h2 class="pg-h2">SEASON BY SEASON</h2><div class="pg-scroll"><table class="pg-tbl"><thead><tr>${headCells}</tr></thead><tbody>${rs.slice().reverse().map(r => { const rec = recOf(r.t); return `<tr><td><a href="/seasons/${r.y}/">${lbl(r.y)}</a></td><td>${esc(r.t.city + ' ' + r.t.name)}</td>${withRec.length ? `<td>${rec ? rec.w + '-' + rec.l : ''}</td>` : ''}<td>${r.best ? plink(r.best.id, r.best.name) : ''}</td><td>${r.best ? r.best.ovr : ''}</td></tr>`; }).join('')}</tbody></table></div>
+${rs.length <= 4 ? rs.slice().reverse().map(rosterTable).join('\n') : ''}
 <div class="pg-cta"><a class="pg-btn gold big" href="/">PLAY STARTING FIVE</a></div>`;
-  return shell('/teams/' + ab.toLowerCase() + '/', `${h} Ratings and History`, intro.slice(0, 220), body, '/teams/', QUIET);
+  return indexable('/teams/' + ab.toLowerCase() + '/', `${h} Ratings and History`, clip(intro, 160), body, '/teams/', { crumbs: [['Teams', '/teams/'], [h, '/teams/' + ab.toLowerCase() + '/']] });
 }
 function aliasPage(ab, dest) {
   const rs = teamRows(dest), h = heading(dest, namesOf(rs), rs);
@@ -318,47 +295,38 @@ function aliasPage(ab, dest) {
 abbrs.forEach(ab => write('teams/' + ab.toLowerCase() + '/', FRANCHISE_ALIAS[ab] ? aliasPage(ab, FRANCHISE_ALIAS[ab]) : teamPage(ab)));
 const listed = abbrs.filter(ab => !FRANCHISE_ALIAS[ab]);
 const teamLabel = ab => heading(ab, namesOf(teamRows(ab)), teamRows(ab));
-write('teams/', shell('/teams/', 'All Teams', `${listed.length} franchises in Starting Five with season records and their best rated players.`,
-  `<h1>TEAMS</h1><p class="pg-lead">${listed.length} franchises across ${years.length} seasons.</p><ul class="pg-list pg-cols">${listed.map(ab => `<li><a href="/teams/${ab.toLowerCase()}/">${esc(teamLabel(ab))}</a></li>`).join('')}</ul>`, '/teams/', QUIET));
+const titles = rs => rs.filter(r => champName(r.y, seasons[r.y].champion) === teamName(r.y, r.code)).length;
+const teamRow = ab => { const rs = teamRows(ab), top = rs.filter(r => r.best).sort((a, b) => b.best.ovr - a.best.ovr)[0];
+  return `<tr><td><a href="/teams/${ab.toLowerCase()}/">${esc(teamLabel(ab))}</a></td><td>${rs.length}</td><td>${titles(rs) || ''}</td><td>${top ? plink(top.best.id, top.best.name) + ' ' + top.best.ovr : ''}</td></tr>`; };
+const now = listed.filter(ab => teamRows(ab).some(r => r.y === LASTY)), gone = listed.filter(ab => now.indexOf(ab) < 0);
+const teamTable = l => `<div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>Team</th><th>Seasons</th><th>Titles</th><th>Top rated</th></tr></thead><tbody>${l.map(teamRow).join('')}</tbody></table></div>`;
+write('teams/', shell('/teams/', 'All Teams', `${listed.length} teams in Starting Five, current and gone, with seasons played, titles and the best rated player of each.`,
+  `<h1>TEAMS</h1><p class="pg-lead">${listed.length} teams across ${years.length} seasons: ${now.length} playing now and ${gone.length} that moved, changed names or folded.</p>
+<div class="pg-prose"><p>A team is listed under the code it played with, so a franchise that moved has a page for each stop. Seasons, titles and records on a page are for that stop only. The top rated player is the best single season anyone had in that uniform, on our own 2K13 scale.</p><p>Every one of these teams can be played. Start an Association in a year the team existed, or put its season into a draft. All-time franchise boards also come up in the <a href="/daily/">Daily</a>.</p></div>
+<h2 class="pg-h2">CURRENT TEAMS</h2>${teamTable(now)}
+<h2 class="pg-h2">EARLIER TEAMS</h2>${teamTable(gone)}`, '/teams/', { crumbs: [['Teams', '/teams/']] }));
 
 // ---------- home page crawlable block ----------
 // Sits under the app, in normal type, so the game still loads in #app and a crawler can read the guide without JavaScript.
-const homeBlock = `<!--seo-start--><details class="home-guide-wrap"><summary class="home-guide-more">Learn more about Starting Five</summary><article class="home-guide">
+const homeBlock = `<!--seo-start-->${siteLd()}
+<article class="home-guide" id="homeGuide">
 <h1>A free basketball game in the browser</h1>
 <p>Starting Five is a free basketball game you play in the browser. Nothing to download, and you can start without an account. You draft a five-man lineup from real NBA seasons, then the site sims the games. The ratings are our own estimates, fitted from real box scores onto the 2K13 scale: 99 is a peak season, and 80 is a solid starter. This is a fan project. It is not affiliated with the NBA, any team, or 2K.</p>
 <h2>How a game starts</h2>
 <p>Most modes open the same way. A pool of players is set in front of you. You and the other side take turns filling five spots, then those lineups play a series. The pool can be one season, a decade, or every year from ${lbl(years[0])} through ${lbl(years[years.length - 1])}.</p>
-<p>The Daily is the one everyone shares. At midnight Pacific a new theme goes up: one team's year, a position, or an era. Ten players are auctioned in the same order for everyone. You and the house each have $20 and each need five. Raise or pass. A pass sells the player to whoever holds the bid, and you keep $1 back for every open spot, so you cannot bid yourself out of a full lineup. The score is your five's ratings, adjusted for fit, as a percent of the best five that auction could produce. No account needed. The <a href="/daily-guide/">Daily guide</a> has the rest of the bidding math.</p>
+<p>The Daily is the one everyone shares. At midnight Pacific a new theme goes up: one team's year, a position, or an era. Ten players are auctioned in the same order for everyone. You and the house each have $20 and each need five. Raise or pass. A pass sells the player to whoever holds the bid, and you keep $1 back for every open spot, so you cannot bid yourself out of a full lineup. The score is your five's ratings, adjusted for fit, as a percent of the best five anyone could pick from those ten. No account needed. The <a href="/daily-guide/">Daily guide</a> has the rest of the bidding math, and the <a href="/daily/">Daily page</a> shows yesterday's board with the best score it allowed.</p>
 <h2>The other modes</h2>
 <p>Head to Head is that draft against a friend, on one phone, online with a room code, or against the CPU. You can auction, pick off an open board, or let a wheel choose the team. Then you play a best of five or seven. A tournament seats four or eight friends in a bracket, together or each on their own phone.</p>
 <p>Ranked matches you with someone near your rating for an auction and a best of 7. A free account keeps the rating. Everyone starts at 1200. Wins and losses move you from Bronze up through Legend. Drop the connection and you have 90 seconds to rejoin. After that it is a forfeit. Each pairing counts once.</p>
 <p>Season Mode is one year: pick five players and sim the schedule. The Association is the long game. Take a franchise from 1947 through this season, set the rotation, trade, sign free agents, and draft. The calendar has the real schedule, the Cup, and the playoffs. Those saves live in this browser. An account is only for ranked play, friends, and your profile. <a href="/how-to-play/">How to Play</a> covers each mode. In the Association, N sims the next game, W a week, and M a month.</p>
 <h2>Where the numbers come from</h2>
 <p>Rosters run from ${lbl(years[0])} to ${lbl(years[years.length - 1])}. Each year's ratings come from that season's stats, adjusted for the pace of the era, so old and new players can share a floor. <a href="/players/">Player pages</a> show the peak rating, the attributes, and the teammates from the best year. <a href="/teams/">Team pages</a> show who wore the uniform and the real record when we have it. <a href="/seasons/">Season pages</a> list the top of each year. Start an Association on today and the scores and injuries are the real ones, updated each morning. On the Daily, leave money for the players still to come. The dots under the card are that list.</p>
-<p class="home-links"><a href="/how-to-play/">How to Play</a> | <a href="/daily-guide/">Daily Guide</a> | <a href="/players/">Players</a> | <a href="/top/">Top 100</a> | <a href="/teams/">Teams</a> | <a href="/seasons/">Seasons</a> | <a href="/faq/">FAQ</a> | <a href="/about/">About</a> | <a href="/contact/">Contact</a> | <a href="/privacy/">Privacy</a> | <a href="/terms/">Terms</a> | <a href="/disclaimer/">Disclaimer</a></p>
-</article></details><!--seo-end-->`;
+<p class="home-links"><a href="/daily/">Daily</a> | <a href="/daily/archive/">Daily Archive</a> | <a href="/guides/">Guides</a> | <a href="/how-to-play/">How to Play</a> | <a href="/daily-guide/">Daily Guide</a> | <a href="/players/">Players</a> | <a href="/top/">Top 100</a> | <a href="/teams/">Teams</a> | <a href="/seasons/">Seasons</a> | <a href="/faq/">FAQ</a> | <a href="/about/">About</a> | <a href="/contact/">Contact</a> | <a href="/privacy/">Privacy</a> | <a href="/terms/">Terms</a> | <a href="/disclaimer/">Disclaimer</a></p>
+</article><!--seo-end-->`;
 let idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
 idx = /<!--seo-start-->[\s\S]*?<!--seo-end-->/.test(idx) ? idx.replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => homeBlock) : idx.replace('<div id="appVer"', () => homeBlock + '\n  <div id="appVer"');
 fs.writeFileSync(ROOT + 'index.html', idx);
 
-// ---------- Daily ----------
-// A real page, not a redirect. Shared links still open the auction from the play button.
-// Team and season pages stay on QUIET (noindex, and left out of the sitemap below).
-const dailyDesc = 'The Starting Five Daily is one auction a day: the same ten players for everyone. You and the house each have $20 and need five. A new theme at midnight Pacific.';
-write('daily/', shell('/daily/', 'The Daily Auction', dailyDesc, `<h1>THE DAILY</h1>
-<p class="pg-lead">One shared auction a day. Ten players, twenty dollars, five spots.</p>
-<div class="pg-cta"><a class="pg-btn gold big" id="dailyPlay" href="/#/daily">PLAY TODAY'S DAILY</a></div>
-<div class="pg-prose">
-<p>At midnight Pacific the theme changes. It might be one team's season, a single position, or a stretch of years. Everyone bids on the same ten players, in the same order.</p>
-<p>You and the house each start with $20 and each have to field five. Raise, or pass. A pass sells the player to whoever holds the bid. One dollar stays back for every spot you still need, so a bid cannot leave you short of a full lineup. When the auction ends, your score is your five's ratings, adjusted for how they fit together, shown as a percent of the best five that auction could produce. You can play without an account.</p>
-<p>Bidding details and scoring are in the <a href="/daily-guide/">Daily guide</a>.</p>
-</div>
-<script>(function () { var a = document.getElementById('dailyPlay'); if (a && location.search) a.href = '/' + location.search + '#/daily'; })();</script>`, ''));
-
 // ---------- sitemap ----------
-// Team and season URLs stay crawlable from links (noindex, follow) and are not submitted here.
-const info = ['', 'daily/', 'how-to-play/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'players/', 'top/'];
-const urls = info.concat(keep.map(e => 'players/' + e.id + '/'));
-fs.writeFileSync(ROOT + 'sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  urls.map(u => '  <url><loc>' + SITE + '/' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
-console.log(keep.length + ' player pages, ' + years.length + ' season pages, sitemap ' + urls.length + ' urls');
+// daily/ and its archive come from tools/build-daily-pages.js, guides/ from tools/build-guides.js; the sitemap lists what is on disk.
+console.log(keep.length + ' player pages, ' + years.length + ' season pages, sitemap ' + writeSitemap() + ' urls');

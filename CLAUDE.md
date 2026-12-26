@@ -19,6 +19,12 @@ Vanilla JS basketball draft and sim site (no build step). GitHub Pages deploys o
 - `data/today-2027.js`: the 2026-27 season so far (scores, totals, injuries, NBA Cup), rebuilt every morning by `tools/update-today.js` (`.github/workflows/today-daily.yml`). The bot pushes only that file, with no cache bump (the service worker is network first).
 - `supabase/community.sql`: whole backend (safe to run twice). A push that changes `supabase/*.sql` deploys itself (`.github/workflows/supabase-sql.yml`, secret `SUPABASE_DB_URL`); never ask the owner to paste it.
 
+## Readable pages (what search engines and AdSense see)
+- `tools/page-shell.js` is the shared frame (nav, footer, JSON-LD) and writes `sitemap.xml` from what is on disk. Social links live in `js/social.js`.
+- `tools/build-info-pages.js`: about, faq, daily-guide and the rest. `tools/build-player-pages.js`: players, teams, seasons, top, home guide. `tools/build-guides.js`: guides. `tools/build-daily-pages.js`: `daily/` and `daily/archive/`.
+- Never hand-edit the generated HTML. After changing the frame, run all four.
+- The archive only ever holds days that are over in Pacific time. `today-daily.yml` publishes the new one each night. `tools/daily-lines.json` caches the solved best line of each finished day.
+
 ## Daily
 - The daily day turns over at midnight Pacific. Daily #1 is 2026-11-12 (`DAILY_START`).
 - Today's theme stays hidden in the practice archive until tomorrow.

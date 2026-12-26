@@ -257,6 +257,8 @@
     // Expansion mode: until the expansion draft is done the league has no season for the new team, so its pages wait
     const g0 = UI.state && UI.state.game;
     if (g0 && g0.expansionDraft && !['expansion', 'home', 'saves', 'settings', 'new', 'daily', 'ranked', 'challenge', 'me', 'u', 'squad'].concat(UI.INFO_ROUTES || []).includes(page) && UI.pages.expansion) { location.replace('#/expansion'); return; }
+    const guide = document.getElementById('homeGuide');
+    if (guide) guide.hidden = page !== 'home';   // the reading guide sits under the main menu only, never under a game
     const navKey = NAV[page] || page;
     // the top links belong to the Association; the home screen, Season Mode, Head to Head and the info pages are bare
     document.body.classList.toggle('no-assoc-nav', ['home', 'challenge', 'new', 'saves', 'continue', 'ranked', 'daily', 'me', 'u', 'squad', 'catan', 'hotshot'].concat(UI.INFO_ROUTES || []).includes(page) || (!UI.state.game && ['teams', 'team', 'player'].includes(page)));

@@ -8,11 +8,13 @@
   const P = UI.pages = UI.pages || {};
   const CONTACT_FORM = 'https://formsubmit.co/hello@playstartingfive.com';
   const REPO = 'https://github.com/joshuam0y/starting-five';
+  const SOC = (window.SOCIAL || []).map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join(', ').replace(/, ([^,]*)$/, ' and $1');
   const UPDATED = 'November 24, 2026';
 
   const PAGES = {
     about: ['ABOUT', `
-      <p><b>Starting Five</b> is a free basketball sim made by <b>Joshua Moy</b>. It started as a love letter to NBA 2K13 and grew into six ways to play:</p>
+      <p><b>Starting Five</b> is a free basketball sim made by <b>Joshua Moy</b>. I started it in October 2026 as a love letter to NBA 2K13: one season, 2012-13, that you could run as a GM in the browser. The daily auction came three weeks later, and the rosters now go back to 1946-47. I build and run the site myself, so when you write in, I am the one who reads it.</p>
+      <p>There are six ways to play:</p>
       <ul><li><b>Season Mode.</b> Draft five players from any season, or from all of NBA history, and sim a full season.</li>
       <li><b>Head to Head.</b> Draft against a friend, online or on one phone, and play a series.</li>
       <li><b>Daily.</b> A new theme every day, like the 2014-15 Hawks or the best centers ever. A solo auction against the house, no account needed.</li>
@@ -20,11 +22,14 @@
       <li><b>Tournament.</b> Four or eight friends draft on one device, or each on their own phone, and play a bracket.</li>
       <li><b>The Association.</b> A full franchise sim with trades, free agency, drafts and real history.</li></ul>
       <p>Ratings are estimates built from real stats and tuned to feel like the games. Nothing here is official.</p>
-      <p>It is a hobby project. It is free, and ads keep it running. You can play without an account; an account is only needed for ranked play, friends and your profile.</p>`],
+      <p>It is a hobby project. It is free, and ads keep it running. You can play without an account; an account is only needed for ranked play, friends and your profile.</p>
+      <h3>Follow along</h3><p>Starting Five is @playstartingfive on ${SOC}.</p>
+      <p>New here? Start with the <a href="/daily/">Daily</a>, or read the <a href="/guides/">guides</a>.</p>`],
     contact: ['CONTACT', `
       <p>Found a bug, have an idea, or want something fixed? Tell me.</p>
       __FORM__
       <p>Or email <a href="mailto:hello@playstartingfive.com">hello@playstartingfive.com</a>.</p>
+      <p>Starting Five is also @playstartingfive on ${SOC}.</p>
       <p><a class="btn btn-gold" href="${REPO}/issues/new" target="_blank" rel="noopener">REPORT AN ISSUE ON GITHUB</a></p>
       <p class="muted">Include the page you were on and what phone or browser you use. Please do not post personal information in a public issue.</p>`],
     faq: ['FAQ', `
@@ -64,13 +69,13 @@
       <h3>Changes</h3><p>I may change or remove features, and I may update these terms. Using the site after a change means you accept it.</p>`],
     disclaimer: ['DISCLAIMER', `
       <p>This is an independent fan project. It is <b>not affiliated with, endorsed by or connected to</b> the NBA, any NBA team, the players, the NBPA, 2K, Take-Two Interactive or Basketball-Reference.</p>
-      <p>NBA, team names, logos and player names and likenesses are trademarks or property of their owners and are used here only to identify real teams and players in a free, non commercial game. Player photos are loaded from public sources and belong to their owners.</p>
+      <p>NBA, team names, logos and player names and likenesses are trademarks or property of their owners and are used here only to identify real teams and players in a free fan project supported by ads. Player photos are loaded from public sources and belong to their owners.</p>
       <p>NBA 2K is a trademark of Take-Two Interactive. Ratings in this game are my own estimates and are not official 2K ratings.</p>
       <p>Everything that happens in the game is simulated. If you are a rights holder and want something changed or removed, use the Contact page and I will respond.</p>`]
   };
 
   const LINKS = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
-  UI.infoLinks = () => '<a href="/how-to-play/">How to Play</a><a href="/daily-guide/">Daily Guide</a><a href="/patch-notes/">Patch Notes</a>' + LINKS.map(([r, l]) => `<a href="#/${r}">${l}</a>`).join('');
+  UI.infoLinks = () => '<a href="/daily/">Daily</a><a href="/guides/">Guides</a><a href="/how-to-play/">How to Play</a><a href="/daily-guide/">Daily Guide</a><a href="/patch-notes/">Patch Notes</a>' + LINKS.map(([r, l]) => `<a href="#/${r}">${l}</a>`).join('');
 
   function form() {
     if (!CONTACT_FORM) return '';

@@ -68,20 +68,21 @@
 
   <div class="banner" id="banner" hidden></div>
   <main id="app" class="app" tabindex="-1"><div class="loading">Loading league data...</div></main>
-  <!--seo-start--><details class="home-guide-wrap"><summary class="home-guide-more">Learn more about Starting Five</summary><article class="home-guide">
+  <!--seo-start--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://playstartingfive.com/#org","name":"Starting Five","alternateName":"PlayStartingFive","url":"https://playstartingfive.com/","logo":"https://playstartingfive.com/assets/icon-512.png","founder":{"@type":"Person","name":"Joshua Moy"},"sameAs":["https://www.tiktok.com/@playstartingfive","https://www.instagram.com/playstartingfive","https://www.youtube.com/@playstartingfive"]},{"@type":"WebSite","@id":"https://playstartingfive.com/#website","name":"Starting Five","alternateName":"PlayStartingFive","url":"https://playstartingfive.com/","publisher":{"@id":"https://playstartingfive.com/#org"}}]}</script>
+<article class="home-guide" id="homeGuide">
 <h1>A free basketball game in the browser</h1>
 <p>Starting Five is a free basketball game you play in the browser. Nothing to download, and you can start without an account. You draft a five-man lineup from real NBA seasons, then the site sims the games. The ratings are our own estimates, fitted from real box scores onto the 2K13 scale: 99 is a peak season, and 80 is a solid starter. This is a fan project. It is not affiliated with the NBA, any team, or 2K.</p>
 <h2>How a game starts</h2>
 <p>Most modes open the same way. A pool of players is set in front of you. You and the other side take turns filling five spots, then those lineups play a series. The pool can be one season, a decade, or every year from 1946-47 through 2026-27.</p>
-<p>The Daily is the one everyone shares. At midnight Pacific a new theme goes up: one team's year, a position, or an era. Ten players are auctioned in the same order for everyone. You and the house each have $20 and each need five. Raise or pass. A pass sells the player to whoever holds the bid, and you keep $1 back for every open spot, so you cannot bid yourself out of a full lineup. The score is your five's ratings, adjusted for fit, as a percent of the best five that auction could produce. No account needed. The <a href="/daily-guide/">Daily guide</a> has the rest of the bidding math.</p>
+<p>The Daily is the one everyone shares. At midnight Pacific a new theme goes up: one team's year, a position, or an era. Ten players are auctioned in the same order for everyone. You and the house each have $20 and each need five. Raise or pass. A pass sells the player to whoever holds the bid, and you keep $1 back for every open spot, so you cannot bid yourself out of a full lineup. The score is your five's ratings, adjusted for fit, as a percent of the best five anyone could pick from those ten. No account needed. The <a href="/daily-guide/">Daily guide</a> has the rest of the bidding math, and the <a href="/daily/">Daily page</a> shows yesterday's board with the best score it allowed.</p>
 <h2>The other modes</h2>
 <p>Head to Head is that draft against a friend, on one phone, online with a room code, or against the CPU. You can auction, pick off an open board, or let a wheel choose the team. Then you play a best of five or seven. A tournament seats four or eight friends in a bracket, together or each on their own phone.</p>
 <p>Ranked matches you with someone near your rating for an auction and a best of 7. A free account keeps the rating. Everyone starts at 1200. Wins and losses move you from Bronze up through Legend. Drop the connection and you have 90 seconds to rejoin. After that it is a forfeit. Each pairing counts once.</p>
 <p>Season Mode is one year: pick five players and sim the schedule. The Association is the long game. Take a franchise from 1947 through this season, set the rotation, trade, sign free agents, and draft. The calendar has the real schedule, the Cup, and the playoffs. Those saves live in this browser. An account is only for ranked play, friends, and your profile. <a href="/how-to-play/">How to Play</a> covers each mode. In the Association, N sims the next game, W a week, and M a month.</p>
 <h2>Where the numbers come from</h2>
 <p>Rosters run from 1946-47 to 2026-27. Each year's ratings come from that season's stats, adjusted for the pace of the era, so old and new players can share a floor. <a href="/players/">Player pages</a> show the peak rating, the attributes, and the teammates from the best year. <a href="/teams/">Team pages</a> show who wore the uniform and the real record when we have it. <a href="/seasons/">Season pages</a> list the top of each year. Start an Association on today and the scores and injuries are the real ones, updated each morning. On the Daily, leave money for the players still to come. The dots under the card are that list.</p>
-<p class="home-links"><a href="/how-to-play/">How to Play</a> | <a href="/daily-guide/">Daily Guide</a> | <a href="/players/">Players</a> | <a href="/top/">Top 100</a> | <a href="/teams/">Teams</a> | <a href="/seasons/">Seasons</a> | <a href="/faq/">FAQ</a> | <a href="/about/">About</a> | <a href="/contact/">Contact</a> | <a href="/privacy/">Privacy</a> | <a href="/terms/">Terms</a> | <a href="/disclaimer/">Disclaimer</a></p>
-</article></details><!--seo-end-->
+<p class="home-links"><a href="/daily/">Daily</a> | <a href="/daily/archive/">Daily Archive</a> | <a href="/guides/">Guides</a> | <a href="/how-to-play/">How to Play</a> | <a href="/daily-guide/">Daily Guide</a> | <a href="/players/">Players</a> | <a href="/top/">Top 100</a> | <a href="/teams/">Teams</a> | <a href="/seasons/">Seasons</a> | <a href="/faq/">FAQ</a> | <a href="/about/">About</a> | <a href="/contact/">Contact</a> | <a href="/privacy/">Privacy</a> | <a href="/terms/">Terms</a> | <a href="/disclaimer/">Disclaimer</a></p>
+</article><!--seo-end-->
   <div id="appVer" class="app-ver muted"></div>
 
   <div class="sim-overlay" id="simOverlay" hidden>
@@ -163,6 +164,7 @@
   <link rel="stylesheet" href="css/holiday.css">
   <script src="js/holidays.js"></script>
   <script src="js/intro-card.js"></script>
+  <script src="js/social.js"></script>
   <script src="js/ui-hub.js"></script>
   <script src="js/ui-season.js"></script>
   <script src="js/ui-sim.js"></script>
