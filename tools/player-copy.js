@@ -96,6 +96,21 @@ function poolOk(r) {
 function clean(s) {
   return String(s || '').replace(/[ \t]+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }
+// SERP titles: keep the player name first, then stats/ratings. Brand suffix is 16 chars.
+function pickPlayerTitle(name, variants) {
+  const brand = ' | Starting Five';
+  for (let i = 0; i < variants.length; i++) {
+    const core = name + ' | ' + variants[i];
+    if ((core + brand).length <= 60) return core;
+  }
+  for (let i = 0; i < variants.length; i++) {
+    const core = name + ' | ' + variants[i];
+    if (core.length <= 60 && core.length >= 45) return core;
+  }
+  const fallback = name + ' | Stats and Ratings';
+  if ((fallback + brand).length <= 60 || fallback.length <= 60) return fallback;
+  return name + ' Stats';
+}
 
 function create(ctx) {
   const { seasons, years, keep, teamName, teamShort, lbl, esc, plink, peakOf, peakRow, similar, awardsOf, recOf, canonAb, POS_NAME, ATTR_NAME, ht } = ctx;
@@ -609,24 +624,48 @@ function create(ctx) {
     if (sim.length) game.push('The closest peak attribute profiles are ' + joinAnd(sim.map(o => plink(o.id, o.name) + ' (' + peakOf(o) + ' peak)')) + '.');
 
     const statShort = [ps.pts != null ? num(ps.pts) + ' points' : '', ps.reb != null ? num(ps.reb) + ' rebounds' : ''].filter(Boolean).join(', ');
-    let desc = e.name + ', ' + pos + ' for ' + (peak.team === 'FA' ? 'a free agent line' : 'the ' + teamName(peak.year, peak.team)) + '. Peak ' + peak.ovr + ' overall in ' + lbl(peak.year);
-    if (statShort) desc += ' (' + statShort + ')';
-    desc += '. ' + rows.length + ' season' + (rows.length === 1 ? '' : 's') + ' in Starting Five';
-    if (rows.length > 1) desc += ', ' + lbl(first.year) + ' to ' + lbl(last.year);
-    desc += '.';
-    if (cnt.MVP && desc.length < 155) desc += ' ' + cnt.MVP.length + ' MVP' + (cnt.MVP.length > 1 ? 's' : '') + ' on file.';
-    else if (titles.length && desc.length < 150) desc += ' Led the league in ' + titles[0].label + '.';
-    else if (stints.length > 1 && desc.length < 150) desc += ' ' + stints.length + ' teams in the file.';
-
-    let title;
-    if (cnt.MVP) title = e.name + ' | ' + cnt.MVP.length + ' MVP' + (cnt.MVP.length > 1 ? 's' : '') + ', ' + peak.ovr + ' OVR Peak';
-    else if (titles.length) {
-      const leadWord = titles[0].k === 'tpm' ? 'Threes' : titles[0].label.charAt(0).toUpperCase() + titles[0].label.slice(1);
-      title = e.name + ' | ' + leadWord + ' Leader, ' + peak.ovr + ' OVR in ' + lbl(peak.year);
+    const mvpN = (cnt.MVP || []).length;
+    const now = last.year === curYear ? last : peak;
+    const club = now.team !== 'FA' ? teamShort(now.year, now.team) : '';
+    const variants = [];
+    if (mvpN) {
+      const mvpBit = mvpN === 1 ? 'MVP' : mvpN + 'x MVP';
+      variants.push('Stats, ' + mvpBit + ', ' + peak.ovr + ' Rating');
+      variants.push(mvpBit + ', Stats and Ratings');
+    } else if (titles.length) {
+      const leadWord = titles[0].k === 'tpm' ? 'Threes' : titles[0].label.replace(/\b[a-z]/g, c => c.toUpperCase());
+      variants.push('Stats, ' + leadWord + ' Leader');
     }
-    else if (oneClub) title = e.name + ' | ' + stints[0].short + ', ' + peak.ovr + ' OVR in ' + lbl(peak.year);
-    else if (journeyman) title = e.name + ' | ' + stints.length + ' Teams, ' + peak.ovr + ' OVR in ' + lbl(peak.year);
-    else title = e.name + ' | ' + pos.replace(/\b[a-z]/g, c => c.toUpperCase()) + ', ' + peak.ovr + ' OVR in ' + lbl(peak.year);
+    if (club) {
+      variants.push('Stats, ' + club + ', ' + peak.ovr + ' Rating');
+      variants.push(club + ' Stats and Ratings');
+    }
+    variants.push('Career Stats, ' + peak.ovr + ' Rating');
+    variants.push('Stats and Ratings');
+    variants.push('NBA Stats');
+    const title = pickPlayerTitle(e.name, variants);
+
+    const clubFull = peak.team === 'FA' ? 'a free agent line' : 'the ' + teamName(peak.year, peak.team);
+    let desc = e.name + ' career stats and ratings. Peak ' + peak.ovr + ' overall in ' + lbl(peak.year) + ' as a ' + pos + ' for ' + clubFull + '.';
+    const extras = [];
+    if (statShort) extras.push('Peak line: ' + statShort + '.');
+    if (mvpN) extras.push(mvpN === 1 ? 'MVP on file.' : mvpN + ' MVPs on file.');
+    else if (titles.length) extras.push('Led the league in ' + titles[0].label + '.');
+    if (rows.length > 1) extras.push('Season by season from ' + lbl(first.year) + ' to ' + lbl(last.year) + '.');
+    extras.push('Attributes, teammates and honors on the page.');
+    extras.push('See attributes and teammates.');
+    extras.push('Season stats and ratings.');
+    extras.push('Stats by season.');
+    extras.forEach(x => {
+      const next = desc + ' ' + x;
+      if (next.length <= 155) desc = next;
+    });
+    if (desc.length < 140) {
+      [' Open for the full season table.', ' Full season table on the page.', ' Season table included.', ' Season stats included.', ' Stats by season.'].forEach(p => {
+        if (desc.length >= 140) return;
+        if ((desc + p).length <= 155) desc += p;
+      });
+    }
 
     return {
       title: clean(title),

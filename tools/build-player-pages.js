@@ -152,7 +152,8 @@ ${awRows ? `<h2 class="pg-h2">HONORS</h2><div class="pg-scroll"><table class="pg
 ${simP}
 ${mateLinks ? `<h2 class="pg-h2">${lbl(peak.year)} ${esc(teamShort(peak.year, peak.team).toUpperCase())} TEAMMATES</h2><ul class="pg-list">${mateLinks}</ul>` : ''}
 <div class="pg-cta"><a class="pg-btn gold big" href="/#/daily">PLAY TODAY'S DAILY</a></div>`;
-  return shell('/players/' + e.id + '/', blurb.title, blurb.desc, body, '/players/', { crumbs: [['Players', '/players/'], [e.name, '/players/' + e.id + '/']] });
+  const branded = (blurb.title + ' | Starting Five').length <= 60;
+  return shell('/players/' + e.id + '/', blurb.title, blurb.desc, body, '/players/', { crumbs: [['Players', '/players/'], [e.name, '/players/' + e.id + '/']], exactTitle: !branded });
 }
 const packed = keep.map(e => ({ e, b: copy.bits(e) }));
 const titleN = {}, descN = {};
@@ -161,12 +162,20 @@ const proseWords = [];
 packed.forEach(p => {
   if (titleN[p.b.title] > 1) p.b.title += ' (' + p.e.id + ')';
   if (descN[p.b.desc] > 1) p.b.desc += ' (' + p.e.id + ')';
+  if (p.b.desc.length > 155) p.b.desc = p.b.desc.slice(0, 155).replace(/\s+\S*$/, '').replace(/[,.;]$/, '');
   const html = playerPage(p.e, p.b);
   write('players/' + p.e.id + '/', html);
   const chunks = html.match(/<div class="pg-prose">[\s\S]*?<\/div>/g) || [];
   const text = chunks.join(' ').replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   proseWords.push({ id: p.e.id, n: text.split(/\s+/).filter(Boolean).length, text });
 });
+// Pages that dropped under the peak cut still sit on disk and in the sitemap. Refresh their titles too.
+if (fs.existsSync(ROOT + 'players')) {
+  fs.readdirSync(ROOT + 'players', { withFileTypes: true }).forEach(ent => {
+    if (!ent.isDirectory() || keepIds.has(ent.name) || !by[ent.name]) return;
+    write('players/' + ent.name + '/', playerPage(by[ent.name], copy.bits(by[ent.name])));
+  });
+}
 proseWords.sort((a, b) => a.n - b.n);
 const bad = proseWords.filter(w => /undefined|NaN|\bnull\b|\[object/.test(w.text) || /[\u2013\u2014]/.test(w.text));
 console.log('prose words min ' + proseWords[0].n + ' (' + proseWords[0].id + '), median ' + proseWords[Math.floor(proseWords.length / 2)].n + ', under 120: ' + proseWords.filter(w => w.n < 120).length + ', bad: ' + bad.length);
@@ -176,7 +185,7 @@ if (bad.length) bad.slice(0, 8).forEach(w => console.log('BAD ' + w.id));
 const groups = {};
 keep.forEach(e => { const ln = e.name.trim().split(/\s+/).slice(-1)[0]; const L = (ln[0] || '#').toUpperCase(); (groups[L] = groups[L] || []).push(e); });
 const letters = Object.keys(groups).sort();
-write('players/', shell('/players/', 'All Players', `${keep.length} NBA players rated in Starting Five, with peak ratings, attributes and season by season stats.`,
+write('players/', shell('/players/', 'NBA Player Stats and Ratings, A to Z', `Browse ${keep.length} NBA players with peak ratings, career stats and season by season lines. Open a player for attributes, teammates and honors. A to Z list.`,
   `<h1>PLAYERS</h1><p class="pg-lead">${keep.length} players rated 75 or higher at their peak, across ${years.length} seasons from ${lbl(years[0])} to ${lbl(years[years.length - 1])}.</p>
 <div class="pg-chips pg-az">${letters.map(L => `<a href="#l-${L}">${L}</a>`).join('')}</div>
 ${letters.map(L => `<h2 class="pg-h2" id="l-${L}">${L}</h2><ul class="pg-list pg-cols">${groups[L].sort((a, b) => a.name.localeCompare(b.name)).map(e => `<li><a href="/players/${e.id}/">${esc(e.name)}</a> <span>${peakOf(e)}</span></li>`).join('')}</ul>`).join('')}`, '/players/'));
@@ -193,6 +202,47 @@ const indexable = (url, title, desc, body, on, opts) => {
   return shell(url, title, desc, body, on, Object.assign({}, opts, { robots: 'noindex, follow' }));
 };
 const clip = (t, n) => t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '').replace(/[,.;]$/, '') + '...';
+const TITLE_BRAND = ' | Starting Five';
+function fitDesc(base, extras, pads) {
+  let d = base;
+  (extras || []).forEach(x => {
+    const next = d + ' ' + x;
+    if (next.length <= 155) d = next;
+  });
+  (pads || []).forEach(p => {
+    if (d.length >= 140) return;
+    if ((d + p).length <= 155) d += p;
+  });
+  return d;
+}
+function seoTeamName(ab, names) {
+  if (ab === 'CHA') return 'Charlotte Hornets';
+  if (ab === 'CHH') return 'Original Charlotte Hornets';
+  if (ab === 'DNN') return '1949-50 Denver Nuggets';
+  if (ab === 'DEN') return 'Denver Nuggets';
+  if (ab === 'BAL') return 'Baltimore Bullets';
+  if (ab === 'BLB') return 'Original Baltimore Bullets';
+  if (names.length > 1) return names[names.length - 1];
+  return names[0];
+}
+function teamSerpTitle(name) {
+  const cores = [
+    name + ' Starting Five and Ratings',
+    name + ' Roster and Ratings',
+    name + ' Ratings and Roster',
+    name + ' Ratings'
+  ];
+  const hook = cores[0];
+  if ((hook + TITLE_BRAND).length <= 60) return { title: hook, exactTitle: false };
+  if (hook.length >= 50 && hook.length <= 60) return { title: hook, exactTitle: true };
+  // One character over 60 is fine when it keeps the Starting Five hook and the brand.
+  if ((hook + TITLE_BRAND).length <= 61) return { title: hook, exactTitle: false };
+  for (let i = 1; i < cores.length; i++) {
+    if ((cores[i] + TITLE_BRAND).length <= 60) return { title: cores[i], exactTitle: false };
+    if (cores[i].length <= 60) return { title: cores[i], exactTitle: cores[i].length >= 50 };
+  }
+  return { title: name + ' Ratings', exactTitle: true };
+}
 
 // ---------- season pages ----------
 function seasonPage(y) {
@@ -281,7 +331,22 @@ function teamPage(ab) {
 <h2 class="pg-h2">SEASON BY SEASON</h2><div class="pg-scroll"><table class="pg-tbl"><thead><tr>${headCells}</tr></thead><tbody>${rs.slice().reverse().map(r => { const rec = recOf(r.t); return `<tr><td><a href="/seasons/${r.y}/">${lbl(r.y)}</a></td><td>${esc(r.t.city + ' ' + r.t.name)}</td>${withRec.length ? `<td>${rec ? rec.w + '-' + rec.l : ''}</td>` : ''}<td>${r.best ? plink(r.best.id, r.best.name) : ''}</td><td>${r.best ? r.best.ovr : ''}</td></tr>`; }).join('')}</tbody></table></div>
 ${rs.length <= 4 ? rs.slice().reverse().map(rosterTable).join('\n') : ''}
 <div class="pg-cta"><a class="pg-btn gold big" href="/">PLAY STARTING FIVE</a></div>`;
-  return indexable('/teams/' + ab.toLowerCase() + '/', `${h} Ratings and History`, clip(intro, 160), body, '/teams/', { crumbs: [['Teams', '/teams/'], [h, '/teams/' + ab.toLowerCase() + '/']] });
+  const seoName = seoTeamName(ab, names);
+  const serp = teamSerpTitle(seoName);
+  const nTitles = rs.filter(r => champName(r.y, seasons[r.y].champion) === teamName(r.y, r.code)).length;
+  const desc = fitDesc(
+    seoName + ' roster ratings, ' + span + '.',
+    [
+      bestSeason ? 'Best record ' + bestSeason.rec.w + '-' + bestSeason.rec.l + ' in ' + lbl(bestSeason.r.y) + '.' : '',
+      starList[0] ? 'Top rated: ' + starList[0].name + ', ' + starList[0].ovr + ' overall.' : '',
+      nTitles ? nTitles + ' title' + (nTitles === 1 ? '' : 's') + ' in this stop.' : '',
+      'Season rosters, records and the highest rated five.',
+      'See every season roster and top players.',
+      'Season rosters included.'
+    ].filter(Boolean),
+    [' Open a season for the full roster.', ' Full rosters on the page.', ' Season rosters included.', ' See the rosters.']
+  );
+  return indexable('/teams/' + ab.toLowerCase() + '/', serp.title, desc, body, '/teams/', { crumbs: [['Teams', '/teams/'], [h, '/teams/' + ab.toLowerCase() + '/']], exactTitle: serp.exactTitle });
 }
 function aliasPage(ab, dest) {
   const rs = teamRows(dest), h = heading(dest, namesOf(rs), rs);
@@ -290,7 +355,7 @@ function aliasPage(ab, dest) {
   const body = `<p class="pg-crumb"><a href="/teams/">Teams</a> / ${esc(ab)}</p><h1>NEW ORLEANS PELICANS, ${esc(span).toUpperCase()}</h1>
 <div class="pg-prose"><p>The ${esc(span)} Pelicans are the same franchise as the <a href="/teams/${dest.toLowerCase()}/">${esc(h)}</a>. That page has the full run, including this season. The roster file for ${esc(span)} uses the code ${esc(ab)}. Every other season of the franchise uses ${esc(dest)}.</p></div>
 <div class="pg-cta"><a class="pg-btn gold big" href="/teams/${dest.toLowerCase()}/">NEW ORLEANS PELICANS</a></div>`;
-  return shell('/teams/' + ab.toLowerCase() + '/', 'New Orleans Pelicans, ' + span, 'The ' + span + ' Pelicans are part of the New Orleans Pelicans franchise page.', body, '/teams/', { robots: 'noindex, follow', canonical: SITE + '/teams/' + dest.toLowerCase() + '/' });
+  return shell('/teams/' + ab.toLowerCase() + '/', 'New Orleans Pelicans, ' + span, fitDesc('The ' + span + ' Pelicans roster and ratings sit on the New Orleans Pelicans franchise page.', ['Season records and top players are there.', 'Open that page for the full roster and ratings.', 'Full roster on the franchise page.'], [' Full roster on the franchise page.', ' See the franchise page.']), body, '/teams/', { robots: 'noindex, follow', canonical: SITE + '/teams/' + dest.toLowerCase() + '/' });
 }
 abbrs.forEach(ab => write('teams/' + ab.toLowerCase() + '/', FRANCHISE_ALIAS[ab] ? aliasPage(ab, FRANCHISE_ALIAS[ab]) : teamPage(ab)));
 const listed = abbrs.filter(ab => !FRANCHISE_ALIAS[ab]);
@@ -300,7 +365,7 @@ const teamRow = ab => { const rs = teamRows(ab), top = rs.filter(r => r.best).so
   return `<tr><td><a href="/teams/${ab.toLowerCase()}/">${esc(teamLabel(ab))}</a></td><td>${rs.length}</td><td>${titles(rs) || ''}</td><td>${top ? plink(top.best.id, top.best.name) + ' ' + top.best.ovr : ''}</td></tr>`; };
 const now = listed.filter(ab => teamRows(ab).some(r => r.y === LASTY)), gone = listed.filter(ab => now.indexOf(ab) < 0);
 const teamTable = l => `<div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>Team</th><th>Seasons</th><th>Titles</th><th>Top rated</th></tr></thead><tbody>${l.map(teamRow).join('')}</tbody></table></div>`;
-write('teams/', shell('/teams/', 'All Teams', `${listed.length} teams in Starting Five, current and gone, with seasons played, titles and the best rated player of each.`,
+write('teams/', shell('/teams/', 'NBA Team Rosters, Ratings and History', `${listed.length} NBA teams, current and historic, with season rosters, records, titles and the highest rated player of each franchise stop. Season rosters on each page.`,
   `<h1>TEAMS</h1><p class="pg-lead">${listed.length} teams across ${years.length} seasons: ${now.length} playing now and ${gone.length} that moved, changed names or folded.</p>
 <div class="pg-prose"><p>A team is listed under the code it played with, so a franchise that moved has a page for each stop. Seasons, titles and records on a page are for that stop only. The top rated player is the best single season anyone had in that uniform, on our own 2K13 scale.</p><p>Every one of these teams can be played. Start an Association in a year the team existed, or put its season into a draft. All-time franchise boards also come up in the <a href="/daily/">Daily</a>.</p></div>
 <h2 class="pg-h2">CURRENT TEAMS</h2>${teamTable(now)}

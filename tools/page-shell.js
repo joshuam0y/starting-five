@@ -28,6 +28,8 @@ function shell(url, title, desc, body, on, opts) {
   const canon = opts.canonical || (SITE + url);
   const robots = opts.robots ? `<meta name="robots" content="${esc(opts.robots)}">\n` : '';
   const ld = (opts.crumbs ? crumbLd(opts.crumbs) + '\n' : '') + (opts.ld || []).map(o => json(o) + '\n').join('');
+  // exactTitle: the caller already fitted the SERP title, so do not add the brand suffix.
+  const fullTitle = opts.exactTitle ? String(title) : (String(title) + ' | Starting Five');
   return `<!doctype html>
 <html lang="en"><head>
 <!-- Google tag (gtag.js) -->
@@ -39,10 +41,10 @@ function shell(url, title, desc, body, on, opts) {
   gtag('config', 'G-H3LHFYK6VT');
 </script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} | Starting Five</title>
+<title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${canon}">
-${robots}<meta property="og:title" content="${esc(title)} | Starting Five"><meta property="og:description" content="${esc(desc)}">
+${robots}<meta property="og:title" content="${esc(fullTitle)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${SITE}/assets/icon-512.png"><meta property="og:url" content="${SITE}${url}">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><meta name="theme-color" content="#16140f">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
