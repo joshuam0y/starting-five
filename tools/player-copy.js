@@ -60,6 +60,8 @@ function ord(n) {
   const d = n % 10;
   return n + (d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th');
 }
+// 'a 76', 'an 89'
+function an(n) { return (/^(8|11$|18$)/.test(String(n)) ? 'an ' : 'a ') + n; }
 function pick(id, salt, n) {
   let h = 2166136261;
   const s = String(id) + '|' + salt;
@@ -168,15 +170,7 @@ function create(ctx) {
     abbrs.forEach(a => { set[a] = 1; });
     return topN((S.players || []).filter(p => set[p.team]).map(p => ({ id: p.id, ovr: p.ovr, name: p.name, team: p.team })));
   }
-  function recBit(year, ab) {
-    const t = seasons[year] && seasons[year].teamBy[ab];
-    const r = recOf(t);
-    const name = teamShort(year, ab);
-    if (!r) return lbl(year) + ' ' + name;
-    let s = lbl(year) + ' ' + name + ' (' + r.w + '-' + r.l;
-    if (seasons[year].asOf) s += ' through ' + seasons[year].asOf;
-    return s + ')';
-  }
+  function recBit(year, ab) { return lbl(year) + ' ' + teamShort(year, ab); }
   MODERN.forEach(ab => {
     if (!seasons[2027] || !seasons[2027].teamBy[ab]) return;
     teamPool(2027, [ab]).forEach(e => {
@@ -278,7 +272,7 @@ function create(ctx) {
     (posGroup[r.pos] = posGroup[r.pos] || []).push(e);
   });
 
-  function theFull(y, ab) { return ab && ab !== 'FA' ? 'the ' + teamName(y, ab) : 'free agency'; }
+  function theFull(y, ab) { return ab && ab !== 'FA' ? 'the ' + teamName(y, ab) : 'no team'; }
   function theShort(y, ab) { return ab && ab !== 'FA' ? 'the ' + teamShort(y, ab) : 'free agency'; }
 
   function stintsOf(rows) {
@@ -294,7 +288,7 @@ function create(ctx) {
   }
   function stintBit(s) {
     const span = s.from === s.to ? lbl(s.from) : lbl(s.from) + ' to ' + lbl(s.to);
-    return 'the ' + s.short + ' (' + span + (s.n > 1 ? ', ' + s.n + ' seasons' : '') + ')';
+    return 'the ' + s.short + ' (' + span + (s.n > 1 && s.n !== s.to - s.from + 1 ? ', ' + s.n + ' seasons' : '') + ')';
   }
 
   function titlesOf(id) {
@@ -320,60 +314,71 @@ function create(ctx) {
     const teamSeasons = rows.length - faYears.length;
     const atPeak = rows.filter(r => r.ovr === peak.ovr);
     const oneClub = stints.length === 1;
-    const journeyman = stints.length >= 4;
-    const decades = [];
-    rows.forEach(r => { const d = decKey(r.year); if (decades.indexOf(d) < 0) decades.push(d); });
 
     const career = [];
-    const span = rows.length === 1 ? '' : ' The file runs from ' + lbl(first.year) + ' to ' + lbl(last.year) + ', ' + rows.length + ' seasons.';
     const team = theFull(peak.year, peak.team);
+    const now = peak.year === curYear;             // peak season still being played
+    const active = last.year === curYear;
+    const was = now ? 'is' : 'was';
+    const clubs = [];
+    stints.forEach(s => { const c = canonAb(s.abbr); if (clubs.indexOf(c) < 0) clubs.push(c); });
+    const journeyman = clubs.length >= 4;
+    const longDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    const span = rows.length === 1 ? '' : ' He has ' + rows.length + ' rated seasons, ' + lbl(first.year) + ' to ' + lbl(last.year) + '.';
+    const noTeam = peak.team === 'FA';
+    const fors = noTeam ? '' : ' for ' + team, withs = noTeam ? '' : ' with ' + team;
+    const home = stints.length ? theFull(stints[0].to, stints[0].abbr) : team;
     let lead;
     if (rows.length === 1) {
-      const n = pick(e.id, 'one', 3);
-      lead = n === 0 ? e.name + ' shows up in one season of Starting Five: ' + lbl(peak.year) + ', ' + peak.ovr + ' overall as a ' + pos + ' for ' + team + '.'
-        : n === 1 ? lbl(peak.year) + ' is the only season of ' + e.name + ' in the game. He is a ' + pos + ' for ' + team + ', rated ' + peak.ovr + '.'
-          : e.name + ', a ' + pos + ' for ' + team + ', is rated ' + peak.ovr + ' in ' + lbl(peak.year) + ', his only season in the file.';
-    } else if (last.year === curYear && last.ovr === peak.ovr && last.team !== 'FA') {
-      lead = e.name + ' is on the ' + lbl(last.year) + ' ' + teamShort(last.year, last.team) + ' at ' + last.ovr + ' overall, which is as high as he gets in the game.';
-      if (atPeak.length > 1) lead += ' He also hits ' + peak.ovr + ' in ' + joinAnd(atPeak.filter(r => r.year !== last.year).map(r => lbl(r.year))) + '.';
+      const n = pick(e.id, 'one', 2);
+      lead = n === 0 ? e.name + ' has one season in Starting Five: ' + lbl(peak.year) + ', rated ' + peak.ovr + ' overall as a ' + pos + fors + '.'
+        : lbl(peak.year) + ' is the only season ' + e.name + ' has in the game. He ' + was + ' a ' + pos + fors + ', rated ' + peak.ovr + '.';
+    } else if (active && last.ovr === peak.ovr && last.team !== 'FA') {
+      lead = e.name + ' is rated ' + last.ovr + ' overall for the ' + lbl(last.year) + ' ' + teamShort(last.year, last.team) + ', ' + (atPeak.length > 1 ? 'matching the best rating of his career.' : 'the best rating of his career.');
+      if (atPeak.length > 1) lead += ' He was also ' + an(peak.ovr) + ' in ' + joinAnd(atPeak.filter(r => r.year !== last.year).map(r => lbl(r.year))) + '.';
       lead += span;
     } else if (oneClub) {
-      const howMany = teamSeasons === 1 ? 'his one team season' : teamSeasons === 2 ? 'both team seasons' : 'all ' + teamSeasons + ' team seasons';
-      const n = pick(e.id, 'club', 2);
-      lead = n === 0
-        ? e.name + ' spends ' + howMany + ' with ' + team + '. His peak is ' + peak.ovr + ' overall in ' + lbl(peak.year) + ', as a ' + pos + '.'
-        : 'Every team season of ' + e.name + ' is with ' + team + '. The high rating is ' + peak.ovr + ' overall in ' + lbl(peak.year) + ', as a ' + pos + '.';
-      lead += span;
+      const st = stints[0], onTeam = faYears.length ? ' on a team' : '';
+      const howMany = teamSeasons === 1 ? 'his one season' + onTeam : (teamSeasons === 2 ? 'both of his seasons' : 'all ' + teamSeasons + ' of his seasons') + onTeam;
+      lead = e.name + (active && last.team !== 'FA' ? ' has spent ' : ' spent ') + howMany + ' with ' + home + ', ' + (st.from === st.to ? lbl(st.from) : lbl(st.from) + ' to ' + lbl(st.to)) + '. He peaked at ' + peak.ovr + ' overall in ' + lbl(peak.year) + ', as a ' + pos + '.';
     } else if (journeyman) {
-      lead = e.name + ' plays for ' + stints.length + ' teams in the file, from ' + lbl(first.year) + ' to ' + lbl(last.year) + '. The peak is ' + peak.ovr + ' overall in ' + lbl(peak.year) + ', as a ' + pos + ' for ' + team + '.';
+      lead = e.name + (active ? ' has played' : ' played') + ' for ' + clubs.length + ' franchises between ' + lbl(first.year) + ' and ' + lbl(last.year) + '. His best season ' + was + ' ' + lbl(peak.year) + ', ' + an(peak.ovr) + ' overall as a ' + pos + fors + '.';
     } else {
       const n = pick(e.id, 'open', 3);
-      lead = n === 0 ? e.name + ', a ' + pos + ', peaks at ' + peak.ovr + ' overall in ' + lbl(peak.year) + ' with ' + team + '.'
-        : n === 1 ? 'The highest rating for ' + e.name + ' is ' + peak.ovr + ' overall in ' + lbl(peak.year) + ', as a ' + pos + ' for ' + team + '.'
-          : lbl(peak.year) + ' is the top of the curve for ' + e.name + ': ' + peak.ovr + ' overall as a ' + pos + ' for ' + team + '.';
+      lead = n === 0 ? e.name + ', a ' + pos + ', peaked at ' + peak.ovr + ' overall in ' + lbl(peak.year) + withs + '.'
+        : n === 1 ? 'At his best, ' + e.name + ' ' + was + ' ' + an(peak.ovr) + ' overall ' + pos + fors + ' in ' + lbl(peak.year) + '.'
+          : e.name + ' had his best season in ' + lbl(peak.year) + ', ' + an(peak.ovr) + ' overall as a ' + pos + fors + '.';
       lead += span;
     }
     career.push(clean(lead));
 
     if (stints.length > 1) {
-      const show = stints.length <= 6 ? stints : stints.slice().sort((a, b) => b.n - a.n).slice(0, 4);
-      let s = stints.length <= 6
-        ? 'Teams in the file: ' + joinAnd(stints.map(stintBit)) + '.'
-        : 'The longest stops are ' + joinAnd(show.map(stintBit)) + ', among ' + stints.length + ' teams.';
+      let s;
+      if (stints.length <= 6) {
+        const seen = {};
+        const hops = stints.map((x, i) => {
+          const back = seen[x.abbr]; seen[x.abbr] = 1;
+          return (i === 0 ? '' : back ? 'back to ' : 'to ') + stintBit(x);
+        });
+        const rest = hops.slice(1);
+        s = 'He went from ' + hops[0] + ' ' + (rest.length === 1 ? rest[0] : rest.slice(0, -1).join(', ') + ' and then ' + rest[rest.length - 1]) + '.';
+      } else {
+        const show = stints.slice().sort((a, b) => b.n - a.n).slice(0, 4);
+        s = 'His longest stays were with ' + joinAnd(show.map(stintBit)) + '.';
+      }
       career.push(s);
     }
-    if (faYears.length) career.push('The file also lists him as a free agent in ' + joinAnd(faYears.map(lbl)) + ', with no team line.');
+    if (faYears.length) career.push('The game has him as a free agent in ' + joinAnd(faYears.map(lbl)) + '.');
 
     const posKeys = [];
     rows.forEach(r => { if (r.pos && posKeys.indexOf(r.pos) < 0) posKeys.push(r.pos); });
     if (posKeys.length > 1) {
-      career.push('The roster lists him as ' + joinAnd(posKeys.map(p => {
+      career.push('He is listed as ' + joinAnd(posKeys.map(p => {
         const n = rows.filter(r => r.pos === p).length;
         const name = POS_NAME[p] || p;
         return n === 1 ? 'a ' + name + ' in ' + lbl(rows.filter(r => r.pos === p)[0].year) : 'a ' + name + ' in ' + n + ' seasons';
       })) + '.');
     }
-    if (decades.length > 1) career.push('The seasons fall in the ' + joinAnd(decades) + '.');
 
     const ps = peak.stats || {};
     const bits = [];
@@ -390,53 +395,55 @@ function create(ctx) {
     if (tp) shots.push(tp + '% from three');
     const ftp = pct1(ps.ftp);
     if (ftp && Number(ftp) >= 80) shots.push(ftp + '% at the line');
-    let who = 'In ' + lbl(peak.year) + ' he is';
-    if (peak.age) who += ' ' + peak.age + ',';
     const size = [peak.ht ? ht(peak.ht) : '', peak.wt ? peak.wt + ' pounds' : ''].filter(Boolean);
-    if (size.length) who += ' listed at ' + joinAnd(size) + ',';
-    who += ' a ' + pos + ' for ' + team + '.';
-    let line = who;
-    let played = '', notedStarts = false;
+    const self = (peak.age ? [String(peak.age) + ' years old'] : []).concat(size);
+    let line = self.length ? 'In ' + lbl(peak.year) + ' he ' + was + ' ' + joinAnd(self) + '.' : '';
+    let played = '';
     if (ps.g != null) {
       played = ps.g + ' game' + (ps.g === 1 ? '' : 's');
-      if (ps.gs != null && ps.gs === ps.g) { played += ', all starts'; notedStarts = true; }
-      else if (ps.gs != null) { played += ', ' + ps.gs + ' start' + (ps.gs === 1 ? '' : 's'); notedStarts = true; }
+      if (ps.gs != null && ps.gs === ps.g && ps.g > 1) played = 'and started ' + (ps.g === 2 ? 'both' : 'all ' + ps.g) + ' games';
+      else if (ps.gs) played += ' and started ' + ps.gs + ' of them';
+      else if (ps.gs === 0) played += ' off the bench';
     }
-    if (ps.mpg != null && peak.year >= 1952) played += (played ? (notedStarts ? ', at ' : ' at ') : '') + num(ps.mpg) + ' minutes a game';
-    if (played) line += ' He played ' + played + '.';
-    if (bits.length) line += ' The line in the file is ' + joinAnd(bits) + (shots.length ? ', shooting ' + joinAnd(shots) : '') + '.';
+    if (ps.mpg != null && peak.year >= 1952) played += (played ? ', at ' : '') + num(ps.mpg) + ' minutes a game';
+    if (played) line += ps.g == null ? ' He played ' + played + '.' : ' He ' + (now ? 'has played ' : 'played ') + played + '.';
+    line = line.replace(/He (has )?played and started/, 'He $1started');
+    if (bits.length) line += ' He averaged ' + joinAnd(bits) + (shots.length ? ', shooting ' + joinAnd(shots) : '') + '.';
     else if (shots.length) line += ' He shot ' + joinAnd(shots) + '.';
-    else if (peak.year === curYear && seasons[curYear] && seasons[curYear].asOf) line += ' No per-game line is on file for ' + lbl(peak.year) + ' yet.';
+    else if (now) line += ' That season is still being played.';
+
     const roster = (seasons[peak.year].players || []).slice().sort(byOvrId);
     const higher = roster.filter(p => p.ovr > peak.ovr && p.id !== e.id);
     const tiedTop = roster.filter(p => p.ovr === peak.ovr && p.id !== e.id);
-    const ahead = higher.slice(0, 3).map(p => p.name + ' (' + p.ovr + ')');
-    if (!higher.length && !tiedTop.length) line += ' That ' + peak.ovr + ' is the top rating on the ' + lbl(peak.year) + ' roster.';
-    else if (!higher.length) line += ' That ' + peak.ovr + ' ties for the top rating on the ' + lbl(peak.year) + ' roster, with ' + joinAnd(tiedTop.slice(0, 2).map(p => p.name)) + (tiedTop.length > 2 ? ' and ' + (tiedTop.length - 2) + ' more' : '') + '.';
-    else line += ' That ' + peak.ovr + ' ranks ' + ord(higher.length + 1) + ' on the ' + lbl(peak.year) + ' roster, behind ' + joinAnd(ahead) + (higher.length > 3 ? ', and ' + (higher.length - 3) + ' more' : '') + '.';
+    let rank = ' That ' + peak.ovr + ' rating ';
+    if (!higher.length && !tiedTop.length) rank += was + ' the best in the league';
+    else if (!higher.length) rank += was + ' tied for the best in the league with ' + joinAnd(tiedTop.slice(0, 2).map(p => p.name)) + (tiedTop.length > 2 ? ' and ' + (tiedTop.length - 2) + ' more' : '');
+    else rank += (now ? 'ranks ' : 'ranked ') + ord(higher.length + 1) + ' in the league' + (higher.length <= 3 ? ', behind ' + joinAnd(higher.map(p => p.name + ' (' + p.ovr + ')')) : '');
+    line += rank;
     if (peak.team !== 'FA') {
       const onClub = roster.filter(p => p.team === peak.team);
       const clubHigher = onClub.filter(p => p.ovr > peak.ovr && p.id !== e.id).length;
       const clubTied = onClub.filter(p => p.ovr === peak.ovr && p.id !== e.id).length;
-      if (onClub.length > 1) line += ' On ' + theShort(peak.year, peak.team) + ' he is ' + (clubHigher ? ord(clubHigher + 1) : clubTied ? 'tied for first' : 'first') + '.';
-      const t = seasons[peak.year].teamBy[peak.team];
-      const rec = recOf(t);
-      if (rec) {
-        let rs = ' The ' + teamShort(peak.year, peak.team) + ' record in the file is ' + rec.w + '-' + rec.l;
-        if (seasons[peak.year].asOf) rs += ' through ' + seasons[peak.year].asOf;
-        line += rs + '.';
-      }
+      const spot = onClub.length < 2 ? '' : clubHigher ? ord(clubHigher + 1) + ' on ' : clubTied ? 'tied for first on ' : 'first on ';
+      const short = teamShort(peak.year, peak.team);
+      const rec = recOf(seasons[peak.year].teamBy[peak.team]);
       const champ = seasons[peak.year].champion;
       let cab = champ && typeof champ === 'object' ? (champ.abbr || '') : String(champ || '');
       cab = String(cab || '').trim();
-      if (cab && (cab === peak.team || canonAb(cab) === canonAb(peak.team))) line += ' He is on the title roster that year.';
-    }
+      const won = cab && (cab === peak.team || canonAb(cab) === canonAb(peak.team));
+      if (spot && higher.length) line += (higher.length <= 3 ? ', and ' : ' and ') + spot + 'the ' + short;
+      line += '.';
+      if (rec) {
+        const asOf = seasons[peak.year].asOf;
+        line += ' The ' + short + (asOf ? ' are ' + rec.w + '-' + rec.l + ' through ' + longDate(asOf) : ' went ' + rec.w + '-' + rec.l + (won ? ' and won the title' : '')) + '.';
+      } else if (won) line += ' The ' + short + ' won the title.';
+    } else line += '.';
     const mvp = seasons[peak.year].realMvp;
     const mvpId = typeof mvp === 'string' ? mvp : (mvp && mvp.id);
     career.push(clean(line));
     if (mvpId === e.id) {
       const aw = awardsOf(e.id).some(a => a.award === 'MVP' && +a.year === +peak.year);
-      if (!aw) career.push('The ' + lbl(peak.year) + ' season file lists him as the league MVP.');
+      if (!aw) career.push('He was the league MVP in ' + lbl(peak.year) + '.');
     }
 
     function bestStat(key, min) {
@@ -451,31 +458,35 @@ function create(ctx) {
     const extra = [];
     const peakPts = ps.pts, peakReb = ps.reb, peakAst = ps.ast;
     const bPts = bestStat('pts', 12), bReb = bestStat('reb', 8), bAst = bestStat('ast', 5);
-    if (bPts && bPts.row.year !== peak.year && (peakPts == null || bPts.v >= peakPts + 1)) extra.push('his best scoring season in the file is ' + lbl(bPts.row.year) + ' at ' + num(bPts.v) + ' points, with ' + theShort(bPts.row.year, bPts.row.team));
-    if (bReb && bReb.row.year !== peak.year && (peakReb == null || bReb.v >= peakReb + 1)) extra.push('his best rebounding season is ' + lbl(bReb.row.year) + ' at ' + num(bReb.v) + ' a game');
-    if (bAst && bAst.row.year !== peak.year && (peakAst == null || bAst.v >= peakAst + 1)) extra.push('his best assist season is ' + lbl(bAst.row.year) + ' at ' + num(bAst.v) + ' a game');
-    if (extra.length) career.push(clean(extra.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('. ') + '.'));
+    if (bPts && bPts.row.year !== peak.year && (peakPts == null || bPts.v >= peakPts + 1)) extra.push('He scored the most in ' + lbl(bPts.row.year) + ', at ' + num(bPts.v) + ' points a game' + (bPts.row.team === 'FA' ? '' : ' with ' + theShort(bPts.row.year, bPts.row.team)) + '.');
+    if (bReb && bReb.row.year !== peak.year && (peakReb == null || bReb.v >= peakReb + 1)) extra.push('His best rebounding season was ' + lbl(bReb.row.year) + ' at ' + num(bReb.v) + ' a game.');
+    if (bAst && bAst.row.year !== peak.year && (peakAst == null || bAst.v >= peakAst + 1)) extra.push('His best passing season was ' + lbl(bAst.row.year) + ' at ' + num(bAst.v) + ' assists a game.');
+    if (extra.length) career.push(clean(extra.join(' ')));
 
     if (rows.length > 1) {
       const path = [];
-      if (first.year !== peak.year) path.push('He comes in at ' + first.ovr + ' in ' + lbl(first.year) + '.');
-      if (atPeak.length >= 2) path.push('He is at ' + peak.ovr + ' in ' + joinAnd(atPeak.map(r => lbl(r.year))) + '.');
+      if (first.year !== peak.year) {
+        if (peak.ovr - first.ovr >= 3) path.push('His rating climbed from ' + first.ovr + ' in ' + lbl(first.year) + ' to ' + peak.ovr + ' in ' + lbl(peak.year) + '.');
+        else if (first.ovr < peak.ovr) path.push('He was already ' + an(first.ovr) + ' in ' + lbl(first.year) + '.');
+      }
+      if (atPeak.length >= 2 && !(active && last.ovr === peak.ovr)) path.push('He reached ' + peak.ovr + ' again in ' + joinAnd(atPeak.filter(r => r.year !== peak.year).map(r => lbl(r.year))) + '.');
       let run = [], bestRun = [];
       rows.forEach(r => {
         if (peak.ovr - r.ovr <= 3) { run.push(r); if (run.length > bestRun.length) bestRun = run.slice(); }
         else run = [];
       });
-      if (bestRun.length >= 3 && bestRun.length > atPeak.length) path.push('He stays within 3 points of ' + peak.ovr + ' for ' + bestRun.length + ' seasons, ' + lbl(bestRun[0].year) + ' through ' + lbl(bestRun[bestRun.length - 1].year) + '.');
+      if (bestRun.length >= 3 && bestRun.length > atPeak.length) path.push('His longest run within 3 points of his best was ' + bestRun.length + ' seasons, ' + lbl(bestRun[0].year) + ' to ' + lbl(bestRun[bestRun.length - 1].year) + '.');
       let jump = null, drop = null;
       for (let i = 1; i < rows.length; i++) {
         const d = rows[i].ovr - rows[i - 1].ovr;
         if (d >= 6 && (!jump || d > jump.d)) jump = { d, row: rows[i], prev: rows[i - 1] };
         if (d <= -8 && (!drop || d < drop.d)) drop = { d, row: rows[i], prev: rows[i - 1] };
       }
-      if (jump) path.push('The biggest jump is ' + jump.prev.ovr + ' to ' + jump.row.ovr + ' in ' + lbl(jump.row.year) + '.');
-      if (drop) path.push('The sharpest drop is ' + drop.prev.ovr + ' to ' + drop.row.ovr + ' in ' + lbl(drop.row.year) + '.');
-      if (last.year !== peak.year && !(last.year === curYear && last.ovr === peak.ovr)) {
-        path.push('The latest season in the file is ' + lbl(last.year) + ' at ' + last.ovr + (last.team !== 'FA' ? ' with ' + theShort(last.year, last.team) : '') + '.');
+      if (jump && rows.length > 2) path.push('The biggest jump was ' + jump.prev.ovr + ' to ' + jump.row.ovr + ' in ' + lbl(jump.row.year) + '.');
+      if (drop && rows.length > 2) path.push('The biggest drop was ' + drop.prev.ovr + ' to ' + drop.row.ovr + ' in ' + lbl(drop.row.year) + '.');
+      if (last.year !== peak.year && last.ovr !== peak.ovr) {
+        const withT = last.team !== 'FA' ? ' with ' + theShort(last.year, last.team) : '';
+        path.push(active ? 'He is ' + an(last.ovr) + withT + ' in ' + lbl(last.year) + '.' : 'By ' + lbl(last.year) + ', his last season here, he was ' + an(last.ovr) + withT + '.');
       }
       if (path.length) career.push(clean(path.join(' ')));
     }
@@ -483,34 +494,38 @@ function create(ctx) {
     const at = peak.attrs || {};
     const ak = Object.keys(at).filter(k => at[k] != null && ATTR_NAME[k]).sort((a, b) => at[b] - at[a]);
     if (ak.length) {
-      const hi = ak[0], lo = ak[ak.length - 1];
-      let s = 'On the ' + lbl(peak.year) + ' ratings, ' + ATTR_NAME[hi] + ' is the high mark at ' + at[hi];
-      if (ak[1] && at[ak[1]] >= at[hi] - 8) s += ', with ' + ATTR_NAME[ak[1]] + ' at ' + at[ak[1]];
+      const best = k => Math.max.apply(null, rows.map(r => (r.stats && +r.stats[k]) || 0));
+      // Never call something a weakness when the real numbers say otherwise.
+      const strong = { block: best('blk') >= 1.2, steal: best('stl') >= 1.5, three: best('tpm') >= 1.5, dreb: best('reb') >= 8, oreb: best('reb') >= 10, pass: best('ast') >= 5 };
+      const weak = ak.filter(k => !strong[k]);
+      const hi = ak[0], lo = weak.length ? weak[weak.length - 1] : hi;
+      const two = ak[1] && at[ak[1]] >= at[hi] - 8;
+      let s = 'His best rating' + (two ? 's' : '') + ' in ' + lbl(peak.year) + (two ? (now ? ' are ' : ' were ') : ' ' + was + ' ') + ATTR_NAME[hi] + ' (' + at[hi] + ')' + (two ? ' and ' + ATTR_NAME[ak[1]] + ' (' + at[ak[1]] + ')' : '');
+      if (lo !== hi && at[lo] <= at[hi] - 25) s += ', and his weakest ' + was + ' ' + ATTR_NAME[lo] + ' (' + at[lo] + ')';
       s += '.';
-      if (lo !== hi && at[lo] <= at[hi] - 25) s += ' The low mark is ' + ATTR_NAME[lo] + ' at ' + at[lo] + '.';
       const group = posGroup[peak.pos] || [];
       if (group.length > 8) {
         const higherA = group.filter(o => ((peakRow(o).attrs || {})[hi] || 0) > at[hi]).length;
         const tiedA = group.filter(o => o.id !== e.id && ((peakRow(o).attrs || {})[hi] || 0) === at[hi]).length;
-        const who = POS_NAME[peak.pos] ? POS_NAME[peak.pos] + 's' : 'players';
+        const one = POS_NAME[peak.pos] || 'player';
         if (higherA < 12) {
-          if (!higherA && tiedA) s += ' That ' + at[hi] + ' ties for the best ' + ATTR_NAME[hi] + ' among the ' + who + ' on these pages, with ' + tiedA + ' other' + (tiedA === 1 ? '' : 's') + ' at ' + at[hi] + '.';
-          else if (!higherA) s += ' That is the best ' + ATTR_NAME[hi] + ' among the ' + who + ' on these pages.';
-          else s += ' That ' + at[hi] + ' in ' + ATTR_NAME[hi] + ' ranks ' + ord(higherA + 1) + ' among the ' + who + ' on these pages.';
+          if (!higherA && tiedA) s += ' No ' + one + ' on this site tops that ' + ATTR_NAME[hi] + ' at his peak, though ' + tiedA + ' other' + (tiedA === 1 ? ' matches' : 's match') + ' it.';
+          else if (!higherA) s += ' That is the best peak ' + ATTR_NAME[hi] + ' of any ' + one + ' on this site.';
+          else s += ' On this site, only ' + higherA + ' other ' + one + (higherA === 1 ? ' has' : 's have') + ' better ' + ATTR_NAME[hi] + ' at their peak.';
         }
       }
       const t = peak.tend || {};
       const diet = [];
-      if (t.usage >= 70) diet.push('a high share of the offense');
-      else if (t.usage != null && t.usage <= 32) diet.push('a small share of the offense');
-      if (t.post >= 70) diet.push('a lot of post-ups');
-      if (t.rim >= 70) diet.push('most of his shots at the rim');
-      if (t.mid >= 65) diet.push('a lot of mid-range');
-      if (peak.year >= 1980 && t.three >= 55) diet.push('a lot of threes');
-      else if (peak.year >= 1980 && t.three != null && t.three <= 8) diet.push('almost no threes');
-      if (t.pass >= 75) diet.push('a very high assist rate');
-      if (t.drawFoul >= 70) diet.push('a lot of trips to the line');
-      if (diet.length) s += ' The tendencies that year show ' + joinAnd(diet) + '.';
+      if (t.usage >= 70) diet.push('runs a lot of the offense');
+      else if (t.usage != null && t.usage <= 32) diet.push('has a small role on offense');
+      if (t.post >= 70) diet.push('posts up often');
+      if (t.rim >= 70) diet.push('takes most of his shots at the rim');
+      if (t.mid >= 65) diet.push('shoots a lot from mid-range');
+      if (peak.year >= 1980 && t.three >= 55) diet.push('shoots a lot of threes');
+      else if (peak.year >= 1980 && t.three != null && t.three <= 8) diet.push('almost never shoots threes');
+      if (t.pass >= 75) diet.push('passes first');
+      if (t.drawFoul >= 70) diet.push('gets to the line often');
+      if (diet.length) s += ' When you play with him, he ' + joinAnd(diet) + '.';
       career.push(clean(s));
     }
 
@@ -533,16 +548,16 @@ function create(ctx) {
       const bit = awBit(label, cnt[k]);
       if (bit) honorBits.push(bit);
     });
-    if (cnt.Champion) honorBits.push(awBit('a title', cnt.Champion, 'title'));
+    if (cnt.Champion) honorBits.push((cnt.Champion.length === 1 ? 'a title in ' + lbl(cnt.Champion[0]) : cnt.Champion.length <= 4 ? cnt.Champion.length + ' titles (' + joinAnd(cnt.Champion.map(lbl)) + ')' : cnt.Champion.length + ' titles from ' + lbl(cnt.Champion[0]) + ' to ' + lbl(cnt.Champion[cnt.Champion.length - 1])));
     const scoreYears = (cnt['Scoring Champion'] || []).filter(y => !titleYears[y]);
     if (scoreYears.length) honorBits.push(awBit('scoring champion', scoreYears, 'scoring-champion'));
     const nba = ['1st', '2nd', '3rd'].reduce((n, t) => n + ((cnt['All-NBA ' + t + ' Team'] || []).length), 0);
     const def = ['1st', '2nd'].reduce((n, t) => n + ((cnt['All-Defensive ' + t + ' Team'] || []).length), 0);
     if (nba) honorBits.push(nba + ' All-NBA team' + (nba === 1 ? '' : 's'));
     if (def >= 2) honorBits.push(def + ' All-Defense teams');
-    if (cnt['All-Star']) honorBits.push(awBit('an All-Star', cnt['All-Star'], 'All-Star'));
+    if (cnt['All-Star']) honorBits.push(awBit('All-Star', cnt['All-Star'], 'All-Star'));
     if (!honorBits.length && cnt['All-Rookie 1st Team']) honorBits.push(awBit('All-Rookie first team', cnt['All-Rookie 1st Team']));
-    if (honorBits.length) career.push(clean('Honors on file (the award tables start in 1991-92): ' + joinAnd(honorBits.slice(0, 6)) + '.'));
+    if (honorBits.length) career.push(clean('His honors include ' + joinAnd(honorBits.slice(0, 6)) + '.' + (first.year < 2012 && !((typeof window !== 'undefined' && window.AWARDS_PRIOR) || {})[e.id] ? ' MVP and All-Star awards from his era are not tracked here.' : '')));
     if (titles.length) {
       const byK = {};
       titles.forEach(t => { (byK[t.k] = byK[t.k] || []).push(t); });
@@ -557,76 +572,53 @@ function create(ctx) {
     }
 
     const game = [];
-    const modeAlts = [
-      'Those seasons can be picked in the Association, Season Mode, Head to Head, Build Any Team, and the Draft Challenge.',
-      'The Association, Season Mode, Head to Head, Build Any Team, and the Draft Challenge can all use these seasons.',
-      'Head to Head, Season Mode, the Draft Challenge, Build Any Team, and the Association can each open on one of these seasons.'
-    ];
-    const modes = modeAlts[pick(e.id, 'modes', modeAlts.length)];
-    if (rows.length === 1) game.push(lbl(rows[0].year) + ' is his season in the Association, Season Mode, Head to Head, Build Any Team, and the Draft Challenge.');
-    else game.push('He is in ' + rows.length + ' seasons, ' + lbl(first.year) + ' to ' + lbl(last.year) + '. ' + modes);
+    game.push(rows.length === 1 ? 'You can play with him in ' + lbl(first.year) + ', his one season in the game.'
+      : 'You can play with him in any of his ' + rows.length + ' seasons, ' + lbl(first.year) + ' to ' + lbl(last.year) + '.');
+    // The all-time draft, decade boards and Ranked share one pool. Only say something when a season is missing from it.
     const poolRows = rows.filter(poolOk);
+    const yearList = list => joinAnd(list.map(r => lbl(r.year)));
     const rookieLeft = rows.filter(r => r.rookie && r.team !== 'FA');
     const shortLeft = rows.filter(r => !r.rookie && r.team !== 'FA' && r.stats && (r.stats.g < 20 || r.stats.mpg < 12));
-    function yearList(list) { return joinAnd(list.map(r => lbl(r.year))); }
-    if (!poolRows.length) {
-      if (rows.length === 1 && rows[0].rookie) game.push('That year is marked as a rookie season, so the all-time draft leaves it out. Decade boards and ranked draws use that same pool.');
-      else if (rows.every(r => r.rookie || r.team === 'FA')) game.push('Every season in the file is a rookie year or a free agent line, so the all-time draft leaves him out. Decade boards and ranked draws use that pool.');
-      else game.push('None of those seasons clear the all-time draft. That draft keeps veteran seasons with at least 20 games and 12 minutes when the line is on file. Decade boards and ranked draws use the same pool, so they leave him out.');
-    } else if (poolRows.length === rows.length) {
-      const all = poolRows.length === 1 ? 'That season clears' : poolRows.length === 2 ? 'Both seasons clear' : 'All ' + poolRows.length + ' seasons clear';
-      game.push(all + ' the all-time draft: a veteran year, and at least 20 games with 12 minutes when those numbers are on file. A decade board or a ranked board keeps only his best season in that span.');
-    }
-    else {
-      const why = [];
-      if (rookieLeft.length) why.push(rookieLeft.length === 1 ? yearList(rookieLeft) + ' is a rookie year' : yearList(rookieLeft) + ' are rookie years');
-      if (faYears.length) why.push(faYears.length === 1 ? lbl(faYears[0]) + ' is a free agent line' : faYears.map(lbl).join(', ') + ' are free agent lines');
-      if (shortLeft.length) why.push(shortLeft.length === 1 ? yearList(shortLeft) + ' is under 20 games or 12 minutes' : yearList(shortLeft) + ' are short on games or minutes');
-      const verb = poolRows.length === 1 ? '1 season clears' : poolRows.length + ' seasons clear';
-      game.push(verb + ' the all-time draft (a veteran year of 20 games and 12 minutes, when the line is on file). ' + (why.length ? 'Left out: ' + joinAnd(why) + '. ' : '') + 'Decade and ranked boards keep his best season in the span.');
-    }
+    const why = [];
+    if (rookieLeft.length) why.push(yearList(rookieLeft) + ' (' + (rookieLeft.length === 1 ? 'his rookie year' : 'rookie years') + ')');
+    if (faYears.length) why.push(joinAnd(faYears.map(lbl)) + ' (no team)');
+    if (shortLeft.length) why.push(yearList(shortLeft) + ' (too few games or minutes)');
+    if (why.length) game.push((poolRows.length ? 'The all-time draft leaves out ' : 'He is not in the all-time draft, which leaves out ') + why.join(', plus ') + '.');
 
-    const decShow = ix.decades.slice().sort((a, b) => a.rank - b.rank).filter((d, i) => i < 2 || d.rank <= 20).slice(0, 3);
+    const decShow = ix.decades.slice().sort((a, b) => a.rank - b.rank).filter((d, i) => i < 1 || d.rank <= 20).slice(0, 3);
     if (decShow.length) {
-      game.push(decShow.map(d => 'His best ' + d.d + ' season in that draft pool is ' + lbl(d.year) + ' at ' + d.ovr + ', ' + ord(d.rank) + ' of ' + d.of + '.').join(' '));
+      game.push(decShow.map((d, i) => i === 0
+        ? 'Among players from the ' + d.d + ', his ' + lbl(d.year) + ' season (' + d.ovr + ') ranks ' + ord(d.rank) + ' of ' + d.of + '.'
+        : 'In the ' + d.d + ' he is ' + ord(d.rank) + ', with ' + lbl(d.year) + ' (' + d.ovr + ').').join(' '));
     }
     const rankedIn = ix.buckets.filter(b => b.rank <= 80 && b.key !== 'all').sort((a, b) => a.rank - b.rank);
     const allB = ix.buckets.filter(b => b.key === 'all')[0];
-    if (rankedIn.length || (allB && allB.rank <= 80)) {
-      let s = 'Ranked auctions draw from the top 80 of an era.';
-      if (rankedIn.length) s += ' He is inside that cut for ' + joinAnd(rankedIn.slice(0, 3).map(b => b.label + ', ' + ord(b.rank) + ' (' + lbl(b.year) + ' at ' + b.ovr + ')')) + '.';
-      if (allB && allB.rank <= 80) s += ' He is ' + ord(allB.rank) + ' in the all-time pool (' + lbl(allB.year) + ' at ' + allB.ovr + ').';
-      game.push(clean(s));
-    } else if (poolRows.length) {
-      const bestB = ix.buckets.slice().sort((a, b) => a.rank - b.rank)[0];
-      game.push('Ranked auctions draw from the top 80 of an era. His best rank is ' + (bestB ? ord(bestB.rank) + ' in ' + bestB.label + ', ' + lbl(bestB.year) + ' at ' + bestB.ovr : 'outside that cut') + ', so a ranked draw does not include him. A Head to Head game of one of his seasons still does.');
-    }
+    const inAll = allB && allB.rank <= 80;
+    if (rankedIn.length || inAll) {
+      const spots = rankedIn.slice(0, 3).map(b => ord(b.rank) + ' in ' + b.label);
+      if (inAll) spots.push(ord(allB.rank) + ' in the all-time pool');
+      game.push(clean('He can come up in Ranked, where he is ' + joinAnd(spots) + '.'));
+    } else if (poolRows.length) game.push('He does not come up in Ranked, which uses the top 80 players of each era.');
 
     const themes = [];
     ix.themes.forEach(t => { if (themes.indexOf(t) < 0) themes.push(t); });
     if (themes.length) {
       const show = themes.slice(0, 10).map(esc);
-      let s = 'On the Daily, each theme auctions its top 12. He is in these: ' + joinAnd(show);
-      if (themes.length > 10) s += ', plus ' + (themes.length - 10) + ' more';
-      game.push(s + '.');
-    } else {
-      const club = peak.team !== 'FA' ? ' A ' + peak.ovr + ' peak with the ' + esc(teamShort(peak.year, peak.team)) + ' in ' + lbl(peak.year) + ' does not reach those top 12s.' : '';
-      game.push('On the Daily, each theme auctions its top 12.' + club + ' Pick ' + lbl(peak.year) + ' in Head to Head and he is on that roster.');
+      if (themes.length > 10) show.push((themes.length - 10) + ' more');
+      game.push('Daily themes he can appear in: ' + joinAnd(show) + '.');
     }
-    if (ix.ringOut) game.push('His name is on the Daily list called No Ring. That board auctions 12 names from the list, and his best pool season is outside those 12.');
-    if (ix.countryOut.length) game.push('His name is on the Daily list ' + joinAnd(ix.countryOut.map(esc)) + '. That board auctions the top 12 names on the list, and he is outside that cut.');
 
     const mates = (seasons[peak.year].players || []).filter(p => p.team === peak.team && p.id !== e.id).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
     if (mates.length && peak.team !== 'FA') {
-      game.push('In ' + lbl(peak.year) + ' the highest rated teammates on the ' + esc(teamShort(peak.year, peak.team)) + ' are ' + joinAnd(mates.map(p => plink(p.id, p.name) + ' (' + p.ovr + ')')) + '.');
+      game.push('In ' + lbl(peak.year) + ' his best teammates on the ' + esc(teamShort(peak.year, peak.team)) + (now ? ' are ' : ' were ') + joinAnd(mates.map(p => plink(p.id, p.name) + ' (' + p.ovr + ')')) + '.');
     }
     const sim = similar(e).slice(0, 3);
-    if (sim.length) game.push('The closest peak attribute profiles are ' + joinAnd(sim.map(o => plink(o.id, o.name) + ' (' + peakOf(o) + ' peak)')) + '.');
+    if (sim.length) game.push('The players closest to him at their peaks are ' + joinAnd(sim.map(o => plink(o.id, o.name) + ' (' + peakOf(o) + ')')) + '.');
 
     const statShort = [ps.pts != null ? num(ps.pts) + ' points' : '', ps.reb != null ? num(ps.reb) + ' rebounds' : ''].filter(Boolean).join(', ');
     const mvpN = (cnt.MVP || []).length;
-    const now = last.year === curYear ? last : peak;
-    const club = now.team !== 'FA' ? teamShort(now.year, now.team) : '';
+    const cur = active ? last : peak;
+    const club = cur.team !== 'FA' ? teamShort(cur.year, cur.team) : '';
     const variants = [];
     if (mvpN) {
       const mvpBit = mvpN === 1 ? 'MVP' : mvpN + 'x MVP';
@@ -645,11 +637,11 @@ function create(ctx) {
     variants.push('NBA Stats');
     const title = pickPlayerTitle(e.name, variants);
 
-    const clubFull = peak.team === 'FA' ? 'a free agent line' : 'the ' + teamName(peak.year, peak.team);
-    let desc = e.name + ' career stats and ratings. Peak ' + peak.ovr + ' overall in ' + lbl(peak.year) + ' as a ' + pos + ' for ' + clubFull + '.';
+    const clubFull = peak.team === 'FA' ? '' : ' for the ' + teamName(peak.year, peak.team);
+    let desc = e.name + ' career stats and ratings. Peak ' + peak.ovr + ' overall in ' + lbl(peak.year) + ' as a ' + pos + clubFull + '.';
     const extras = [];
     if (statShort) extras.push('Peak line: ' + statShort + '.');
-    if (mvpN) extras.push(mvpN === 1 ? 'MVP on file.' : mvpN + ' MVPs on file.');
+    if (mvpN) extras.push(mvpN === 1 ? 'Won MVP.' : 'Won ' + mvpN + ' MVPs.');
     else if (titles.length) extras.push('Led the league in ' + titles[0].label + '.');
     if (rows.length > 1) extras.push('Season by season from ' + lbl(first.year) + ' to ' + lbl(last.year) + '.');
     extras.push('Attributes, teammates and honors on the page.');

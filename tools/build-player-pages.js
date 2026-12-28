@@ -16,7 +16,17 @@ require(ROOT + 'data/stat-leaders.js');
 require(ROOT + 'data/draft-results.js');
 require(ROOT + 'data/targets.js');
 require(ROOT + 'js/progression.js');
-const awardsOf = id => ((window.AWARDS_PRIOR || {})[id] || []).concat((window.AWARDS_RECENT || {})[id] || []);
+// The award tables hold titles only through 2011-12, and only for players in AWARDS_PRIOR. Every other title comes from the
+// season files: he was on the champion's roster that year.
+const awardsOf = id => {
+  const prior = (window.AWARDS_PRIOR || {})[id], list = (prior || []).concat((window.AWARDS_RECENT || {})[id] || []);
+  ((by[id] || {}).rows || []).forEach(r => {
+    if (prior && r.year <= 2012) return;
+    const c = seasons[r.year].champion, ab = c && typeof c === 'object' ? c.abbr : c;
+    if (ab && ab === r.team && !list.some(a => a.award === 'Champion' && +a.year === r.year)) list.push({ award: 'Champion', year: r.year });
+  });
+  return list.sort((a, b) => a.year - b.year);
+};
 const lbl = y => (y - 1) + '-' + String(y).slice(2);
 const ATTR_NAME = { close: 'close shooting', mid: 'mid-range shooting', three: 'three-point shooting', ft: 'free throws', layup: 'finishing at the rim',
   dunk: 'dunking', post: 'post scoring', handle: 'ball handling', pass: 'passing', oreb: 'offensive rebounding', dreb: 'defensive rebounding',

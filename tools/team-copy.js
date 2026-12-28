@@ -23,7 +23,7 @@ exports.create = function (X) {
     if (recs.length > 1) {
       const w = recs.reduce((a, x) => a + x.rec.w, 0), l = recs.reduce((a, x) => a + x.rec.l, 0), over = recs.filter(x => x.rec.w > x.rec.l).length;
       const worst = recs.slice().sort((a, b) => pctOf(a.rec) - pctOf(b.rec))[0], best = recs.slice().sort((a, b) => pctOf(b.rec) - pctOf(a.rec))[0];
-      p.push(`Across the ${recs.length} finished seasons with a record on file the team went ${w}-${l}, with a winning record in ${over} of them.`);
+      p.push(`Across the ${recs.length} finished seasons with a known record the team went ${w}-${l}, with a winning record in ${over} of them.`);
       p.push(`By winning percentage the high point is ${lbl(best.r.y)} (${wl(best.rec)}) and the low point is ${lbl(worst.r.y)} (${wl(worst.rec)}).`);
     } else if (recs.length === 1) {
       const y = recs[0].r.y, all = seasons[y].teams.map(t => recOf(t)).filter(Boolean), rank = 1 + all.filter(q => pctOf(q) > pctOf(recs[0].rec)).length;
@@ -75,7 +75,7 @@ exports.create = function (X) {
     if (bp.length === 5) out.push('Top rated at each position: ' + and(bp) + '.');
     const min = y === LAST ? 10 : 40, lead = k => S.players.filter(p => p.stats && p.stats[k] != null && p.stats.g >= min).sort((a, b) => b.stats[k] - a.stats[k])[0];
     const L = [['pts', 'points'], ['reb', 'rebounds'], ['ast', 'assists']].map(([k, w]) => { const p = lead(k); return p ? plink(p.id, p.name) + ' in ' + w + ' (' + num(p.stats[k]) + ')' : ''; }).filter(Boolean);
-    if (L.length) out.push(`Per game, among players with at least ${min} games on file, the leaders were ${and(L)}.`);
+    if (L.length) out.push(`Per game, among players with at least ${min} games, the leaders were ${and(L)}.`);
     const n90 = S.players.filter(p => p.ovr >= 90).length, n80 = S.players.filter(p => p.ovr >= 80).length, rk = S.players.filter(p => p.rookie).sort((a, b) => b.ovr - a.ovr)[0];
     out.push(`${n90 ? Cap(n2w(n90)) + ' player' + (n90 > 1 ? 's' : '') + ' rated 90 or higher that year, and ' : ''}${n90 ? n80 : Cap(n2w(n80))} reached 80.${rk ? ' The best rookie by our ratings was ' + plink(rk.id, rk.name) + ' at ' + rk.ovr + '.' : ''}`);
     return out.map(t => '<p>' + t + '</p>').join('');

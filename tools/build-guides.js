@@ -2,7 +2,7 @@
 // tools/daily-lib.js, so a number cannot drift from what the game does. Boards quoted are finished ones only.
 // When a guide's text changes, change its date too.   node tools/build-guides.js
 'use strict';
-const { ROOT, esc, shell, write, words, writeSitemap } = require('./page-shell');
+const { ROOT, SITE, esc, shell, write, words, writeSitemap } = require('./page-shell');
 const D = require('./daily-lib');
 require(ROOT + 'data/challenge-pool.js'); require(ROOT + 'data/cap-history.js');
 const C = global.CHALLENGE, POOL = global.CHALLENGE_POOL.players, CAP = global.CAP_HISTORY.seasons, fs = require('fs');
@@ -238,10 +238,11 @@ G.forEach((g, i) => {
   const url = '/guides/' + g.slug + '/', next = G[(i + 1) % G.length], html = shell(url, g.title, g.desc, `<p class="pg-crumb"><a href="/guides/">Guides</a> / ${esc(g.title)}</p>
 <h1>${esc(g.title).toUpperCase()}</h1>
 <p class="pg-lead">${esc(g.desc)}</p>
-<p class="pg-upd">Last updated <time datetime="${g.date}">${DATE(g.date)}</time></p>
+<p class="pg-upd">By <a href="/about/" rel="author">Joshua Moy</a> | Last updated <time datetime="${g.date}">${DATE(g.date)}</time></p>
 <div class="pg-prose">${g.body()}</div>
 <div class="pg-cta"><a class="pg-btn gold big" href="${g.play[0]}">${g.play[1]}</a></div>
-<p class="pg-pn"><a href="/guides/">All guides</a><a href="/guides/${next.slug}/">Next: ${esc(next.title)}</a></p>`, '/guides/', { crumbs: [['Guides', '/guides/'], [g.title, url]] });
+<p class="pg-pn"><a href="/guides/">All guides</a><a href="/guides/${next.slug}/">Next: ${esc(next.title)}</a></p>`, '/guides/', { crumbs: [['Guides', '/guides/'], [g.title, url]],
+    ld: [{ '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.desc, url: SITE + url, dateModified: g.date, author: { '@type': 'Person', name: 'Joshua Moy', url: SITE + '/about/' }, publisher: { '@id': SITE + '/#org' } }] });
   if (/undefined|NaN|\[object|[\u2013\u2014]/.test(html)) throw new Error('bad text in ' + g.slug);
   write(url.slice(1), html); console.log(g.slug + ': ' + words(html) + ' words');
 });
