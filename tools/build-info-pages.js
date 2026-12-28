@@ -18,7 +18,7 @@ const TITLE = { about: 'About', faq: 'FAQ', contact: 'Contact', privacy: 'Privac
   'how-to-play': 'How to Play', 'daily-guide': 'The Daily: Rules and Strategy', 'patch-notes': 'Patch Notes' };
 const DESC = { about: 'Starting Five is a free basketball sim: a daily auction draft, head to head, ranked, tournaments and a full franchise mode.',
   faq: 'Answers to common questions about Starting Five: the Daily, ratings, accounts, ranked play and the franchise sim.',
-  contact: 'Contact the maker of Starting Five: bugs, ideas and questions.', privacy: 'How Starting Five handles your data, cookies and Google AdSense ads.',
+  contact: 'Contact the maker of Starting Five: bugs, ideas and questions.', privacy: 'How Starting Five handles your data, cookies, Google Analytics and Google AdSense ads.',
   terms: 'The terms of use for Starting Five.', disclaimer: 'Starting Five is a fan project, not affiliated with the NBA or any team or player.',
   'how-to-play': 'Every way to play Starting Five: the Daily auction, Head to Head, Ranked, Tournaments, Season Mode and The Association franchise sim.',
   'daily-guide': 'How the Starting Five Daily works: ten players, $20, one auction against the house. Rules, scoring and strategy, with a bid calculator.',

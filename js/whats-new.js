@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 792, t: 'The Privacy page now explains the visit statistics the site collects.' },
   { v: 791, t: 'Player and team pages now use clearer titles in the browser tab.' },
   { v: 789, t: 'Easier on phones: nothing covers the buttons, names or prices, text is bigger, and sharing your Daily score is one tap.' },
   { v: 786, t: 'The Daily leads the main menu, with Online Tournament right under it. Hot Shot is taking a break.' },
