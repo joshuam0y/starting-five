@@ -236,7 +236,7 @@
     const chips = (list, cur, attr) => list.map(([v, l]) => `<button type="button" class="ch-chip${cur === v ? ' on' : ''}" data-${attr}="${v}">${l}</button>`).join('');
     const ch = chosen();
     app.innerHTML = `
-      <section class="ch-hero"><div class="ch-hero-k">TOURNAMENT</div><h1 class="ch-hero-t">LAST FIVE STANDING.</h1>
+      <section class="ch-hero"><h1 class="ch-hero-t">TOURNAMENT</h1>
         <p class="ch-hero-p">Four or eight teams, one phone. Humans draft five (or eight) with the wheel or an open board, passing the phone along, and AI teams can fill any empty seats. Then a bracket: winner moves on, all five play 48 minutes, and every game can be watched on the court.</p></section>
       <div class="ch-setup tn-setup">
         <div class="ch-step"><div class="ch-step-k">1 | PLAYERS</div>
@@ -274,7 +274,7 @@
               <small class="muted">${o.noBench ? 'All eight are drafted, but only the five starters play, all 48 minutes.' : 'The bench subs in during the games.'}</small></div>` : ''}
             ${o.auction ? '' : `<div><span class="ts-start-k">SALARY CAP</span><div class="ch-chips">${UI.challengeCap.CAPS.map(v => `<button type="button" class="ch-chip${(o.cap || 0) === v ? ' on' : ''}" data-cap="${v}">${v ? '$' + v + 'M' : 'OFF'}</button>`).join('')}</div></div>`}
           </div></details>
-        <div class="ch-go"><button type="button" class="btn btn-gold btn-big" id="tnStart">START THE DRAFT</button><a class="btn" href="#/challenge/tournament/online">PLAY ONLINE</a><a class="btn" href="#/home">HOME</a></div>
+        <div class="ch-go"><button type="button" class="btn btn-gold btn-big" id="tnStart">START THE DRAFT</button><a class="btn" href="#/challenge/tournament/online">PLAY ONLINE</a></div>
       </div>`;
     UI.centerChips(app);
     app.querySelectorAll('[data-tdet]').forEach(d => d.addEventListener('toggle', () => { TDET[d.dataset.tdet] = d.open; }));

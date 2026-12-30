@@ -342,6 +342,9 @@
     const appEl = document.getElementById('app');
     if (appEl && 'MutationObserver' in window) new MutationObserver(() => { if (!nwQueued) { nwQueued = true; requestAnimationFrame(nwSweep); } }).observe(appEl, { childList: true, subtree: true });
     window.addEventListener('hashchange', onHash);
+    // the name in the top left always lands on the top of the main menu, even when you are already on it
+    const wm = document.querySelector('.wordmark');
+    if (wm) wm.addEventListener('click', () => { if (/^(#\/?(home)?)?$/.test(location.hash)) window.scrollTo(0, 0); });
     if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/home');
     onHash();
     if (UI.pendingEvents && UI.pendingEvents() && /^#\/season/.test(location.hash)) UI.showEvents();

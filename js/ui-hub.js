@@ -574,7 +574,7 @@
     const pool = E.draftPool(st).filter(p => !expPos || String(p.pos || '').split(/[-\/]/)[0] === expPos).sort((a, b) => b.ovr - a.ovr || a.age - b.age);
     const row = (p, btn) => `<li class="ex-row"><span class="ex-ovr ${UI.ovrClass(p.ovr)}">${esc(p.ovr)}</span><span class="ex-main"><b>${esc(p.name)}</b><small>${esc(p.pos || '-')} | ${esc(p.age)} YRS | ${UI.fmtMoney(UI.salaryOf(p))}${btn ? ' | from ' + esc((st.teams[p.lastTeam || p.team] || {}).name || p.team) : ''}</small></span>${btn || ''}</li>`;
     app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">${UI.logo(d.team, 28)} ${esc(t.city + ' ' + t.name)} | EXPANSION DRAFT</div>
-        <h1 class="ch-hero-t">${left ? 'PICK ' + (d.picks.length + 1) + ' OF ' + d.need : 'YOUR ROSTER IS SET.'}</h1>
+        <h1 class="ch-hero-t">${left ? 'PICK ' + (d.picks.length + 1) + ' OF ' + d.need : 'YOUR ROSTER IS SET'}</h1>
         <p class="ch-hero-p">Every team protected its best ${d.protect}. You can take one player from each team.</p></section>
       ${mine.length ? `<h3 class="dy-h3">YOUR TEAM (${mine.length})</h3><ul class="ex-list">${mine.sort((a, b) => b.ovr - a.ovr).map(p => row(p, '')).join('')}</ul>` : ''}
       ${left ? `<h3 class="dy-h3">AVAILABLE (${E.draftPool(st).length})</h3>

@@ -570,7 +570,7 @@
   function entry(app) {
     const saved = lsHost.get(), room = lsRoom.get(), name = lsName.get() || '';
     app.innerHTML = `
-      <section class="ch-hero"><div class="ch-hero-k">ONLINE TOURNAMENT</div><h1 class="ch-hero-t">EVERYONE, YOUR OWN PHONE.</h1>
+      <section class="ch-hero"><h1 class="ch-hero-t">ONLINE TOURNAMENT</h1>
         <p class="ch-hero-p">Four or eight teams. One phone hosts and runs the bracket, everyone else joins with a room code. You all draft at the same time on your own phones, then watch every game together.</p></section>
       <div id="tnNet">${netBar()}</div>
       <div class="ch-setup tn-setup tn-entry">
@@ -613,7 +613,7 @@
       : `<li class="tn-seat"><span class="muted">${i < 2 ? 'WAITING FOR A PLAYER' : 'OPEN (an AI team if nobody joins)'}</span></li>`).join('');
     const scroll = window.scrollY;
     app.innerHTML = `
-      <section class="ch-hero"><div class="ch-hero-k">ONLINE TOURNAMENT | ROOM ${esc(NET.code)}</div><h1 class="ch-hero-t">THE LOBBY.</h1>
+      <section class="ch-hero"><div class="ch-hero-k">ONLINE TOURNAMENT | ROOM ${esc(NET.code)}</div><h1 class="ch-hero-t">LOBBY</h1>
         <p class="ch-hero-p">${host ? 'Send the link to your friends. When everyone is in, set the rules and start the draft. Empty seats become AI teams.' : 'You are in. The host sets the rules and starts the draft.'}</p></section>
       <div id="tnNet">${netBar()}</div>
       <div class="ch-setup tn-setup">

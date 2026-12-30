@@ -274,7 +274,15 @@
     // only a click that starts and ends on the dark backdrop closes it: dragging to select text and letting go outside must not
     let down = null;
     el.addEventListener('pointerdown', e => { down = e.target; });
-    el.addEventListener('click', e => { if (e.target === el && down === el) close(); down = null; });
+    el.addEventListener('click', e => {
+      if (e.target === el && down === el) {
+        close();
+        // the panel lies over the top bar: a press where the Starting Five name shows through still goes home
+        const wm = document.querySelector('.wordmark'), r = wm && wm.getBoundingClientRect();
+        if (r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) wm.click();
+      }
+      down = null;
+    });
     const say = (t, bad) => { const m = el.querySelector('#pfMsg'); if (m) { m.textContent = t; m.className = 'pf-msg' + (bad ? ' bad' : ''); } };
     const busy = (b, on) => { if (b) b.disabled = !!on; };
     // a big way out: back to wherever they came from (the Vault, Ranked...) or the main menu

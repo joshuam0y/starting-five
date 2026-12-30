@@ -921,7 +921,7 @@
     if (S.view === 'board') S.flipped = null;
     if (!P.vault.wired) { P.vault.wired = true; document.addEventListener('click', e => { if (APP && APP.isConnected && APP.querySelector('.vx')) onClick(e); }); document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.vx [data-sort]')) { S.sort = e.target.value; draw(); } }); }
     const no = () => { app.innerHTML = UI.empty('NOT AVAILABLE', '', '<a class="btn" href="#/home">HOME</a>'); };
-    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { app.innerHTML = UI.empty('SIGN IN FOR THE VAULT', 'Your cards live on your account.', '<a class="btn btn-gold" href="#/me">SIGN IN</a>'); return; }
+    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { app.innerHTML = UI.empty('SIGN IN FOR THE VAULT', 'Sign in to open packs and keep your cards.', '<div class="row-btns"><a class="btn btn-gold" href="#/me">SIGN IN</a></div>'); return; }
     if (!S.st) app.innerHTML = '<div class="loading">Opening the vault...</div>';
     else draw();
     loadData().then(refresh).then(st => {

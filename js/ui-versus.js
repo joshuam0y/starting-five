@@ -648,7 +648,7 @@
       if (me() !== null && me() >= 0 && UI.profile.name() && VS.names[me()] !== UI.profile.name()) { VS.names[me()] = UI.profile.name(); if (NET.role === 'guest') send({ t: 'hello', name: VS.names[me()] }); else { uniqNames(); push(); } }   // online, your name is your account
       const ready = !online() || linked();
       app.innerHTML = `
-        <section class="ch-hero"><div class="ch-hero-k">HEAD TO HEAD</div><h1 class="ch-hero-t">YOU VS ME.</h1>
+        <section class="ch-hero"><h1 class="ch-hero-t">HEAD TO HEAD</h1>
           <p class="ch-hero-p">Draft five each. Then play a series.</p></section>
         ${netBar()}
         <div class="ch-setup vs-setup">
@@ -842,7 +842,7 @@
     const era = lobbyEra(), i0 = me(), a = who(i0), b = who(1 - i0), rdy = VS.ready || [false, false];
     const slot = (n, mine) => `<div class="lb-slot" data-lbn="${esc(n)}" data-mine="${mine ? 1 : 0}">${LB.cards[n] || `<div class="lb-card"><div class="lb-av">?</div><b class="lb-n">${esc(n)}</b><small class="muted">LOADING PROFILE...</small></div>`}</div>`;
     app.innerHTML = `${netBar()}
-      <section class="ch-hero"><div class="ch-hero-k">RANKED | ${esc(UI.ranked.eraName(era))} | BEST OF 7</div><h1 class="ch-hero-t">MATCH FOUND.</h1><p class="ch-hero-p" id="lbMsg">Loading...</p></section>
+      <section class="ch-hero"><div class="ch-hero-k">RANKED | ${esc(UI.ranked.eraName(era))} | BEST OF 7</div><h1 class="ch-hero-t">MATCH FOUND</h1><p class="ch-hero-p" id="lbMsg">Loading...</p></section>
       <div class="lb-cards">${slot(a, 1)}<div class="lb-vs">VS</div>${slot(b, 0)}</div>
       <div class="lb-ready"><button type="button" class="btn btn-gold btn-big" data-ready="${i0}">${rdy[i0] ? 'READY: TAP TO CANCEL' : 'I AM READY'}</button>
         <span class="muted">${esc(b)}: <b>${rdy[1 - i0] ? 'READY' : 'NOT YET'}</b></span></div>

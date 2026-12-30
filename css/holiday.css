@@ -21,7 +21,7 @@ html[data-holiday] body::before {
   background: linear-gradient(90deg, var(--h1), var(--h2), var(--h1));
 }
 .hol-fx {
-  position: fixed; inset: 0; z-index: 9997; pointer-events: none; opacity: .55;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .4;   /* behind the page: it used to drift over the words */
   background-image:
     radial-gradient(circle, rgba(var(--hdot), .9) 1.5px, transparent 2.5px),
     radial-gradient(circle, rgba(var(--hdot), .7) 1px, transparent 2px);
@@ -41,3 +41,4 @@ html[data-holiday] body::before {
 @keyframes hol-fall { to { background-position: 0 120px, 30px 100px; } }
 @keyframes hol-pill { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hol-fx { animation: none; } }
+html[data-holiday] { background: none; }   /* the page color then paints under the specks instead of over them */

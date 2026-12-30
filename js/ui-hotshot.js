@@ -182,7 +182,7 @@
   }
   function entryHtml() {
     const saved = ls.get('hs-host'), back = saved && saved.g && Date.now() - (saved.at || 0) < 3 * 3600 * 1000;
-    return `<section class="ch-hero"><div class="ch-hero-k">PARTY MODE | 2 TO 8 PLAYERS</div><h1 class="ch-hero-t">HOT SHOT.</h1>
+    return `<section class="ch-hero"><div class="ch-hero-k">PARTY MODE | 2 TO 8 PLAYERS</div><h1 class="ch-hero-t">HOT SHOT</h1>
         <p class="ch-hero-p">${esc(RULES)}</p></section>
       <div class="hs-card">
         <label class="field"><span>YOUR NAME</span><input id="hsName" maxlength="16" autocomplete="off" value="${esc(myName())}" placeholder="Name"></label>
@@ -201,7 +201,7 @@
   function lobbyHtml(g) {
     const boss = ST.role === 'host' || ST.role === 'solo';
     const link = location.origin + location.pathname + '#/hotshot/' + ST.code;
-    return `<section class="ch-hero"><div class="ch-hero-k">HOT SHOT${ST.code ? ' | ROOM ' + esc(ST.code) : ''}</div><h1 class="ch-hero-t">THE LOBBY.</h1>
+    return `<section class="ch-hero"><div class="ch-hero-k">HOT SHOT${ST.code ? ' | ROOM ' + esc(ST.code) : ''}</div><h1 class="ch-hero-t">LOBBY</h1>
         <p class="ch-hero-p">${boss ? (ST.role === 'solo' ? 'Add or remove CPU players, then start.' : 'Send the code or the link. Everyone plays on their own phone. Start when everyone is in.') : 'You are in. The host starts the game.'}</p></section>
       ${netLine()}
       ${ST.code ? `<div class="hs-code"><span>ROOM CODE</span><b>${esc(ST.code)}</b><button type="button" class="btn btn-small" id="hsCopy" data-link="${esc(link)}">COPY LINK</button></div>` : ''}

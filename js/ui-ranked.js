@@ -273,7 +273,7 @@
   function resultPage(app) {
     stopRefresh();
     const last = lastGet();
-    if (!last) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED</div><h1 class="ch-hero-t">NO RANKED RESULT YET.</h1></section><div class="ch-go"><a class="btn btn-gold" href="#/ranked">RANKED</a></div>`; return; }
+    if (!last) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED</div><h1 class="ch-hero-t">NO RANKED RESULT YET</h1></section><div class="ch-go"><a class="btn btn-gold" href="#/ranked">RANKED</a></div>`; return; }
     const back = UI.vsQuick && /^#\/challenge\/vs/.test(UI.vsQuick.target()) && UI.vsQuick.status().role ? `<a class="btn" href="${UI.vsQuick.target()}">BACK TO THE SERIES</a>` : '';
     const acts = `<div class="ch-go">${back}<a class="btn btn-gold" href="#/ranked">RANKED</a><a class="btn" href="#/me">MY PROFILE</a></div>`;
     const wait = () => `<section class="ch-hero"><div class="ch-hero-k">RANKED | ${esc(eraName(last.era))} | VS ${esc(last.opp || '')}</div><h1 class="ch-hero-t">${last.forfeit === 'win' ? 'WIN BY FORFEIT.' : last.forfeit === 'loss' ? 'YOU FORFEITED.' : 'COUNTING THE RESULT.'}</h1>
@@ -290,7 +290,7 @@
       try { now = await ratingNow(ladderOf(last.era)); } catch (e) { /* retry */ }
       if (stopped) return;
       if (now && now.games > (last.before ? last.before.games : 0)) return show(now);
-      if (tries > 60) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED | ${esc(eraName(last.era))}</div><h1 class="ch-hero-t">STILL WAITING.</h1><p class="ch-hero-p">${esc(last.opp || 'The other player')} has not reported the score yet. It counts as soon as they do, or about fifteen minutes after the series if they never do. Check your profile later.</p></section>${acts}`; return; }
+      if (tries > 60) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED | ${esc(eraName(last.era))}</div><h1 class="ch-hero-t">STILL WAITING</h1><p class="ch-hero-p">${esc(last.opp || 'The other player')} has not reported the score yet. It counts as soon as they do, or about fifteen minutes after the series if they never do. Check your profile later.</p></section>${acts}`; return; }
       setTimeout(tick, 2500);
     };
     const show = now => {
@@ -479,7 +479,7 @@
     if (r.error) throw r.error;
     return r.data;
   }
-  const signInBox = what => `<div class="rkn"><b>SIGN IN TO ${what}.</b><span class="muted"> Ranked results, rivalries and your profile live on your account.</span><button type="button" class="btn btn-gold" data-pf="open">SIGN IN OR CREATE ACCOUNT</button></div>`;
+  const signInBox = what => `<div class="rkn"><b>SIGN IN TO ${what}.</b><span class="muted"> Your account keeps your ranked results, rivalries and profile.</span><button type="button" class="btn btn-gold" data-pf="open">SIGN IN OR CREATE ACCOUNT</button></div>`;
 
   // ---------- #/ranked ----------
   const RK = { open: ls.get('a13-rk-open', 'all'), era: ls.get('a13-rk-era', 'ALL'), mine: !!ls.get('a13-rk-mine', false) };
@@ -496,8 +496,8 @@
   function rankedPage(app) {
     stopRefresh();
     const signed = UI.profile.signedIn();
-    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED | ${esc(seasonLine())}</div><h1 class="ch-hero-t">THE BOARDS.</h1>
-        <p class="ch-hero-p">Win auctions. Climb the ladder.</p><p class="muted rk-legal"><a href="#/terms">Fair play and Terms</a> | <a href="#/privacy">Privacy</a></p></section>
+    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">${esc(seasonLine())}</div><h1 class="ch-hero-t">RANKED</h1>
+        <p class="ch-hero-p">Win your auction and best of 7 to move up.</p><p class="muted rk-legal"><a href="#/terms">Fair play and Terms</a> | <a href="#/privacy">Privacy</a></p></section>
       ${signed ? '<section class="rk-mine" id="rkMine"></section>' : ''}
       <section class="rk-how"><div class="rk-how-t"><b>PLAY A RANKED MATCH</b><span class="rk-cnt" id="rkCnt"></span></div>
         <div class="rk-find">${signed ? '<button type="button" class="btn btn-gold btn-big" id="rkFind">FIND A MATCH</button>' : '<button type="button" class="btn btn-gold btn-big" data-pf="open">SIGN IN TO PLAY<small>Free account</small></button>'}<button type="button" class="btn btn-big" id="rkPractice">PRACTICE VS CPU<small>Doesn't count</small></button></div>
@@ -988,13 +988,24 @@
     if (saved && saved.st) st = saved.st;
     else { st = startFor(day, cfg, pool); }   // the same ten in the same order for everyone: a shuffled order made the top of the board a matter of luck
     const rng = mulberry(hash(sd(day) + era + 'house'));
-    const house = () => { let n = 0; while (!st.done && st.turn === 1 && n++ < 50) C.auctionAct(st, 1, houseMove(st, byId, rng)); };
-    const b0 = st.log.length;
-    house();
+    const house = () => { if (!st.done && st.turn === 1) C.auctionAct(st, 1, houseMove(st, byId, rng)); };   // one move at a time, from the bidding screen (see draw)
     const save = fin => ls.set(key, { st, fin: !!fin, score: saved && saved.score, g: !acctSfx() });
     save(st.done);
-    if (st.log.length > b0) soldChain(st, st.log.slice(b0), byId, () => draw(app, era, day, st, byId, key, house, save));   // the house moved first: show that sale too
-    else draw(app, era, day, st, byId, key, house, save);
+    if (!st.done) st.ids.slice(st.i).forEach(id => warmFace(byId[id]));   // every photo starts loading now, so nobody is sold before his face shows
+    if (st.until) st.until = Math.max(st.until, Date.now() + 10000);   // back on this screen: time to look before the clock can pass for you
+    draw(app, era, day, st, byId, key, house, save);
+  }
+  const WARM = {};
+  function warmFace(p) {
+    const box = document.createElement('div'); box.innerHTML = p && !WARM[p.id] ? UI.faceImg(p, '#555') : '';
+    const im = box.firstElementChild; if (im) { im.loading = 'eager'; WARM[p.id] = im; }
+  }
+  // resolves when the photo on screen has loaded (or its stand-in has), at the latest after ms
+  function faceReady(im, ms) {
+    return new Promise(res => {
+      const t0 = Date.now(), look = () => { if (!im || !im.isConnected || (im.complete && im.naturalWidth) || Date.now() - t0 > ms) res(); else setTimeout(look, 80); };
+      look();
+    });
   }
   // a SOLD card for each sale, in order, then go on: every one of the ten is shown, none skipped
   let SOLDRUN = null;
@@ -1015,7 +1026,10 @@
     try { if (localStorage.getItem(ck)) return; localStorage.setItem(ck, '1'); } catch (e) { return; }
     try { Promise.resolve(UI.profile.rpc('count_play', { p_theme: String(theme), p_kind: kind, p_title: String(title || '') })).catch(() => {}); } catch (e) { /* before the latest SQL */ }
   }
+  const LOOK_MS = 3000;   // a new player stays up at least this long before the house may answer
+  let DRAWN = 0, LOT = { st: null, i: -1, at: 0 };
   function draw(app, era, day, st, byId, key, house, save) {
+    const drawn = ++DRAWN;
     const A = st.o, per = st.per, money = n => '$' + n;
     const sideBox = (i, name) => {
       const won = st.won[i].map(id => ({ p: byId[id], price: (st.log.filter(x => x.id === id)[0] || {}).price }));
@@ -1095,31 +1109,18 @@
           <section class="auc-card"><div class="auc-face">${UI.faceImg(cur, '#555')}</div>
             <div class="auc-info"><small>UP FOR BID</small><div class="auc-nm"><span class="auc-rt"><b class="ch-ovr auc-ovr ${UI.ovrClass(cur.ovr)}">${esc(cur.ovr)}</b><small>RATING</small></span><h2>${esc(cur.name)}</h2></div><p>${esc(C.posLabel(cur))}${cur.season ? ' | \'' + String(cur.season - 1).slice(2) + '-\'' + String(cur.season).slice(2) : ''}${(() => { const tn = C.teamNick(cur.season, cur.from || cur.team); return tn ? ' | ' + esc(tn) : ''; })()}</p></div>
             <div class="auc-price"><small>${st.holder === 0 ? 'YOU HOLD' : 'THE HOUSE HOLDS'}</small><b>${money(st.price)}</b></div></section>
+          ${mine ? '' : `<p class="auc-think">${st.holder === 0 && st.price === A.start ? 'YOU OPEN AT ' + money(st.price) + '. ' : ''}THE HOUSE IS THINKING...</p>`}
           ${mine && !canRaise ? `<div class="auc-bid"><div class="auc-broke"><b>YOU CAN'T TOP ${money(st.price)}</b><span>You have ${money(A.budget - st.spent[0])}${per - st.won[0].length > 1 ? ' and must keep ' + money((per - st.won[0].length - 1) * A.start) + ' for your other open spots' : ''}, so the most you can bid is ${money(Math.max(0, max))}.</span></div><div class="auc-go"><button type="button" class="btn btn-big" disabled>BID<small>can't top ${money(st.price)}</small></button><button type="button" class="btn btn-gold btn-big" id="aucPass">PASS<small>${st.holder === 0 ? 'You get him' : 'The house gets him'} for ${money(st.price)}</small></button></div></div>` : `
-          <div class="auc-bid"><div class="auc-step"><button type="button" class="btn" id="aucDown"${DB.amt - A.raise < min ? ' disabled' : ''}>&minus;</button><div class="auc-amt"><small>YOUR BID</small><b>${money(DB.amt)}</b></div><button type="button" class="btn" id="aucUp"${DB.amt + A.raise > max ? ' disabled' : ''}>+</button></div>
-            <div class="auc-chips">${quick.map(x => `<button type="button" class="ch-chip" data-add="${x.to}">${x.label}</button>`).join('')}<button type="button" class="ch-chip" data-to="${max}"${canRaise ? '' : ' disabled'}>ALL IN ${money(max)}</button></div>
+          <div class="auc-bid"><div class="auc-step"><button type="button" class="btn" id="aucDown"${!mine || DB.amt - A.raise < min ? ' disabled' : ''}>&minus;</button><div class="auc-amt"><small>YOUR BID</small><b>${money(DB.amt)}</b></div><button type="button" class="btn" id="aucUp"${!mine || DB.amt + A.raise > max ? ' disabled' : ''}>+</button></div>
+            <div class="auc-chips">${quick.map(x => `<button type="button" class="ch-chip" data-add="${x.to}"${mine ? '' : ' disabled'}>${x.label}</button>`).join('')}<button type="button" class="ch-chip" data-to="${max}"${mine && canRaise ? '' : ' disabled'}>ALL IN ${money(max)}</button></div>
             <div class="auc-go"><button type="button" class="btn btn-gold btn-big" id="aucRaise"${mine && canRaise ? '' : ' disabled'}>BID ${money(DB.amt)}</button><button type="button" class="btn btn-big" id="aucPass"${mine ? '' : ' disabled'}>PASS<small>${st.holder === 0 ? 'You get him' : 'The house gets him'} for ${money(st.price)}</small></button></div></div>`}
           <div class="auc-dots">${st.ids.map((id, k) => `<i class="${k < st.i ? 'sold' : k === st.i ? 'now' : ''}"></i>`).join('')}</div>
         </main>${side(1, 'r', 'THE HOUSE')}</div>`;
     const go = (a, to) => {
       const before = st.log.length;
       if (!C.auctionAct(st, 0, a, to)) return;
-      const after = () => {
-        house(); st.until = Date.now() + DAILY_CLOCK * 1000; save(st.done); stopClock();
-        if (!/^#\/daily/.test(location.hash)) return;   // you left while the house was thinking
-        // every sale since your move, in order: your pass can sell one, the house's answer another, then the free ones (a card each, none skipped)
-        stopClock();
-        soldChain(st, st.log.slice(before), byId, () => draw(app, era, day, st, byId, key, house, save));
-      };
-      if (!st.done && st.turn === 1) {   // the house takes a moment to answer, a little different every time
-        stopClock(); save(false);
-        const stage = UI.$('.auc-stage', app), note = document.createElement('p'); note.className = 'auc-think'; note.textContent = 'THE HOUSE IS THINKING...';
-        app.querySelectorAll('.auc-go button, .auc-chips button, #aucDown, #aucUp').forEach(b => { b.disabled = true; });
-        if (stage) stage.insertBefore(note, stage.firstChild);
-        setTimeout(after, 700 + Math.random() * 800);
-        return;
-      }
-      after();
+      st.until = Date.now() + DAILY_CLOCK * 1000; save(st.done); stopClock();
+      soldChain(st, st.log.slice(before), byId, () => draw(app, era, day, st, byId, key, house, save));
     };
     const setAmt = v => { DB.amt = Math.max(min, Math.min(max, Math.round(v))); draw(app, era, day, st, byId, key, house, save); };
     const dn = UI.$('#aucDown', app); if (dn) dn.addEventListener('click', () => setAmt(DB.amt - A.raise));
@@ -1128,9 +1129,28 @@
     app.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => setAmt(DB.amt + +b.dataset.add)));
     const r = UI.$('#aucRaise', app); if (r) r.addEventListener('click', () => go('raise', DB.amt));
     const p = UI.$('#aucPass', app); if (p) p.addEventListener('click', () => go('pass'));
-    const hp = UI.$('#aucHelp', app); if (hp) hp.addEventListener('click', () => { stopClock(); const left = st.until - Date.now(); UI.ranked.dailyTour(() => { st.until = Date.now() + Math.max(3000, left); draw(app, era, day, st, byId, key, house, save); }); });
-    // the shot clock: out of time means you pass
+    const hp = UI.$('#aucHelp', app); if (hp) hp.addEventListener('click', () => { stopClock(); const left = st.until - Date.now(); DRAWN++; UI.ranked.dailyTour(() => { st.until = Date.now() + Math.max(3000, left); draw(app, era, day, st, byId, key, house, save); }); });
     stopClock();
+    const here = () => drawn === DRAWN && app.contains(stage) && /^#\/daily/.test(location.hash), stage = UI.$('.auc-stage', app), face = UI.$('.auc-card img', app);
+    if (face) face.loading = 'eager';
+    const fresh = LOT.st !== st || LOT.i !== st.i;
+    if (fresh) LOT = { st, i: st.i, at: 0 };
+    const lot = LOT;
+    if (!mine) {   // the house answers from this screen, once the player has been up long enough to see
+      faceReady(face, 4000).then(() => {
+        if (!here()) return;
+        if (!lot.at) lot.at = Date.now();
+        setTimeout(() => {
+          if (!here()) return;
+          const before = st.log.length;
+          house(); st.until = Date.now() + DAILY_CLOCK * 1000; save(st.done);
+          soldChain(st, st.log.slice(before), byId, () => draw(app, era, day, st, byId, key, house, save));
+        }, Math.max(700 + Math.random() * 800, lot.at + LOOK_MS - Date.now()));
+      });
+      return;
+    }
+    if (fresh) { const left = st.until - Date.now(); faceReady(face, 4000).then(() => { lot.at = Date.now(); if (here()) st.until = Date.now() + left; }); }   // your clock starts when his photo is up
+    // the shot clock: out of time means you pass
     CLOCK = setInterval(() => {
       const el = UI.$('#vsTimer', app);
       if (!el || !/^#\/daily/.test(location.hash)) { stopClock(); return; }
@@ -1149,7 +1169,7 @@
   // ---------- #/me ----------
   async function mePage(app) {
     stopRefresh();
-    if (!UI.profile.signedIn()) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PROFILE</div><h1 class="ch-hero-t">YOUR PROFILE.</h1></section>${signInBox('SEE YOUR PROFILE')}`; UI.profile.wire(app, () => mePage(app)); return; }
+    if (!UI.profile.signedIn()) { app.innerHTML = `<section class="ch-hero"><h1 class="ch-hero-t">YOUR PROFILE</h1></section>${signInBox('SEE YOUR PROFILE')}`; UI.profile.wire(app, () => mePage(app)); return; }
     app.innerHTML = '<section class="ch-load"><div class="ch-spin-ring"></div><div>LOADING YOUR PROFILE...</div></section>';
     try {
       const c = await UI.profile.client(), id = UI.profile.userId();
@@ -1234,7 +1254,7 @@
         const u = await c.from('profiles').update({ region: UI.$('#meRegion', app).value || null, fav_era: UI.$('#meFav', app).value || null }).eq('id', id);
         msg.textContent = u.error ? failMsg(u.error) : 'Saved.'; msg.className = 'pf-msg' + (u.error ? ' bad' : ''); save.disabled = false;
       });
-    } catch (e) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PROFILE</div><h1 class="ch-hero-t">YOUR PROFILE.</h1></section><p class="rk-err">${esc(failMsg(e))}</p>`; }
+    } catch (e) { app.innerHTML = `<section class="ch-hero"><h1 class="ch-hero-t">YOUR PROFILE</h1></section><p class="rk-err">${esc(failMsg(e))}</p>`; }
   }
 
   // ---------- #/ranked/find/ERA: a ranked match with no code ----------
@@ -1243,9 +1263,9 @@
   function findPage(app, era) {
     stopFind(); stopRefresh();
     era = ERAS.indexOf(era) >= 0 ? era : 'ALL';
-    if (!UI.profile.signedIn()) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED MATCH | ${esc(eraName(era))}</div><h1 class="ch-hero-t">SIGN IN FIRST.</h1></section>${signInBox('PLAY RANKED')}<div class="ch-go"><a class="btn" href="#/ranked">BACK</a></div>`; UI.profile.wire(app, () => findPage(app, era)); return; }
+    if (!UI.profile.signedIn()) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED MATCH | ${esc(eraName(era))}</div><h1 class="ch-hero-t">SIGN IN FIRST</h1></section>${signInBox('PLAY RANKED')}<div class="ch-go"><a class="btn" href="#/ranked">BACK</a></div>`; UI.profile.wire(app, () => findPage(app, era)); return; }
     if (!UI.vsQuick) { app.innerHTML = '<p class="rk-err">Head to Head did not load.</p>'; return; }
-    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED MATCH | ${esc(eraName(era))}</div><h1 class="ch-hero-t" id="fgT">LOOKING FOR AN OPPONENT.</h1>
+    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">RANKED MATCH | ${esc(eraName(era))}</div><h1 class="ch-hero-t" id="fgT">LOOKING FOR AN OPPONENT</h1>
         <p class="ch-hero-p" id="fgP">Stay here. You are paired as soon as someone searches.</p></section>
       <div class="ch-load"><div class="ch-spin-ring"></div></div>
       <p class="center rk-wait" id="fgInfo"></p>
@@ -1484,7 +1504,7 @@
   function practicePage(app) {
     stopRefresh();
     const past = themePast(), day0 = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }).toUpperCase();
-    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PRACTICE</div><h1 class="ch-hero-t">THE ARCHIVE.</h1>
+    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PRACTICE</div><h1 class="ch-hero-t">PAST DAILIES</h1>
         <p class="ch-hero-p">Past dailies only, replayed exactly as they were played: the same ten players, the same order and the same ratings that day had, even if ratings have changed since. No board, no streak.</p></section>
       <div class="ch-go">${past.length ? `<a class="btn btn-gold btn-big" href="#/daily/practice/${esc(past[Math.floor(Math.random() * past.length)].key)}/${Date.now()}">RANDOM THEME</a>` : ''}<a class="btn" href="#/daily">BACK</a></div>
       <div class="pr-list">
@@ -1496,7 +1516,7 @@
   async function practicePlay(app, key, n) {
     const info = themePast().find(t => t.key === key) || (themeLocked(key) ? allThemes().find(t => t.key === key) : null);
     if (!info) { location.hash = '#/daily/practice'; return; }
-    if (themeLocked(key)) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PRACTICE</div><h1 class="ch-hero-t">OPENS TOMORROW.</h1><p class="ch-hero-p">This is today's daily. Play it there, then practice it tomorrow.</p></section><div class="ch-go"><a class="btn btn-gold" href="#/daily/play">PLAY THE DAILY</a><a class="btn" href="#/daily/practice">ARCHIVE</a></div>`; return; }
+    if (themeLocked(key)) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PRACTICE</div><h1 class="ch-hero-t">OPENS TOMORROW</h1><p class="ch-hero-p">This is today's daily. Play it there, then practice it tomorrow.</p></section><div class="ch-go"><a class="btn btn-gold" href="#/daily/play">PLAY THE DAILY</a><a class="btn" href="#/daily/practice">ARCHIVE</a></div>`; return; }
     if (!n) { location.hash = '#/daily/practice/' + key + '/' + Date.now(); return; }
     if (info.day) await loadFrozen(info.day);
     return dailyPage(app, 'ALL', { info, n });
@@ -1694,7 +1714,7 @@
   const sqSignIn = () => UI.profile.signedIn() ? '' : `<p class="muted rk-sub">Playing as a guest on this device. <button type="button" class="btn btn-small" data-sq="in">SIGN IN</button> to keep your squads on any phone.</p>`;
   async function squadList(app) {
     const gen = ++sqGen;
-    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">SQUADS</div><h1 class="ch-hero-t">PLAY THE DAILY WITH YOUR GROUP CHAT.</h1>
+    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">SQUADS</div><h1 class="ch-hero-t">PLAY THE DAILY WITH YOUR GROUP CHAT</h1>
       <p class="ch-hero-p">Make a squad, drop the link in the chat, and see who builds the best five each day.</p></section><div id="sqBody">${squadMsg('Loading...')}</div>`;
     await sqClaim();
     const body = UI.$('#sqBody', app);
@@ -1725,7 +1745,7 @@
     let info = null; try { info = ((await UI.profile.rpc('squad_info', sqArgs({ p_code: code }))) || [])[0] || null; } catch (e) { info = undefined; }
     if (!app.isConnected || gen !== sqGen) return;
     if (info === undefined) { app.innerHTML = squadMsg('Could not load the squad. Try again in a minute.'); return; }
-    if (!info) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">SQUADS</div><h1 class="ch-hero-t">THAT LINK DOESN'T WORK.</h1><p class="ch-hero-p">The squad may have closed (squads close after 7 days with no Daily played). Ask for a new link, or make your own.</p></section><div class="ch-go"><a class="btn btn-gold" href="#/squad">SQUADS</a></div>`; return; }
+    if (!info) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">SQUADS</div><h1 class="ch-hero-t">THAT LINK DOESN'T WORK</h1><p class="ch-hero-p">The squad may have closed (squads close after 7 days with no Daily played). Ask for a new link, or make your own.</p></section><div class="ch-go"><a class="btn btn-gold" href="#/squad">SQUADS</a></div>`; return; }
     const head = sub => `<section class="ch-hero"><div class="ch-hero-k">SQUAD | ${info.members} ${info.members === 1 ? 'MEMBER' : 'MEMBERS'}</div><h1 class="ch-hero-t">${esc(info.name)}</h1>${sub}</section>`;
     if (!info.joined) {
       app.innerHTML = head(`<p class="ch-hero-p">You're invited. Join to see this squad's Daily board.</p>`) + `<form class="sq-new" id="sqJoinF">${sqNameField()}<button type="submit" class="btn btn-gold btn-big" id="sqJoin">JOIN SQUAD</button></form>${sqSignIn()}`;

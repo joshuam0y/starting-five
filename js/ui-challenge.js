@@ -282,9 +282,9 @@
   // =====================================================================
   function drawHome(app) {
     const past = results(), cur = ls.get(KEY_CUR);
-    app.innerHTML = `<section class="sm-hero"><small>SEASON MODE</small><h1>PICK FIVE.<br>SIM A SEASON.</h1><p>Anyone who ever played. They play all 48 minutes, every night.</p></section>
+    app.innerHTML = `<section class="sm-hero"><small>SEASON MODE</small><h1>PICK FIVE<br>SIM A SEASON</h1><p>Anyone who ever played. They play all 48 minutes, every night.</p></section>
       ${cur ? '<a class="sm-continue" href="#/challenge/pick"><span><small>IN PROGRESS</small><b>CONTINUE YOUR DRAFT</b></span><i aria-hidden="true">&rsaquo;</i></a>' : ''}
-      <a class="sm-main" href="#/challenge/setup"><small>START HERE</small><b>PICK ANY FIVE</b><span>Search every player from every season and take any five. Your call.</span><em>PLAY &rsaquo;</em></a>
+      <a class="sm-main" href="#/challenge/setup"><small>START HERE</small><b>PICK ANY FIVE</b><span>Search every player from every season and take any five.</span><em>PLAY &rsaquo;</em></a>
       <div class="sm-cards">
         <button type="button" class="sm-card" id="smSpin"><b>SPIN THE WHEEL</b><span>Five spins, a random team each time. Take one player from each.</span></button>
         <a class="sm-card" href="#/challenge/vs"><b>HEAD TO HEAD</b><span>Draft against a friend or the CPU, then play a series.</span></a>
