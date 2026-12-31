@@ -47,7 +47,7 @@ function shell(url, title, desc, body, on, opts) {
 <link rel="canonical" href="${canon}">
 ${robots}<meta property="og:title" content="${esc(fullTitle)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${SITE}/assets/icon-512.png"><meta property="og:url" content="${SITE}${url}">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><meta name="theme-color" content="#16140f">
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48"><meta name="theme-color" content="#16140f">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/pages.css">

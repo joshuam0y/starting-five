@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 798, t: 'A new icon: the gold ball with the 5, the same one as on YouTube and Instagram.' },
   { v: 797, t: 'My other games and projects are now one tap away: joshuamoy.com, at the bottom of the menu.' },
   { v: 796, t: 'In the Daily, every player now stays on the bidding screen with his photo before he can be sold. The Starting Five name in the top left takes you home from your profile too.' },
   { v: 794, t: 'Player pages are easier to read, and they now count every title a player won.' },
