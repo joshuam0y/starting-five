@@ -87,7 +87,7 @@ function writeSitemap() {
     out.push(rel);
   };
   const kids = rel => fs.readdirSync(ROOT + rel, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => rel + e.name + '/').sort();
-  ['', 'daily/', 'daily/archive/', 'guides/', 'how-to-play/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'top/', 'teams/', 'seasons/', 'players/'].forEach(add);
+  ['', 'daily/', 'daily/archive/', 'guides/', 'how-to-play/', 'budget-ball/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'top/', 'teams/', 'seasons/', 'players/'].forEach(add);
   ['guides/', 'daily/archive/', 'teams/', 'seasons/', 'players/'].forEach(d => { if (fs.existsSync(ROOT + d)) kids(d).forEach(add); });
   fs.writeFileSync(ROOT + 'sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     out.map(u => '  <url><loc>' + SITE + '/' + u + '</loc></url>').join('\n') + '\n</urlset>\n');

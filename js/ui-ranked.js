@@ -955,7 +955,7 @@
         <p class="dsh-sc">LINEUP SCORE <b id="fsN">0.0</b></p>
         <div class="dsh-end"><div class="dsh-acts"><p class="dsh-mile" id="popMile"></p><p class="dsh-std" id="popStd"></p>${isP
           ? `<a class="dsh-btn dsh-gold" id="popShare" href="${esc(nx.href)}">${SH.icons.play}<span>${esc(nx.label)}<small>${esc(nx.title)}</small></span></a><div class="dsh-row"><a class="dsh-btn dsh-quiet" href="${esc(nx.again)}">PLAY AGAIN</a><a class="dsh-btn dsh-quiet" href="#/daily/practice">ARCHIVE</a></div>`
-          : `<button type="button" class="dsh-btn dsh-gold" id="popShare">${SH.icons.send}<span>SEND TO FRIENDS</span></button><p class="dsh-hint" id="popHint" role="status"></p><button type="button" class="dsh-btn dsh-quiet" id="popPic">${SH.icons.pic}<span>SAVE PICTURE</span></button>`}</div><button type="button" class="dsh-skip" id="fSkip">TAP TO SKIP</button></div></div>`;
+          : `<button type="button" class="dsh-btn dsh-gold" id="popShare">${SH.icons.send}<span>SEND TO FRIENDS</span></button><p class="dsh-hint" id="popHint" role="status"></p>${UI.mantle.next('dsh-btn dsh-quiet')}<button type="button" class="dsh-btn dsh-quiet" id="popPic">${SH.icons.pic}<span>SAVE PICTURE</span></button>`}</div><button type="button" class="dsh-skip" id="fSkip">TAP TO SKIP</button></div></div>`;
       ov.querySelectorAll('.rk-fc b').forEach(b => { b.textContent = b.textContent.replace(/[^\s\u00AD-]{10,}/g, x => x.slice(0, Math.ceil(x.length / 2)) + '\u00AD' + x.slice(Math.ceil(x.length / 2))); });   // the cards here are narrow: a 10 letter name may break in the middle
       document.body.appendChild(ov);
       if (!isP) { const n = streakNow().n; if (MILES.includes(n)) ov.querySelector('#popMile').textContent = n + ' DAY STREAK!'; }
@@ -1008,7 +1008,7 @@
     const five = (sv.names || []).map(n => pool.find(p => p.name === n)).filter(Boolean);   // the five players are looked up in the day's ten
     app.innerHTML = `<div class="ch-top dl-top"><div><div class="ch-top-k">DAILY #${dayNo(day)}<span class="dl-date"> | ${esc(day)}</span> | ${esc(TH.title)}</div><div class="ch-top-t">YOU ALREADY PLAYED TODAY</div></div><a class="btn btn-small" href="#/daily">BACK</a></div>
       <section class="rk-score">${five.length === 5 ? fiveCards(five, true) : ''}<small>YOUR LINEUP SCORE</small><b>${Number(sv.score).toFixed(1)}</b>${pct == null ? '' : `<div class="rk-pct"><b>${pct.toFixed(1)}%</b> OF A PERFECT FIVE</div>`}<div class="rk-streak" id="rkStreak"></div><div class="rk-tier on rk-tier-pg" id="rkTierPg"></div><div class="rk-std" id="rkReach"></div><div class="rk-std" id="rkStd"></div>${five.length === 5 ? '' : '<span class="muted">' + (sv.names ? esc(sv.names.join(', ')) : 'Played on another device.') + '</span>'}</section>
-      <div class="ch-go dl-go">${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SEND TO FRIENDS</button>'}<a class="btn" href="#/daily">SEE THE BOARD</a></div>${pct == null ? '' : sqKey(sv.ovrs)}`;
+      <div class="ch-go dl-go">${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SEND TO FRIENDS</button>'}${UI.mantle.next('btn')}<a class="btn" href="#/daily">SEE THE BOARD</a></div>${pct == null ? '' : sqKey(sv.ovrs)}`;
     const sk = streakNow(), el = UI.$('#rkStreak', app); if (el && sk.n) el.innerHTML = '<b>' + sk.n + '</b> DAY DAILY STREAK';
     const doShare = () => shareDaily(day, dailyShareText(day, TH.title, sv.ovrs, pct));
     const sh = UI.$('#dlShare', app); if (sh) sh.addEventListener('click', () => sharePage(sh, doShare));
@@ -1108,7 +1108,7 @@
       let nx = null; if (isPr) { SH.markPast(sd(day), pct); nx = SH.afterPast(prKey); }   // this past day is done: the next one leads
       app.innerHTML = `${hdr}
         <section class="rk-score">${fiveCards(five, true)}<small>YOUR LINEUP SCORE</small><b>${score == null ? '-' : score.toFixed(1)}</b>${pct == null ? '' : `<div class="rk-pct"><b>${pct.toFixed(1)}%</b> OF A PERFECT FIVE</div>`}${!isPr && beatLine(day, pct) ? '<div class="dy-beat-res">' + esc(beatLine(day, pct)) + '</div>' : ''}<div class="rk-streak" id="rkStreak"></div><div class="rk-tier on rk-tier-pg" id="rkTierPg"></div><div class="rk-std" id="rkReach"></div><div class="rk-std" id="rkStd"></div><span class="muted">The house scored ${hs == null ? '-' : hs.toFixed(1)}. ${score != null && hs != null ? (score > hs ? 'You beat the house.' : score < hs ? 'The house won this one.' : 'A tie.') : ''}</span></section>
-        <div class="ch-go dl-go">${isPr ? `<a class="btn btn-gold btn-big" href="${esc(nx.href)}">${esc(nx.label)}</a><a class="btn" href="${esc(nx.again)}">PLAY AGAIN</a><a class="btn" href="#/daily/practice">ARCHIVE</a>` : `${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SEND TO FRIENDS</button>'}<a class="btn" href="#/daily">SEE THE BOARD</a>`}</div>
+        <div class="ch-go dl-go">${isPr ? `<a class="btn btn-gold btn-big" href="${esc(nx.href)}">${esc(nx.label)}</a><a class="btn" href="${esc(nx.again)}">PLAY AGAIN</a><a class="btn" href="#/daily/practice">ARCHIVE</a>` : `${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SEND TO FRIENDS</button>'}${UI.mantle.next('btn')}<a class="btn" href="#/daily">SEE THE BOARD</a>`}</div>
         <details class="rk-det rk-house"><summary>WHAT EACH PLAYER COST, AND THE HOUSE'S FIVE</summary><div class="vs-sides vs-compact">${sideBox(0, 'YOU')}${sideBox(1, 'THE HOUSE')}</div></details>
         <div id="rkSub" class="rkn"><span class="muted">Sending your score...</span></div>
         <div id="rkFr"></div>
@@ -1639,7 +1639,7 @@
       const avgOf = x => x.avg_pct != null ? f1(x.avg_pct) + '%' : x.avg_score != null ? f1(x.avg_score) : '';
       const statHtml = x => (x && x.played ? `<p class="rk-stat"><b>${x.played}</b> PLAYED TODAY${avgOf(x) ? ' | AVERAGE <b>' + avgOf(x) + '</b>' : ''}${x.best_pct != null ? ' | BEST <b>' + f1(x.best_pct) + '%</b>' : ''}</p>` : '');
       const mineNow = ls.get(dKey(day), null), over = !!(mineNow && mineNow.fin), pastRow = SH.hubBlock();   // played today: a past day is the next thing to do, so it goes above the board
-      body.innerHTML = `${over ? pastRow : ''}<h2 class="dy-h">TODAY'S BOARD</h2>
+      body.innerHTML = `${over ? (UI.mantle.today().done ? '' : '<section class="dsh dsh-hub"><h2 class="dsh-h">UP NEXT: WHO IS THE HIDDEN PLAYER?</h2>' + UI.mantle.next('dsh-btn dsh-gold') + '</section>') + pastRow : ''}<h2 class="dy-h">TODAY'S BOARD</h2>
         ${statHtml(st)}
         <div class="rk-bt" id="dyTabs"><button type="button" class="btn btn-small btn-gold" data-bt="today">TODAY</button><button type="button" class="btn btn-small" data-bt="friends">FRIENDS</button><button type="button" class="btn btn-small" data-bt="week">THIS WEEK</button></div>
         <p class="dy-live" id="dyLive"><i></i><span>LIVE</span></p><div id="dyBoard"></div>

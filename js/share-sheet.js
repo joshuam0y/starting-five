@@ -218,6 +218,7 @@
     const some = /dsh-days/.test(past);
     el.innerHTML = `<div class="dsh-panel dsh-keep" role="dialog" aria-modal="true" aria-labelledby="ssT"><button type="button" class="dsh-x" aria-label="Close">${I.x}</button>
       ${ask ? `<h2 class="dsh-t" id="ssT">THINK A FRIEND CAN BEAT <b>${o.pct.toFixed(1)}%</b>?</h2><button type="button" class="dsh-btn dsh-gold" data-send>${I.send}<span>SEND TO FRIENDS</span></button><p class="dsh-hint" role="status"></p>` : '<h2 class="dsh-t" id="ssT">KEEP PLAYING!</h2>'}
+      ${UI.mantle.next('dsh-btn dsh-quiet')}
       ${past ? `<div class="dsh-more">${some ? '<h3 class="dsh-h">DAYS YOU MISSED</h3>' : ''}${past}<a class="dsh-btn dsh-quiet" href="#/daily/practice">SEE ALL PAST DAYS</a></div>` : ''}</div>`;
     document.body.appendChild(el);
     const close = SH.modal(el, el.firstElementChild, user => { if (user) nope(); });

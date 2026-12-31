@@ -17,6 +17,8 @@
   const ICONS = {
     ball: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3v18M5.6 5.6c2.6 2.6 2.6 10.2 0 12.8M18.4 5.6c-2.6 2.6-2.6 10.2 0 12.8',
     play: 'M7 4l13 8-13 8z',
+    search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM15.3 15.3L21 21',
+    money: 'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM6 9v.01M18 15v.01',
     roster: 'M8 3L3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c0 2-2 3-4 3s-4-1-4-3z',
     rotation: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4',
     trade: 'M4 8h15l-4-4M20 16H5l4 4',
@@ -56,6 +58,8 @@
     return h ? h[1] : '';
   }
   UI.SHOW_HOTSHOT = false;   // Hot Shot is off the menus for now; its route and room codes still work. true brings it back
+  P.budget = function () { location.replace('budget-ball/'); };   // its own page: tools/build-budget-ball.mjs
+  P.budget.navLabel = 'Budget Ball';
   P.home = function (app) {
     const latest = UI.saves.latest();
     const engineOk = UI.canPlay();
@@ -63,6 +67,11 @@
     const cont = m
       ? UI.tile('#/continue', null, 'CONTINUE', { cls: 'mt-continue', sub: `<span class="mt-team">${UI.logo(m.userTeam, 44)}<span><b>${esc(UI.teamName(m.userTeam))}</b><small>${esc(m.record || '0-0')}${m.year ? ' | ' + esc(UI.seasonLabel(m.year)) : ''}</small></span></span>`, disabled: !engineOk })
       : UI.tile('#/continue', 'play', 'CONTINUE', { cls: 'mt-continue', sub: 'No saved league yet', disabled: true });
+    // the two daily games. Once the Daily is played, the Daily Mantle takes the big spot on top until it is played too
+    const mt = UI.mantle ? UI.mantle.today() : {}, dd = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null, mantleNext = !!(dd && dd.done && !mt.done);
+    const dailyTile = UI.tile('#/daily', 'calendar', 'DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily mt-feat', disabled: !engineOk, tag: 'NEW EVERY DAY', cta: UI.ranked && UI.ranked.dailyToday && UI.ranked.dailyToday().done ? 'SEE THE BOARD' : 'PLAY TODAY', sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() });
+    const mantleTile = UI.tile('#/mantle', 'search', mantleNext ? 'DAILY MANTLE' : 'MANTLE', { cls: 'mt-hero mt-versus mt-hot' + (mantleNext ? ' mt-daily mt-feat' : ''), tag: mantleNext ? 'UP NEXT' : 'NEW EVERY DAY', cta: mantleNext ? (mt.guesses ? 'KEEP GOING' : 'PLAY TODAY') : '',
+      sub: mt.done ? 'DONE' + (mt.n > 1 ? ' | STREAK ' + mt.n : '') + ' | NEW PLAYER TOMORROW' : mt.guesses ? mt.guesses + (mt.guesses === 1 ? ' GUESS' : ' GUESSES') + ' SO FAR' : mantleNext ? 'YOUR DAILY IS DONE. NOW GUESS THE HIDDEN PLAYER' : 'GUESS THE HIDDEN PLAYER' });
     app.innerHTML = `
       <section class="mm">
         <div class="mm-brand"><span class="mm-2k">STARTING</span><span class="mm-a">FIVE</span></div>
@@ -70,7 +79,8 @@
         <div class="mm-install" id="mmInstall">${UI.installButton ? UI.installButton() : ''}</div>
         <div class="mm-k">${m && m.year ? 'THE ' + esc(UI.seasonLabel(m.year)) + ' NBA SEASON' : 'EVERY SEASON FROM 1946-47 TO 2026-27'}</div>
         <div class="mm-grid">
-          ${UI.tile('#/daily', 'calendar', 'DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily mt-feat', disabled: !engineOk, tag: 'NEW EVERY DAY', cta: UI.ranked && UI.ranked.dailyToday && UI.ranked.dailyToday().done ? 'SEE THE BOARD' : 'PLAY TODAY', sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() })}
+          ${mantleNext ? mantleTile + dailyTile : dailyTile + mantleTile}
+          ${UI.tile('budget-ball/', 'money', 'BUDGET BALL', { cls: 'mt-hero mt-challenge mt-hot', sub: 'WIN A TITLE WITHOUT GOING BROKE' })}
           ${UI.tile('#/challenge/tournament/online', 'live', 'ONLINE TOURNAMENT', { cls: 'mt-hero mt-versus mt-hot mt-online', disabled: !engineOk, sub: '4 OR 8 FRIENDS, EVERYONE ON THEIR OWN PHONE' })}
           ${UI.tile('#/ranked', 'league', 'RANKED', { cls: 'mt-hero mt-versus mt-ranked mt-hot', disabled: !engineOk, sub: 'FIND A MATCH, CLIMB THE LADDER' })}
           ${UI.tile('#/challenge/vs', 'trade', 'HEAD TO HEAD', { cls: 'mt-hero mt-versus mt-hot', disabled: !engineOk, sub: 'UNRANKED: A FRIEND, ONLINE OR ONE PHONE' })}
@@ -83,7 +93,6 @@
           <div class="mm-row3">${UI.tile('#/saves', 'load', 'LOAD', { cls: 'mt-half' })}${UI.tile('#/top20', 'awards', 'TOP 20', { cls: 'mt-half' })}${UI.tile('#/teams', 'teams', 'ROSTERS', { cls: 'mt-half' })}</div>
         </div>
         <form class="mm-join" id="mmJoin" autocomplete="off"><label for="mmCode">HAVE A CODE?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="btn btn-gold btn-small">JOIN</button></form>
-        ${UI.MORE_GAMES ? `<nav class="mm-more" aria-label="More games"><span>MORE GAMES</span>${UI.MORE_GAMES.map(gm => `<a href="${esc(gm.url)}" target="_blank" rel="noopener"><b>${esc(gm.name)}</b>: ${esc(gm.line)}</a>`).join('')}</nav>` : ''}
         <nav class="mm-foot" aria-label="About and legal">${UI.infoLinks ? UI.infoLinks() : ''}</nav>
         ${window.SFX || window.THEME ? `<div class="mm-sfx">${window.SFX ? `<button type="button" class="btn btn-small" id="mmSfx">SOUND EFFECTS: ${window.SFX.on ? 'ON' : 'OFF'}</button>` : ''}${window.THEME ? `<button type="button" class="btn btn-small" id="mmTheme">LIGHT MODE: ${window.THEME.get() === 'light' ? 'ON' : 'OFF'}</button>` : ''}</div>` : ''}
       </section>`;

@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 802, t: 'Two new game modes: Mantle, guess the hidden player every day, and Budget Ball, build a champion without going broke.' },
   { v: 801, t: 'Every page now matches the Daily play screen: clearer lettering, solid buttons, and the gold 5 ball at the top.' },
   { v: 800, t: 'Back to black and gold, with the original lettering and menu. The new bidding screen, sharing and past days stay.' },
   { v: 799, t: 'A brand new look: a live court on the menu, a bigger bidding screen with player cards, easier sharing after your Daily, and past days are one tap away.' },

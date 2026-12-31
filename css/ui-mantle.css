@@ -1,0 +1,65 @@
+/* Mantle (js/ui-mantle.js), in the play screen's look */
+.mt2 { max-width: 760px; margin: 0 auto; padding-top: 18px; }
+.mt2-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.mt2-top small, .mt2-ans small { font: 600 14px/1.3 var(--body); color: var(--gold); }
+.mt2-top h1 { margin: 2px 0 0; font: 600 clamp(26px, 5.4vw, 40px)/1.08 var(--display); letter-spacing: .01em; text-wrap: balance; }
+.mt2-top .btn { flex: none; }
+.mt2-box { position: relative; z-index: 2; padding: 18px; border: 3px solid var(--gold); border-radius: 10px; background: var(--bg2); }
+.mt2-ask label { display: block; margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+.mt2-in { display: flex; gap: 8px; } .mt2-in .btn { flex: none; font-size: 20px; padding: 0 24px; }
+.mt2-in input { flex: 1; min-width: 0; height: 58px; padding: 0 16px; border: 2px solid var(--line2); border-radius: 6px; background: var(--bg); color: var(--text); font: 600 20px var(--body); }
+.mt2-in input:focus { border-color: var(--gold); outline: none; } .mt2-in input::placeholder { color: var(--muted); font-weight: 500; }
+.mt2-ask { position: relative; }
+#mtSug { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5; margin: 0; padding: 5px; list-style: none; border: 2px solid var(--line2); border-radius: 8px; background: var(--bg3); box-shadow: 0 14px 34px rgba(0, 0, 0, .5); }
+#mtSug[hidden] { display: none; }
+#mtSug li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 17px; }
+#mtSug li.on, #mtSug li:hover { background: #d4af37; color: #16140f; } #mtSug small { font-size: 14px; color: var(--text2); } #mtSug li.on small, #mtSug li:hover small { color: #16140f; } #mtSug li.used { opacity: .55; }
+.mt2-say { min-height: 1.4em; margin: 12px 0 0; font-size: 17px; font-weight: 600; color: var(--gold2); }
+.mt2-hints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: stretch; }
+.mt2-h { margin: 22px 0 10px; font: 600 18px/1.2 var(--display); letter-spacing: .01em; }
+.mt2-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mt2-row { --k: #8f887a; display: grid; grid-template-columns: 64px 70px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg2); }
+.mt2-row.h2 { --k: #c9c2b0; } .mt2-row.h3 { --k: #d4af37; } .mt2-row.h4 { --k: #f3cf5e; } .mt2-row.h4, .mt2-row.hit { border-color: #d4af37; } .mt2-row.hit { --k: #f3cf5e; }
+.mt2-sc { display: grid; place-items: center; height: 58px; border-radius: 6px; background: var(--k); color: #16140f; font: 600 30px/1 var(--display); }
+.mt2-row h3 { margin: 0; font: 600 20px/1.15 var(--display); letter-spacing: .01em; overflow-wrap: anywhere; }
+.mt2-row p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0 7px; font-size: 15px; line-height: 1.3; color: var(--text2); }
+.mt2-row i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--k) var(--w), var(--bg4) 0); }
+.mt2-row > small { font: 600 15px var(--display); color: var(--text2); }
+.mt2-row.new { animation: mtNew .45s cubic-bezier(.2, 1.2, .4, 1); } @keyframes mtNew { from { transform: translateY(-10px) scale(.97); opacity: 0; } }
+.mt2-stars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.mt2-stars button { display: flex; flex-direction: column; padding: 0 0 9px; border: 2px solid var(--line2); border-radius: 10px; background: var(--bg2); color: var(--text); overflow: hidden; cursor: pointer; } .mt2-stars button:hover, .mt2-stars button:focus-visible { border-color: var(--gold); } .mt2-stars button:active { transform: scale(.97); }
+.mt2-stf { display: block; width: 100%; height: 92px; margin: 0; object-fit: cover; object-position: center top; background: var(--bg4); border-radius: 0; } .mt2-stars b { padding: 8px 6px 0; font: 600 16px/1.15 var(--display); }
+.mt2-know { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; } .mt2-know div { padding: 9px 12px; border: 2px dashed var(--line2); border-radius: 8px; } .mt2-know small { display: block; font-size: 13px; font-weight: 600; color: var(--text2); } .mt2-know b { display: block; margin-top: 2px; font: 600 17px/1.2 var(--display); color: var(--muted); overflow-wrap: anywhere; } .mt2-know .on { border-style: solid; border-color: var(--gold); } .mt2-know .on b { color: var(--gold2); }
+.mt2-rf { width: 70px; height: 58px; margin: 0; object-fit: cover; object-position: center top; border-radius: 6px; background: var(--bg4); } .mt2-sf { flex: none; width: 46px; height: 38px; margin: 0; object-fit: cover; object-position: center top; border-radius: 5px; background: var(--bg4); } #mtSug li b { flex: 1; }
+.mt2-end { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px 18px; align-items: center; } .mt2-end.in { animation: mtNew .5s cubic-bezier(.2, 1.2, .4, 1); }
+.mt2-face { width: 150px; height: 130px; margin: 0; object-fit: cover; object-position: center top; border-radius: 8px; border: 3px solid var(--gold); background: var(--bg4); }
+.mt2-ans h2 { margin: 2px 0 4px; font: 600 clamp(28px, 6vw, 42px)/1.05 var(--display); letter-spacing: .01em; } .mt2-ans p { margin: 0; font-size: 16px; color: var(--text2); } .mt2-ans p b { color: var(--gold2); }
+.mt2-acts { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; } .mt2-acts .btn { display: flex; align-items: center; justify-content: center; text-align: center; }
+.mt2-five { grid-column: 1 / -1; } .mt2-five h3 { margin: 0 0 6px; font: 600 16px var(--display); } .mt2-five ol { margin: 0; padding: 0; list-style: none; } .mt2-five li { display: flex; justify-content: space-between; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 16px; } .mt2-five span { font: 600 18px var(--display); color: var(--gold2); }
+.mt2-more { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.mt2-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .mt2-days a { display: grid; gap: 2px; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg2); color: var(--text); } .mt2-days a:hover { border-color: var(--gold); }
+.mt2-days b { font: 600 22px var(--display); } .mt2-days span { color: var(--text2); } .mt2-days small { font: 600 14px var(--display); color: var(--gold2); } .mt2-days .done { opacity: .7; }
+.mt2-how p { margin: 0; font-size: 17px; line-height: 1.45; text-align: left; }
+@media (max-width: 560px) {
+  .mt2-stars { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mt2-know { grid-template-columns: 1fr 1fr; }
+  .mt2 { padding-top: 8px; } .mt2-box { padding: 14px; } .mt2-in .btn { padding: 0 16px; font-size: 18px; }
+  .mt2-row { grid-template-columns: 54px 54px minmax(0, 1fr); gap: 10px; } .mt2-rf { width: 54px; height: 54px; } .mt2-row > small { display: none; } .mt2-sc { height: 54px; font-size: 26px; }
+  .mt2-end { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; } .mt2-face { width: 104px; height: 96px; } .mt2-acts { grid-auto-flow: row; }
+}
+@media (prefers-reduced-motion: reduce) { .mt2-row.new, .mt2-end.in { animation: none; } }
+
+/* one screen: the page itself never scrolls; a long list of guesses scrolls inside its own box */
+body.mt2-on { overflow: hidden; } body.mt2-on .app-ver { display: none; } body.mt2-on #app { padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; min-height: 0; }
+body.mt2-on .mt2 { display: flex; flex-direction: column; height: calc(100dvh - var(--mt-top, 60px)); padding: 14px 0 12px; box-sizing: border-box; }
+body.mt2-on .mt2-top, body.mt2-on .mt2-box { flex: none; } body.mt2-on .mt2-top { align-items: center; margin-bottom: 10px; } .mt2-nav { display: flex; gap: 6px; flex: none; }
+body.mt2-on #mtList { flex: 1; min-height: 0; display: flex; flex-direction: column; } #mtList .mt2-h { flex: none; margin: 14px 0 8px; } #mtList .mt2-rows { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; scrollbar-width: thin; scrollbar-color: #463f35 transparent; }
+#mtList .mt2-stars { flex: 0 1 190px; min-height: 0; } .mt2-stars button { min-height: 0; } .mt2-stf { flex: 1; min-height: 0; height: auto; }
+.mt2-row { padding-top: 7px; padding-bottom: 7px; } .mt2-ask label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .mt2-say { margin-top: 8px; } .mt2-know { margin-top: 8px; }
+.mt2-five ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .mt2-five li { flex-direction: column; justify-content: space-between; gap: 2px; padding: 8px 10px; border: 0; border-radius: 6px; background: var(--bg4); font-size: 15px; line-height: 1.2; } .mt2-acts { grid-auto-flow: column; }
+.mt2-days { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
+@media (max-width: 560px) {
+  body.mt2-on .mt2 { padding: 10px 0 8px; } .mt2-top h1 { font-size: 21px; } .mt2-top small { font-size: 13px; } .mt2-nav .btn { padding: 0 9px; min-height: 40px; font-size: 14px; } .mt2-box { padding: 11px; } .mt2-in input { height: 50px; } .mt2-know { gap: 6px; } .mt2-know div { padding: 5px 9px; } .mt2-know b { font-size: 15px; margin: 0; } .mt2-know small { font-size: 12px; } .mt2-hints .btn { min-height: 40px; }
+  #mtList .mt2-h { margin: 10px 0 6px; font-size: 16px; } #mtList .mt2-stars { flex: 1 1 0; max-height: 270px; grid-auto-rows: minmax(0, 1fr); } .mt2-stars b { font-size: 14px; padding: 5px 4px 0; } .mt2-stars button { padding-bottom: 6px; }
+  .mt2-acts { grid-auto-flow: column; } .mt2-acts .btn { font-size: 17px; padding: 0 8px; } .mt2-five ol { grid-template-columns: 1fr; gap: 0; } .mt2-five li { flex-direction: row; align-items: center; padding: 4px 2px; background: none; border-top: 1px solid var(--line); border-radius: 0; } .mt2-five ol li:nth-child(n+4) { display: none; } .mt2-ans h2 { font-size: 27px; }
+}
+@media (max-height: 560px) { body.mt2-on { overflow: auto; } body.mt2-on .mt2 { height: auto; } }

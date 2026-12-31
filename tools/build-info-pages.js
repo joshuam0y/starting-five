@@ -39,6 +39,14 @@ const MODES = [
     'Bid or pass. A pass sells him to whoever holds the bid, at that price. Every spot you still have to fill keeps $1 back.',
     'Your five are scored on their ratings and how well they fit together, shown as a percent of the best five anyone could get that day.',
     'A new theme every day at midnight Pacific: one team\'s season, an era, a position. Share your score and keep your streak going.']],
+  ['mantle', 'MANTLE', 'One hidden NBA player a day. Can you find him?', '/#/mantle', null, [
+    'Guess any player, past or present. Your guess gets a score from 0 to 99 for how alike the two careers are.',
+    'Playing together counts the most. Then the same teams, position, era, awards and career length.',
+    'Stuck? After three guesses you can ask for a hint. Hard mode hides a lesser known player.']],
+  ['budget', 'BUDGET BALL', 'Build a champion without going broke.', '/budget-ball/', null, [
+    'You have <b>$140</b> for five players, picked from thousands of real player seasons since 1974. Stars cost the most.',
+    'Teammates from the same real team play better together, and your five need different jobs: scoring, passing, defense and size.',
+    'Then play the season game by game or sim it, and try to win the playoffs.']],
   ['h2h', 'HEAD TO HEAD', 'You and a friend draft, then play a series.', '/#/challenge/vs', null, [
     'Play on one phone, online with a room code, or against the CPU.',
     'Draft by the wheel (it picks the team you choose from), an open board, or an auction.',
@@ -59,7 +67,7 @@ const MODES = [
     'Real schedules, the NBA Cup, the All-Star break, the play-in and the playoffs. A calendar shows every game and date, and ADVANCE TO stops right before the next one.',
     'After the real data ends, the league keeps going: new rules you decide on as GM, expansion, new awards and the odd surprise.']]
 ];
-const howHero = `<section class="pg-hero"><div class="pg-in"><small>HOW TO PLAY</small><h1>SIX WAYS TO BUILD A STARTING FIVE</h1>
+const howHero = `<section class="pg-hero"><div class="pg-in"><small>HOW TO PLAY</small><h1>EIGHT WAYS TO PLAY</h1>
 <p>Free, in the browser, on any phone. No download and no account needed to start.</p>
 <div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold')}${play('/daily-guide/', 'DAILY RULES')}</div></div></section>`;
 const howBody = `
