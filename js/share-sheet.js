@@ -102,7 +102,7 @@
       const f = document.fonts;
       const fonts = f && f.load ? Promise.all([f.load('600 90px Oswald'), f.load('700 46px Barlow')]).catch(() => {}) : null;
       const im = await Promise.race([Promise.all([icon(), fonts]).then(r => r[0]), later(3000)]);
-      const c = cardCanvas(o, im || null); if (!c) return null;
+      const c = (o.paint || cardCanvas)(o, im || null); if (!c) return null;
       const b = await new Promise(r => c.toBlob(r, 'image/png')); if (!b) return null;
       try { P.file = new File([b], 'starting-five-' + (o.link || 'daily') + '-' + o.n + '.png', { type: 'image/png' }); } catch (e) { P.file = b; }
       return P.file;
@@ -113,6 +113,12 @@
         if (can) return navigator.share({ files: [P.file] }).then(() => 'sent').catch(e => (e && e.name === 'AbortError' ? null : P.down()));
       }
       return P.down();
+    };
+    // onto the clipboard, ready to paste in a chat; where that is not allowed it is saved instead
+    P.copy = function () {
+      const C = window.ClipboardItem; if (!C || !navigator.clipboard || !navigator.clipboard.write) return Promise.resolve(P.save());
+      let item; try { item = new C({ 'image/png': P.file || P.busy.then(b => { if (!b) throw new Error('no picture'); return b; }) }); } catch (e) { return Promise.resolve(P.save()); }
+      return navigator.clipboard.write([item]).then(() => 'copied').catch(() => P.down());
     };
     P.down = async function () {
       const f = P.file || await P.busy; if (!f) return false;

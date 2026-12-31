@@ -197,7 +197,7 @@
       const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n__B__' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') ;
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
       const I = UI.shareSheet.icons, first = dd && !dd.done;
-      const acts = `<div class="dsh mt2-acts">${first ? `<a class="dsh-btn dsh-gold" href="#/daily">${I.play}<span>PLAY THE AUCTION DAILY</span></a>` : ''}<button type="button" class="dsh-btn ${first ? 'dsh-next' : 'dsh-gold'}" data-share>${I.send}<span>SEND TO FRIENDS</span></button><button type="button" class="dsh-btn dsh-quiet" data-pic>${I.pic}<span>SAVE PICTURE</span></button>${hard ? `<button type="button" class="dsh-btn dsh-quiet" data-again>${I.play}<span>PLAY ANOTHER</span></button>` : first || past ? '' : `<a class="dsh-btn dsh-quiet" href="#/mantle/hard">${I.play}<span>MANTLE HARD</span></a>`}<p class="dsh-hint" role="status"></p></div>`;
+      const acts = `<div class="dsh mt2-acts">${first ? `<a class="dsh-btn dsh-gold" href="#/daily">${I.play}<span>PLAY THE AUCTION DAILY</span></a>` : ''}<button type="button" class="dsh-btn ${first ? 'dsh-next' : 'dsh-gold'}" data-share>${I.send}<span>SEND TO FRIENDS</span></button><button type="button" class="dsh-btn dsh-quiet" data-pic>${I.pic}<span>COPY PICTURE</span></button>${hard ? `<button type="button" class="dsh-btn dsh-quiet" data-again>${I.play}<span>PLAY ANOTHER</span></button>` : first || past ? '' : `<a class="dsh-btn dsh-quiet" href="#/mantle/hard">${I.play}<span>MANTLE HARD</span></a>`}<p class="dsh-hint" role="status"></p></div>`;
       main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
         ${acts}
         <div class="mt2-tabs" id="mtTabs" hidden></div><div class="mt2-all" id="mtAll" hidden></div>
@@ -205,11 +205,11 @@
       const dayEl = UI.$('#mtDay', app); if (dayEl && past) dayEl.innerHTML = mine();
       if (!hard && !past) day(); else if (past) everybody();
       // the picture never shows who he is
-      pic = UI.shareSheet.picture({ n: hard ? 'hard' : n + 1, link: 'mantle', kick: hard ? 'MANTLE HARD' : 'MANTLE #' + (n + 1), title: 'WHO IS THE HIDDEN PLAYER?', big: ok ? String(c) : '?', under: ok ? (c === 1 ? 'GUESS TO FIND HIM' : 'GUESSES TO FIND HIM') : 'HE BEAT ME', tier: ok && S.h ? S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '', ovrs: S.g.map(i => scoreOf(i).total), color: tint, dare: ok ? 'CAN YOU BEAT THIS?' : 'CAN YOU FIND HIM?' }); pic.draw();
+      pic = UI.shareSheet.picture({ n: hard ? 'hard' : n + 1, link: 'mantle', paint, kick: hard ? 'MANTLE HARD' : 'MANTLE #' + (n + 1), ok, count: c, hints: S.h || 0, scores: S.g.map(i => scoreOf(i).total) }); pic.draw();
       const wire = root => {
         const hint = UI.$('.dsh-hint', root);
         UI.shareSheet.wireSend(UI.$('[data-share]', root), () => UI.shareCard({}, text.replace('__B__', beatLine), '#/mantle', true), hint, 'mantle');
-        UI.$('[data-pic]', root).addEventListener('click', async () => { const r = await pic.save(); hint.textContent = r === 'sent' ? 'Thanks for sharing!' : r ? 'Picture saved. Send it to a friend.' : r === false ? 'The picture did not work. Try SEND TO FRIENDS.' : ''; });
+        UI.$('[data-pic]', root).addEventListener('click', async () => { const r = await pic.copy(); if (r === 'copied') UI.toast('Picture copied. Paste it in a chat.'); hint.textContent = r === 'copied' ? 'Picture copied. Paste it in a chat.' : r === 'sent' ? 'Thanks for sharing!' : r ? 'Picture saved. Send it to a friend.' : r === false ? 'The picture did not work. Try SEND TO FRIENDS.' : ''; });
       };
       wire(main);
       const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', again2);
@@ -233,7 +233,7 @@
         const box = UI.$('#mtAll', main), tabs = UI.$('#mtTabs', main), five = UI.$('.mt2-five', main); if (!box || !okCrowd(d) || !d.played) return;
         const times = {}; d.top.forEach(x => { times[x[0]] = x[1]; });
         vs = `<div class="mt2-all">${versus(t, S) + shots(d, S, t)}</div>`; if (popVs && popVs.isConnected) popVs.innerHTML = vs;
-        const p = beats(t, S); if (p && t.played >= 5) { beatLine = 'Better than ' + p + '% of players\n'; if (pic) pic.draw({ tier: 'BETTER THAN ' + p + '%' }); }
+        const p = beats(t, S); if (p && t.played >= 5) { beatLine = 'Better than ' + p + '% of players\n'; } if (pic && t && t.avg != null) pic.draw({ tier: p && t.played >= 5 ? 'BETTER THAN ' + p + '% OF PLAYERS' : '', crowd: { dots: spots(d, S).dots, avg: d.played > 1 ? +t.avg : 0 } });
         const cols = versus(t, S) + shots(d, S, t), top = topFive(d, S, T, past);
         const views = [['EVERYBODY', cols]].concat(top ? [['MOST GUESSED', top]] : [], [['CLOSEST', '']], S.g.length ? [['MY GUESSES', null]] : []), sec = app.firstElementChild;   // MY GUESSES: phones only, a computer shows them on the right
         sec.classList.add('crowd');
@@ -275,13 +275,47 @@
   // people who gave up sit on the bench. S: your game that day, once it is over
   const EDGE = [[0, 20], [3, 50], [6, 80], [10, 108], [15, 134], [25, 158], [60, 174]];   // guesses, and how far from the hoop that is
   const reach = v => { let k = 1; while (k < 6 && v > EDGE[k][0]) k++; const [a, x] = EDGE[k - 1], [b, y] = EDGE[k]; return x + (y - x) * Math.min(1, (v - a) / (b - a)); };
+  // one spot on the floor for each player who found him (a busy day: one spot stands for a few people)
+  function spots(d, S) {
+    const X = 180, Y = 176, mine = S && S.fin === 'won' ? S.g.length : 0, dots = [];
+    const all = (Array.isArray(d.each) ? d.each : d.dist.slice(0, 6).map((c, i) => [[2, 5, 8, 13, 20, 30][i], c])).map(x => x.slice()), me = all.find(x => x[0] === mine); if (me && me[1]) me[1]--;
+    const total = all.reduce((n, x) => n + x[1], 0), per = Math.max(1, Math.ceil(total / 140)), size = total > 60 ? 3.6 : total > 20 ? 4.8 : 6.2;
+    let k = 0;
+    all.forEach(([v, c]) => { for (let i = 0; i < Math.ceil(c / per); i++, k++) { let u = (.17 + k * .618034) % 1; if (mine && Math.abs(v - mine) < 3 && Math.abs(u - .5) < .09) u += u < .5 ? -.1 : .1; const g = Math.PI * (.07 + .86 * u), r = reach(v); dots.push({ x: X + r * Math.cos(g), y: Y - r * Math.sin(g), fill: tint(v <= 3 ? 94 : v <= 6 ? 76 : v <= 10 ? 56 : v <= 15 ? 38 : v <= 25 ? 20 : 6) }); } });
+    return { dots, per, size };
+  }
+  // the picture you send: how many guesses, where that lands on the floor, and the score of each guess. Never who he is.
+  function paint(o, im) {
+    const c = document.createElement('canvas'), W = 1080, H = 1350, mid = 540; c.width = W; c.height = H; const g = c.getContext('2d'); if (!g) return null;
+    const gold = '#e7c75a', cream = '#f2ead8', soft = '#c9c2b0', ink = '#16140f', D = (s, w) => (w || 600) + ' ' + s + 'px Oswald, sans-serif';
+    const say = (t, x, y, font, fill, al) => { g.font = font; g.fillStyle = fill; g.textAlign = al || 'center'; g.fillText(t, x, y); return g.measureText(t).width; };
+    const box = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    g.fillStyle = ink; g.fillRect(0, 0, W, H); let gr = g.createRadialGradient(mid, 900, 40, mid, 900, 760); gr.addColorStop(0, 'rgba(212,175,55,.24)'); gr.addColorStop(1, 'rgba(212,175,55,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // who made it and which day
+    if (im) { g.save(); box(56, 44, 84, 84, 20); g.clip(); g.drawImage(im, 56, 44, 84, 84); g.restore(); }
+    say('STARTING', im ? 158 : 56, 105, D(50), cream, 'left'); const w1 = g.measureText('STARTING ').width; say('FIVE', (im ? 158 : 56) + w1, 105, D(50), gold, 'left'); say(o.kick, W - 56, 105, D(50), gold, 'right'); g.fillStyle = 'rgba(212,175,55,.5)'; g.fillRect(56, 150, W - 112, 3);
+    // the number
+    say('WHO IS THE HIDDEN PLAYER?', mid, 226, D(52), cream);
+    const n = o.ok ? String(o.count) : '?', a = o.ok ? 'GOT HIM IN' : 'HE GOT', b = o.ok ? (o.count === 1 ? 'GUESS' : 'GUESSES') : 'AWAY'; g.font = D(70); const wa = g.measureText(a).width, wb = g.measureText(b).width; g.font = D(290); const wn = g.measureText(n).width, tot = wa + wn + wb + 72, x0 = mid - tot / 2;
+    say(a, x0, 450, D(70), cream, 'left'); say(n, x0 + wa + 36, 492, D(290), gold, 'left'); say(b, x0 + wa + wn + 72, 450, D(70), cream, 'left');
+    const tag = o.tier || (o.hints ? 'WITH ' + o.hints + (o.hints === 1 ? ' HINT' : ' HINTS') : ''); if (tag) { g.font = D(46); const w = g.measureText(tag).width + 64; g.fillStyle = gold; box(mid - w / 2, 524, w, 74, 10); g.fill(); say(tag, mid, 578, D(46), ink); }
+    // the floor: closer to the hoop means fewer guesses
+    const k = 2.22, fy = 1026, X = x => mid + (x - 180) * k, Y = y => fy + (y - 176) * k, half = r => { g.beginPath(); g.arc(mid, fy, r * k, Math.PI, 0); };
+    half(178); g.fillStyle = 'rgba(212,175,55,.10)'; g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(201,194,176,.30)'; EDGE.slice(1, 6).forEach(([v, r]) => { half(r); g.stroke(); say(String(v), mid + r * k, fy + 34, D(26), soft); });
+    g.fillStyle = soft; g.fillRect(mid - 178 * k, fy - 2, 356 * k, 5); g.strokeStyle = '#e45822'; g.lineWidth = 6; g.beginPath(); g.arc(mid, fy - 22, 14, 0, 7); g.stroke();
+    if (o.crowd) { o.crowd.dots.forEach(p => { g.beginPath(); g.arc(X(p.x), Y(p.y), o.crowd.dots.length > 60 ? 8 : 13, 0, 7); g.fillStyle = p.fill; g.fill(); g.lineWidth = 3; g.strokeStyle = ink; g.stroke(); }); if (o.crowd.avg) { g.setLineDash([12, 12]); g.lineWidth = 5; g.strokeStyle = cream; half(reach(o.crowd.avg)); g.stroke(); g.setLineDash([]); say('AVERAGE ' + o.crowd.avg, mid - reach(o.crowd.avg) * k, fy + 34, D(26), cream); } }
+    if (o.ok) { const y = fy - reach(o.count) * k, R = 27; g.beginPath(); g.arc(mid, y, R, 0, 7); g.fillStyle = '#d4af37'; g.fill(); g.strokeStyle = ink; g.lineWidth = 4; g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(mid - R, y); g.lineTo(mid + R, y); g.moveTo(mid, y - R); g.lineTo(mid, y + R); g.moveTo(mid - 19, y - 19); g.quadraticCurveTo(mid - 2, y, mid - 19, y + 19); g.moveTo(mid + 19, y - 19); g.quadraticCurveTo(mid + 2, y, mid + 19, y + 19); g.stroke(); g.lineJoin = 'round'; g.lineWidth = 10; g.strokeStyle = ink; g.font = D(44); g.textAlign = 'left'; g.strokeText('ME', mid + 40, y + 16); say('ME', mid + 40, y + 16, D(44), gold, 'left'); }
+    // every guess as a jersey, first to last (a long game: the last eight)
+    const l = o.scores.slice(-8), z = 112, gap = 12, L = mid - (l.length * z + (l.length - 1) * gap) / 2, shirt = new Path2D('M11.5 2h6.2c.2 5 2.7 8 6.3 8s6.1-3 6.3-8h6.2c.1 7.5 2.3 12 7.5 14v27.5a2.5 2.5 0 0 1-2.5 2.5h-35A2.500 2.500 0 0 1 4 43.500V16c5.200-2 7.400-6.500 7.500-14z');
+    l.forEach((v, i) => { const x = L + i * (z + gap), y = 1082; g.save(); g.translate(x, y); g.scale(z / 48, z / 48); g.fillStyle = tint(v); g.fill(shirt); g.restore(); say(String(v), x + z / 2, y + 88, D(v > 99 ? 46 : 54), v >= 100 || (v >= 25 && v < 70) ? ink : '#fff'); });
+    // the dare
+    g.fillStyle = gold; g.fillRect(0, 1222, W, 128); say(o.ok ? 'CAN YOU BEAT ME?' : 'CAN YOU FIND HIM?', 56, 1308, D(60), ink, 'left'); say('playstartingfive.com/mantle', W - 56, 1303, '700 36px Barlow, sans-serif', ink, 'right');
+    return c;
+  }
   function shots(d, S, t) {
     const X = 180, Y = 176, on = S && S.fin, ok = on && S.fin === 'won', mine = ok ? S.g.length : 0, a = t && t.avg != null && d.played > 1 ? +t.avg : 0;
-    const all = (Array.isArray(d.each) ? d.each : d.dist.slice(0, 6).map((c, i) => [[2, 5, 8, 13, 20, 30][i], c])).map(x => x.slice()), me = all.find(x => x[0] === mine); if (me && me[1]) me[1]--;
-    const total = all.reduce((n, x) => n + x[1], 0), per = Math.max(1, Math.ceil(total / 140)), size = total > 60 ? 3.6 : total > 20 ? 4.8 : 6.2;   // a busy day: one dot stands for a few people
-    const pt = (r, g) => [X + r * Math.cos(g), Y - r * Math.sin(g)].map(v => v.toFixed(1)), arc = (r, cls) => `<path class="${cls}" d="M${X - r} ${Y}A${r} ${r} 0 0 1 ${X + r} ${Y}"/>`;
-    let k = 0; const dots = [];
-    all.forEach(([v, c]) => { for (let i = 0; i < Math.ceil(c / per); i++, k++) { let u = (.17 + k * .618034) % 1; if (mine && Math.abs(v - mine) < 3 && Math.abs(u - .5) < .09) u += u < .5 ? -.1 : .1; const [x, y] = pt(reach(v), Math.PI * (.07 + .86 * u)); dots.push(`<circle class="dot" cx="${x}" cy="${y}" r="${size}" fill="${tint(v <= 3 ? 94 : v <= 6 ? 76 : v <= 10 ? 56 : v <= 15 ? 38 : v <= 25 ? 20 : 6)}" style="--o:${Math.min(k, 40)}"/>`); } });
+    const P = spots(d, S), per = P.per, dots = P.dots.map((o, k) => `<circle class="dot" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${P.size}" fill="${o.fill}" style="--o:${Math.min(k, 40)}"/>`);
+    const arc = (r, cls) => `<path class="${cls}" d="M${X - r} ${Y}A${r} ${r} 0 0 1 ${X + r} ${Y}"/>`;
     const quit = d.dist[6] || 0, benchMe = on && !ok, bench = Math.min(quit, 14), my = Y - reach(mine);
     return `<svg class="mt2-court" viewBox="0 0 360 212" role="img" aria-label="${ok ? 'You needed ' + mine + '. ' : ''}${a ? 'The average is ' + a + '. ' : ''}${d.played} played, ${quit} gave up."><path class="floor" d="M2 ${Y}A178 178 0 0 1 358 ${Y}Z"/>
       ${EDGE.slice(1, 6).map(([v, r]) => arc(r, 'ring') + `<text x="${X + r}" y="${Y + 12}">${v}</text>`).join('')}<path class="line" d="M2 ${Y}H358"/><path class="line" d="M164 ${Y - 3}h32"/><circle class="rim" cx="${X}" cy="${Y - 9}" r="6"/>
