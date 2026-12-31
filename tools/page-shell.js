@@ -4,8 +4,8 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..') + '/', SITE = 'https://playstartingfive.com', YEAR = new Date().getFullYear();
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const NAV = [['/daily/', 'Daily'], ['/guides/', 'Guides'], ['/players/', 'Players'], ['/top/', 'Top 100'], ['/teams/', 'Teams'], ['/seasons/', 'Seasons'], ['/how-to-play/', 'How to Play']];
-const FOOT = [['daily', 'Daily'], ['daily/archive', 'Daily Archive'], ['daily-guide', 'Daily Guide'], ['how-to-play', 'How to Play'], ['guides', 'Guides'], ['patch-notes', 'Patch Notes'],
+const NAV = [['/daily/', 'Auction Daily'], ['/guides/', 'Guides'], ['/players/', 'Players'], ['/top/', 'Top 100'], ['/teams/', 'Teams'], ['/seasons/', 'Seasons'], ['/how-to-play/', 'How to Play']];
+const FOOT = [['daily', 'Auction Daily'], ['daily/archive', 'Daily Archive'], ['daily-guide', 'Daily Guide'], ['how-to-play', 'How to Play'], ['guides', 'Guides'], ['patch-notes', 'Patch Notes'],
   ['players', 'Players'], ['top', 'Top 100'], ['teams', 'Teams'], ['seasons', 'Seasons'],
   ['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
 // the official profiles and their icons live in js/social.js, which the game's own footer reads too

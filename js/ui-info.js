@@ -15,9 +15,9 @@
     about: ['ABOUT', `
       <p><b>Starting Five</b> is a free basketball sim made by <b><a href="https://joshuamoy.com/" target="_blank" rel="noopener">Joshua Moy</a></b>. I started it in October 2026 as a love letter to NBA 2K13: one season, 2012-13, that you could run as a GM in the browser. The daily auction came three weeks later, and the rosters now go back to 1946-47. I build and run the site myself, so when you write in, I am the one who reads it.</p>
       <p>There are eight ways to play:</p>
-      <ul><li><b>Season Mode.</b> Draft five players from any season, or from all of NBA history, and sim a full season.</li>
+      <ul><li><b>Auction Daily.</b> A new theme every day, like the 2014-15 Hawks or the best centers ever. A solo auction against the house, no account needed.</li>
+      <li><b>Season Mode.</b> Draft five players from any season, or from all of NBA history, and sim a full season.</li>
       <li><b>Head to Head.</b> Draft against a friend, online or on one phone, and play a series.</li>
-      <li><b>Daily.</b> A new theme every day, like the 2014-15 Hawks or the best centers ever. A solo auction against the house, no account needed.</li>
       <li><b>Mantle.</b> One hidden NBA player a day. Guess anybody and get a score for how alike the two careers are. I first built it as its own site with <a href="https://github.com/ddzhang04" target="_blank" rel="noopener">ddzhang04</a>.</li>
       <li><b>Budget Ball.</b> $140, five players, then a season and playoffs to see if you spent it well. It also started as its own site.</li>
       <li><b>Ranked.</b> Find a match against another player online: an auction draft and a best of 7 series that moves a ladder from Bronze up to Legend.</li>
@@ -26,7 +26,7 @@
       <p>Ratings are estimates built from real stats and tuned to feel like the games. Nothing here is official.</p>
       <p>It is a hobby project. It is free, and ads keep it running. You can play without an account; an account is only needed for ranked play, friends and your profile.</p>
       <h3>Follow along</h3><p>Starting Five is @playstartingfive on ${SOC}.</p>
-      <p>New here? Start with the <a href="/daily/">Daily</a>, or read the <a href="/guides/">guides</a>.</p>`],
+      <p>New here? Start with the <a href="/daily/">Auction Daily</a>, or read the <a href="/guides/">guides</a>.</p>`],
     contact: ['CONTACT', `
       <p>Found a bug, have an idea, or want something fixed? Tell me.</p>
       __FORM__
@@ -78,7 +78,7 @@
   };
 
   const LINKS = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
-  UI.infoLinks = () => '<a href="/daily/">Daily</a><a href="/guides/">Guides</a><a href="/how-to-play/">How to Play</a><a href="/daily-guide/">Daily Guide</a><a href="/patch-notes/">Patch Notes</a>' + LINKS.map(([r, l]) => `<a href="#/${r}">${l}</a>`).join('');
+  UI.infoLinks = () => '<a href="/daily/">Auction Daily</a><a href="/guides/">Guides</a><a href="/how-to-play/">How to Play</a><a href="/daily-guide/">Daily Guide</a><a href="/patch-notes/">Patch Notes</a>' + LINKS.map(([r, l]) => `<a href="#/${r}">${l}</a>`).join('');
 
   function form() {
     if (!CONTACT_FORM) return '';

@@ -121,14 +121,14 @@
   const SEASON = { n: 1, name: 'SEASON 1', ends: null };
   const seasonLine = () => SEASON.ends ? SEASON.name + ' ENDS ' + SEASON.ends : SEASON.name;
 
-  // ---------- sharing: the text and a link. The Daily's picture, send button and past days live in js/share-sheet.js ----------
+  // ---------- sharing: the text and a link. The Auction Daily's picture, send button and past days live in js/share-sheet.js ----------
   const SH = UI.shareSheet;
   // your place on today's board, kept when the page learns it, so the share text can say "#4 of 120" (copying must not wait on the network: phones only allow it right on the tap)
   const RANK = {};
   const keepRank = (day, t) => { if (t && t.rank && t.played) RANK[day] = { rank: t.rank, played: t.played }; };
   const dailyShareText = (day, title, ovrs, pct) => {
     const r = RANK[day];
-    return 'Starting Five Daily #' + dayNo(day) + ' ' + (window.HOLIDAY && window.HOLIDAY.now() ? window.HOLIDAY.now().icon : '\u{1F3C0}') + '\n' + (title ? title + '\n' : '')   // the theme on its own line, so the first line always fits a phone
+    return 'Starting Five Auction Daily #' + dayNo(day) + ' ' + (window.HOLIDAY && window.HOLIDAY.now() ? window.HOLIDAY.now().icon : '\u{1F3C0}') + '\n' + (title ? title + '\n' : '')   // the theme on its own line, so the first line always fits a phone
       + (ovrs && ovrs.length ? ovrs.map(sqEmoji).join('') + '\n' : '')
       + pct.toFixed(1) + '% of a perfect five' + (r && r.played >= 25 ? ' | #' + r.rank + ' of ' + r.played : '');   // a rank only once it means something
   };
@@ -386,7 +386,7 @@
     LOB = { code: info.code, t: setInterval(up, 30000) };
   }
 
-  // ---------- the bidding stage: the trading card, the money chip and the round slots, shared by the Daily and Head to Head ----------
+  // ---------- the bidding stage: the trading card, the money chip and the round slots, shared by the Auction Daily and Head to Head ----------
   const AFX = { st: null, i: -1, price: -1, w: [] };   // what the last drawing showed, so only a change moves
   UI.auc = {
     // his team's colour, whatever season he is from
@@ -949,7 +949,7 @@
       const nx = isP ? SH.afterPast(prKey) : null;
       const ov = document.createElement('div'); ov.className = 'rk-tour dsh dsh-fin';
       ov.innerHTML = `<div class="dsh-panel dsh-res" role="dialog" aria-modal="true" aria-label="Your result"><button type="button" class="dsh-x" id="popClose" aria-label="Close">${SH.icons.x}</button>
-        <p class="dsh-k">${isP ? 'PAST DAY #' + dayNo(sd(day)) : 'DAILY #' + dayNo(day)}<span>${esc(TH.title)}</span></p>
+        <p class="dsh-k">${isP ? 'PAST DAY #' + dayNo(sd(day)) : 'AUCTION DAILY #' + dayNo(day)}<span>${esc(TH.title)}</span></p>
         <div class="dsh-pc"><h2 class="dsh-pct" id="fpN">0.0%</h2><p class="dsh-of">OF A PERFECT FIVE</p><div class="dsh-tier" id="fTier"></div><p class="dsh-rank" id="fRank"></p></div>
         ${fiveCards(five)}
         <p class="dsh-sc">LINEUP SCORE <b id="fsN">0.0</b></p>
@@ -1006,7 +1006,7 @@
     const TH = THEME[day].info, pct = sv.pct;
     const pool = (THEME[day] && THEME[day].pool) || [], byId = {}; pool.forEach(p => { byId[p.id] = p; });
     const five = (sv.names || []).map(n => pool.find(p => p.name === n)).filter(Boolean);   // the five players are looked up in the day's ten
-    app.innerHTML = `<div class="ch-top dl-top"><div><div class="ch-top-k">DAILY #${dayNo(day)}<span class="dl-date"> | ${esc(day)}</span> | ${esc(TH.title)}</div><div class="ch-top-t">YOU ALREADY PLAYED TODAY</div></div><a class="btn btn-small" href="#/daily">BACK</a></div>
+    app.innerHTML = `<div class="ch-top dl-top"><div><div class="ch-top-k">AUCTION DAILY #${dayNo(day)}<span class="dl-date"> | ${esc(day)}</span> | ${esc(TH.title)}</div><div class="ch-top-t">YOU ALREADY PLAYED TODAY</div></div><a class="btn btn-small" href="#/daily">BACK</a></div>
       <section class="rk-score">${five.length === 5 ? fiveCards(five, true) : ''}<small>YOUR LINEUP SCORE</small><b>${Number(sv.score).toFixed(1)}</b>${pct == null ? '' : `<div class="rk-pct"><b>${pct.toFixed(1)}%</b> OF A PERFECT FIVE</div>`}<div class="rk-streak" id="rkStreak"></div><div class="rk-tier on rk-tier-pg" id="rkTierPg"></div><div class="rk-std" id="rkReach"></div><div class="rk-std" id="rkStd"></div>${five.length === 5 ? '' : '<span class="muted">' + (sv.names ? esc(sv.names.join(', ')) : 'Played on another device.') + '</span>'}</section>
       <div class="ch-go dl-go">${pct == null ? '' : '<button type="button" class="btn btn-gold btn-big" id="dlShare">SEND TO FRIENDS</button>'}${UI.mantle.next('btn')}<a class="btn" href="#/daily">SEE THE BOARD</a></div>${pct == null ? '' : sqKey(sv.ovrs)}`;
     const sk = streakNow(), el = UI.$('#rkStreak', app); if (el && sk.n) el.innerHTML = '<b>' + sk.n + '</b> DAY DAILY STREAK';
@@ -1098,7 +1098,7 @@
         <ol class="vs-auc-won">${won.map(w => `<li>${w.p ? '<b class="ch-ovr ' + UI.ovrClass(ovrOf(w.p)) + '">' + esc(ovrOf(w.p)) + '</b> ' : ''}${esc(w.p ? w.p.name : '?')}${w.p ? ' <small class="muted">' + esc(C.posLabel(w.p)) + (w.p.team ? ' | ' + esc(w.p.team) : '') + (w.p.season ? " '" + String(w.p.season - 1).slice(2) + '-' + String(w.p.season).slice(2) : '') + '</small>' : ''} <small class="muted">${money(w.price || 0)}</small></li>`).join('') || '<li class="muted">Nobody yet</li>'}</ol></div>`;
     };
     const TH = (THEME[day] || {}).info || { title: era === 'ALL' ? 'ALL-TIME' : eraName(era), kind: '' }, isPr = day.indexOf('practice:') === 0, prKey = isPr ? day.slice(9, day.lastIndexOf(':')) : '';
-    const hdr = `<div class="ch-top dl-top"><div><div class="ch-top-k">${isPr ? prTag(day) : 'DAILY #' + dayNo(day) + '<span class="dl-date"> | ' + esc(day) + '</span>'} | ${esc(TH.title)}</div><div class="ch-top-t">${st.done ? 'YOUR FIVE IS SET' : 'PLAYER ' + (st.i + 1) + ' OF ' + st.ids.length}</div></div><span class="ch-top-acts">${st.done ? '' : '<button type="button" class="btn btn-small" id="aucHelp" aria-label="How to play">RULES</button>'}<a class="btn btn-small" href="${isPr ? '#/daily/practice' : '#/daily'}">BACK</a></span></div>`;
+    const hdr = `<div class="ch-top dl-top"><div><div class="ch-top-k">${isPr ? prTag(day) : 'AUCTION DAILY #' + dayNo(day) + '<span class="dl-date"> | ' + esc(day) + '</span>'} | ${esc(TH.title)}</div><div class="ch-top-t">${st.done ? 'YOUR FIVE IS SET' : 'PLAYER ' + (st.i + 1) + ' OF ' + st.ids.length}</div></div><span class="ch-top-acts">${st.done ? '' : '<button type="button" class="btn btn-small" id="aucHelp" aria-label="How to play">RULES</button>'}<a class="btn btn-small" href="${isPr ? '#/daily/practice' : '#/daily'}">BACK</a></span></div>`;
     if (st.done) {
       stopClock();
       countPlay(key, isPr ? 'practice' : 'daily', TH.key || prKey, TH.title);
@@ -1568,7 +1568,7 @@
   async function practicePlay(app, key, n) {
     const info = themePast().find(t => t.key === key) || (themeLocked(key) ? allThemes().find(t => t.key === key) : null);
     if (!info) { location.hash = '#/daily/practice'; return; }
-    if (themeLocked(key)) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PRACTICE</div><h1 class="ch-hero-t">OPENS TOMORROW</h1><p class="ch-hero-p">This is today's daily. Play it there, then practice it tomorrow.</p></section><div class="ch-go"><a class="btn btn-gold" href="#/daily/play">PLAY THE DAILY</a><a class="btn" href="#/daily/practice">ARCHIVE</a></div>`; return; }
+    if (themeLocked(key)) { app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">PRACTICE</div><h1 class="ch-hero-t">OPENS TOMORROW</h1><p class="ch-hero-p">This is today's daily. Play it there, then practice it tomorrow.</p></section><div class="ch-go"><a class="btn btn-gold" href="#/daily/play">PLAY THE AUCTION DAILY</a><a class="btn" href="#/daily/practice">ARCHIVE</a></div>`; return; }
     if (!n) { location.hash = '#/daily/practice/' + key + '/' + Date.now(); return; }
     if (info.day) await loadFrozen(info.day);
     return dailyPage(app, 'ALL', { info, n });
@@ -1605,7 +1605,7 @@
       const done = ls.get(dKey(day), null), played = done && done.fin, sk = streakNow();
       const pct = played ? (done.pct != null ? f1(done.pct) + '%' : perf > 0 && done.score != null ? Math.min(100, 100 * Number(done.score) / perf).toFixed(1) + '%' : '') : '';
       return `<section class="dy-hero">
-        <div class="dy-k">DAILY #${dayNo(day)} | ${esc(dateLbl)}</div>
+        <div class="dy-k">AUCTION DAILY #${dayNo(day)} | ${esc(dateLbl)}</div>
         ${window.HOLIDAY && window.HOLIDAY.now() ? '<div class="dy-hol">' + window.HOLIDAY.now().icon + ' ' + window.HOLIDAY.now().name + ' DAILY</div>' : ''}
         <small class="dy-tk">TODAY'S THEME</small>
         <h1 class="dy-t">${esc(info ? info.title : "TODAY'S AUCTION")}</h1>
@@ -1653,7 +1653,7 @@
       const show = async (kind, quiet) => {
         curTab = kind;
         app.querySelectorAll('#dyTabs [data-bt]').forEach(b => b.classList.toggle('btn-gold', b.dataset.bt === kind));
-        if (kind === 'today') { put(todayTbl(rows) || msg(!rows ? 'The board did not load. Try again in a moment.' : st && st.played ? st.played + ' played today. ' + (signed ? 'Finish your Daily to appear on the board.' : 'Sign in to appear on the board.') : 'No scores yet today.')); return; }
+        if (kind === 'today') { put(todayTbl(rows) || msg(!rows ? 'The board did not load. Try again in a moment.' : st && st.played ? st.played + ' played today. ' + (signed ? 'Finish your Auction Daily to appear on the board.' : 'Sign in to appear on the board.') : 'No scores yet today.')); return; }
         if (kind === 'friends') {
           if (!signed) { board.innerHTML = msg('Sign in to see how your friends did.'); return; }
           if (!quiet) board.innerHTML = msg('Loading...');
@@ -1767,7 +1767,7 @@
   const sqSignIn = () => UI.profile.signedIn() ? '' : `<p class="muted rk-sub">Playing as a guest on this device. <button type="button" class="btn btn-small" data-sq="in">SIGN IN</button> to keep your squads on any phone.</p>`;
   async function squadList(app) {
     const gen = ++sqGen;
-    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">SQUADS</div><h1 class="ch-hero-t">PLAY THE DAILY WITH YOUR GROUP CHAT</h1>
+    app.innerHTML = `<section class="ch-hero"><div class="ch-hero-k">SQUADS</div><h1 class="ch-hero-t">PLAY THE AUCTION DAILY WITH YOUR GROUP CHAT</h1>
       <p class="ch-hero-p">Make a squad, drop the link in the chat, and see who builds the best five each day.</p></section><div id="sqBody">${squadMsg('Loading...')}</div>`;
     await sqClaim();
     const body = UI.$('#sqBody', app);
@@ -1842,7 +1842,7 @@
       if (!board.isConnected) return;
       if (!rows) { if (!quiet) board.innerHTML = squadMsg('Could not load the board.'); return; }
       const hidden = rows.length && rows.every(r => r.pct == null && r.score == null);
-      const play = `<div class="ch-go"><a class="btn btn-gold" href="#/daily">PLAY TODAY'S DAILY</a></div>`;
+      const play = `<div class="ch-go"><a class="btn btn-gold" href="#/daily">PLAY TODAY'S AUCTION DAILY</a></div>`;
       if (!rows.length) { put(squadMsg('Nobody in the squad has played today. Be the first.') + play); return; }
       if (hidden) { put(squadMsg(`<b>${rows.length}</b> played today: ${rows.map(r => esc(r.username)).join(', ')}. Play to see their scores.`) + play); return; }
       put(table(['#', 'PLAYER', 'OF PERFECT FIVE'], rows.map((x, i) => [i + 1, sqName(x, me), '<b>' + (x.pct != null ? f1(x.pct) + '%' : f1(x.score)) + '</b>']))
@@ -1857,7 +1857,7 @@
       live.busy(); await show(sqTab, true); live.done(0);
     }, 10000);
   }
-  P.squad = function () { location.replace('#/daily'); };   // Squads were removed from the Daily
+  P.squad = function () { location.replace('#/daily'); };   // Squads were removed from the Auction Daily
 
   window.addEventListener('hashchange', () => { if (!/^#\/(ranked|daily)/.test(location.hash)) { stopRefresh(); stopFind(); } });
 })();

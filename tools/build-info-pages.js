@@ -15,13 +15,13 @@ const NEWS = W.WHATS_NEW || [];
 
 const INFOS = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
 const TITLE = { about: 'About', faq: 'FAQ', contact: 'Contact', privacy: 'Privacy Policy', terms: 'Terms of Use', disclaimer: 'Disclaimer',
-  'how-to-play': 'How to Play', 'daily-guide': 'The Daily: Rules and Strategy', 'patch-notes': 'Patch Notes' };
+  'how-to-play': 'How to Play', 'daily-guide': 'The Auction Daily: Rules and Strategy', 'patch-notes': 'Patch Notes' };
 const DESC = { about: 'Starting Five is a free basketball sim: a daily auction draft, head to head, ranked, tournaments and a full franchise mode.',
-  faq: 'Answers to common questions about Starting Five: the Daily, ratings, accounts, ranked play and the franchise sim.',
+  faq: 'Answers to common questions about Starting Five: the Auction Daily, ratings, accounts, ranked play and the franchise sim.',
   contact: 'Contact the maker of Starting Five: bugs, ideas and questions.', privacy: 'How Starting Five handles your data, cookies, Google Analytics and Google AdSense ads.',
   terms: 'The terms of use for Starting Five.', disclaimer: 'Starting Five is a fan project, not affiliated with the NBA or any team or player.',
-  'how-to-play': 'Every way to play Starting Five: the Daily auction, Head to Head, Ranked, Tournaments, Season Mode and The Association franchise sim.',
-  'daily-guide': 'How the Starting Five Daily works: ten players, $20, one auction against the house. Rules, scoring and strategy, with a bid calculator.',
+  'how-to-play': 'Every way to play Starting Five: the Auction Daily, Head to Head, Ranked, Tournaments, Season Mode and The Association franchise sim.',
+  'daily-guide': 'How the Starting Five Auction Daily works: ten players, $20, one auction against the house. Rules, scoring and strategy, with a bid calculator.',
   'patch-notes': 'Everything new in Starting Five, newest first.' };
 const fix = html => html.replace(/href="#\/(about|faq|contact|privacy|terms|disclaimer)"/g, 'href="/$1/"').replace(/href="#\//g, 'href="/#/');
 
@@ -34,7 +34,7 @@ const play = (href, label, cls) => `<a class="pg-btn${cls ? ' ' + cls : ''}" hre
 
 // ---------- How to Play ----------
 const MODES = [
-  ['daily', 'DAILY', 'One auction a day, the same ten players for everyone.', '/#/daily', 'daily.jpg', [
+  ['daily', 'AUCTION DAILY', 'One auction a day, the same ten players for everyone.', '/#/daily', 'daily.jpg', [
     'Ten players go up for auction one at a time. You and the house each have <b>$20</b> and need <b>five</b>.',
     'Bid or pass. A pass sells him to whoever holds the bid, at that price. Every spot you still have to fill keeps $1 back.',
     'Your five are scored on their ratings and how well they fit together, shown as a percent of the best five anyone could get that day.',
@@ -69,7 +69,7 @@ const MODES = [
 ];
 const howHero = `<section class="pg-hero"><div class="pg-in"><small>HOW TO PLAY</small><h1>EIGHT WAYS TO PLAY</h1>
 <p>Free, in the browser, on any phone. No download and no account needed to start.</p>
-<div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold')}${play('/daily-guide/', 'DAILY RULES')}</div></div></section>`;
+<div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S AUCTION DAILY", 'gold')}${play('/daily-guide/', 'DAILY RULES')}</div></div></section>`;
 const howBody = `
 <div class="pg-tabs" role="tablist">${MODES.map(([id, n], i) => `<button type="button" role="tab" data-tab="${id}"${i ? '' : ' class="on" aria-selected="true"'}>${n}</button>`).join('')}</div>
 ${MODES.map(([id, n, lead, href, img, steps], i) => `<section class="pg-panel${i ? '' : ' on'}" data-panel="${id}" role="tabpanel">
@@ -86,10 +86,10 @@ ${MODES.map(([id, n, lead, href, img, steps], i) => `<section class="pg-panel${i
 </div>
 <figure class="pg-wide-shot"><img src="/assets/shots/calendar.jpg" alt="The season calendar" loading="lazy" width="390" height="760"><figcaption>The season calendar: your games, the NBA Cup, the deadline and the playoffs. Tap a day to sim to it.</figcaption></figure>`;
 
-// ---------- The Daily guide ----------
-const dailyHero = `<section class="pg-hero"><div class="pg-in"><small>THE DAILY</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
+// ---------- The Auction Daily guide ----------
+const dailyHero = `<section class="pg-hero"><div class="pg-in"><small>THE AUCTION DAILY</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
 <p>A new auction every day at midnight Pacific. <span class="pg-next" data-next-daily>Next Daily in --:--:--</span></p>
-<div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold')}${play('/daily/archive/', 'PRACTICE OLD ONES')}</div></div></section>`;
+<div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S AUCTION DAILY", 'gold')}${play('/daily/archive/', 'PRACTICE OLD ONES')}</div></div></section>`;
 const dailyBody = `
 <div class="pg-mode"><div>
 <h2 class="pg-h2 first">THE RULES</h2>
@@ -100,7 +100,7 @@ const dailyBody = `
   <li>Every spot you still have to fill keeps <b>$1</b> back, so you can never spend yourself out of a full five.</li>
   <li>When one side has five, the rest go to the other side for free. Every player gets his SOLD card.</li>
 </ol></div>
-<figure class="pg-shot"><img src="/assets/shots/daily.jpg" alt="A Daily auction in progress" loading="lazy" width="390" height="760"></figure></div>
+<figure class="pg-shot"><img src="/assets/shots/daily.jpg" alt="An Auction Daily in progress" loading="lazy" width="390" height="760"></figure></div>
 
 <h2 class="pg-h2">HOW MUCH CAN I BID?</h2>
 <div class="pg-calc" data-calc>
@@ -126,7 +126,7 @@ ${[['Do not chase the first star', 'The house bids hard early. Overpaying for pl
   .map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
 </div>
 <p class="pg-lead">Go deeper: <a href="/guides/daily-bidding-strategy/">bidding strategy with real boards</a>, <a href="/guides/how-the-house-bids/">how the house bids</a> and <a href="/guides/lineup-fit/">how fit is scored</a>.</p>
-<div class="pg-cta">${play('/#/daily', "PLAY TODAY'S DAILY", 'gold big')}</div>`;
+<div class="pg-cta">${play('/#/daily', "PLAY TODAY'S AUCTION DAILY", 'gold big')}</div>`;
 
 // ---------- Patch notes ----------
 const notes = NEWS.map(n => `<li data-text="${esc(String(n.t).toLowerCase())}"><b>v${(n.v / 100).toFixed(2)}</b><span>${esc(n.t)}</span></li>`).join('');

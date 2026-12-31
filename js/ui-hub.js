@@ -49,7 +49,7 @@
 
   // ---------- Main menu ----------
   // Five choices only: play a new Association, continue the last one, the Draft Challenge, load a save.
-  // One-day holiday looks, on the Pacific date (the Daily's day): a line under the logo and warm colors (css/style.css html.tg)
+  // One-day holiday looks, on the Pacific date (the Auction Daily's day): a line under the logo and warm colors (css/style.css html.tg)
   const HOLIDAYS = { '2026-11-26': ['tg', '\u{1F983} HAPPY THANKSGIVING \u{1F342}'] };
   function holiday() {
     let d = ''; try { d = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); } catch (e) { return ''; }
@@ -67,9 +67,9 @@
     const cont = m
       ? UI.tile('#/continue', null, 'CONTINUE', { cls: 'mt-continue', sub: `<span class="mt-team">${UI.logo(m.userTeam, 44)}<span><b>${esc(UI.teamName(m.userTeam))}</b><small>${esc(m.record || '0-0')}${m.year ? ' | ' + esc(UI.seasonLabel(m.year)) : ''}</small></span></span>`, disabled: !engineOk })
       : UI.tile('#/continue', 'play', 'CONTINUE', { cls: 'mt-continue', sub: 'No saved league yet', disabled: true });
-    // the two daily games. Once the Daily is played, the Daily Mantle takes the big spot on top until it is played too
+    // the two daily games. The Auction Daily is always first. Once it is played, the Daily Mantle under it grows until it is played too
     const mt = UI.mantle ? UI.mantle.today() : {}, dd = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null, mantleNext = !!(dd && dd.done && !mt.done);
-    const dailyTile = UI.tile('#/daily', 'calendar', 'DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily mt-feat', disabled: !engineOk, tag: 'NEW EVERY DAY', cta: UI.ranked && UI.ranked.dailyToday && UI.ranked.dailyToday().done ? 'SEE THE BOARD' : 'PLAY TODAY', sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() });
+    const dailyTile = UI.tile('#/daily', 'calendar', 'AUCTION DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily mt-feat', disabled: !engineOk, tag: 'NEW EVERY DAY', cta: UI.ranked && UI.ranked.dailyToday && UI.ranked.dailyToday().done ? 'SEE THE BOARD' : 'PLAY TODAY', sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() });
     const mantleTile = UI.tile('#/mantle', 'search', mantleNext ? 'DAILY MANTLE' : 'MANTLE', { cls: 'mt-hero mt-versus mt-hot' + (mantleNext ? ' mt-daily mt-feat' : ''), tag: mantleNext ? 'UP NEXT' : 'NEW EVERY DAY', cta: mantleNext ? (mt.guesses ? 'KEEP GOING' : 'PLAY TODAY') : '',
       sub: mt.done ? 'DONE' + (mt.n > 1 ? ' | STREAK ' + mt.n : '') + ' | NEW PLAYER TOMORROW' : mt.guesses ? mt.guesses + (mt.guesses === 1 ? ' GUESS' : ' GUESSES') + ' SO FAR' : mantleNext ? 'YOUR DAILY IS DONE. NOW GUESS THE HIDDEN PLAYER' : 'GUESS THE HIDDEN PLAYER' });
     app.innerHTML = `
@@ -79,8 +79,8 @@
         <div class="mm-install" id="mmInstall">${UI.installButton ? UI.installButton() : ''}</div>
         <div class="mm-k">${m && m.year ? 'THE ' + esc(UI.seasonLabel(m.year)) + ' NBA SEASON' : 'EVERY SEASON FROM 1946-47 TO 2026-27'}</div>
         <div class="mm-grid">
-          ${mantleNext ? mantleTile + dailyTile : dailyTile + mantleTile}
-          ${UI.tile('budget-ball/', 'money', 'BUDGET BALL', { cls: 'mt-hero mt-challenge mt-hot', sub: 'WIN A TITLE WITHOUT GOING BROKE' })}
+          ${dailyTile + mantleTile}
+          ${UI.tile('budget-ball/', 'money', 'BUDGET BALL', { cls: 'mt-hero mt-challenge mt-hot' + (mantleNext ? ' mt-online' : ''), sub: 'WIN A TITLE WITHOUT GOING BROKE' })}
           ${UI.tile('#/challenge/tournament/online', 'live', 'ONLINE TOURNAMENT', { cls: 'mt-hero mt-versus mt-hot mt-online', disabled: !engineOk, sub: '4 OR 8 FRIENDS, EVERYONE ON THEIR OWN PHONE' })}
           ${UI.tile('#/ranked', 'league', 'RANKED', { cls: 'mt-hero mt-versus mt-ranked mt-hot', disabled: !engineOk, sub: 'FIND A MATCH, CLIMB THE LADDER' })}
           ${UI.tile('#/challenge/vs', 'trade', 'HEAD TO HEAD', { cls: 'mt-hero mt-versus mt-hot', disabled: !engineOk, sub: 'UNRANKED: A FRIEND, ONLINE OR ONE PHONE' })}
@@ -108,7 +108,7 @@
     const thB = UI.$('#mmTheme', app);
     const thLabel = () => { if (thB) thB.textContent = 'LIGHT MODE: ' + (window.THEME.get() === 'light' ? 'ON' : 'OFF'); };
     if (thB) thB.addEventListener('click', () => { window.THEME.set(window.THEME.get() === 'light' ? 'dark' : 'light'); thLabel(); });
-    // launch cards wait until this visitor has finished a Daily: a first visit gets the menu, nothing over it
+    // launch cards wait until this visitor has finished an Auction Daily: a first visit gets the menu, nothing over it
     const finishedDaily = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^a13-rk-d-\d{4}-/.test(k) && !/-rv$/.test(k) && (JSON.parse(localStorage.getItem(k)) || {}).fin) return true; } } catch (e) { /* private mode */ } return false; };
     const promo = finishedDaily() && !/^#\/daily/.test(location.hash);
     // one-time card for the Vault launch

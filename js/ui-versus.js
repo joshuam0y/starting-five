@@ -1148,7 +1148,7 @@
     app.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => setAmt(AB.amt + +b.dataset.add)));
     const rs = UI.$('#aucRaise', app); if (rs) rs.addEventListener('click', () => { if (C.auctionAct(st, st.turn, 'raise', AB.amt)) done(); });
     const ps = UI.$('#aucPass', app); if (ps) ps.addEventListener('click', () => { if (C.auctionAct(st, st.turn, 'pass')) done(); });
-    // the CPU's turn: it thinks for a beat (the wait line says so), then bids or passes like the Daily's house
+    // the CPU's turn: it thinks for a beat (the wait line says so), then bids or passes like the Auction Daily's house
     if (cfg.cpu && !st.done && st.turn === 1 && UI.ranked && UI.ranked.houseMove) {
       clearTimeout(AB.cpuT);
       AB.cpuT = setTimeout(() => { if (VS.auc !== st || st.done || st.turn !== 1 || !/^#\/challenge\/vs/.test(location.hash)) return; if (C.auctionAct(st, 1, UI.ranked.houseMove(st, byId, Math.random))) done(); }, 1200 + Math.random() * 900);

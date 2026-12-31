@@ -49,11 +49,11 @@ ${boardTable(15)}
 <li>From the fourth player on, check the house's money and open spots before every bid.</li>
 <li>When the house has one spot left, stop helping it wait. Let it have the next ordinary player for $1 or $2.</li>
 <li>For your last spot you can spend everything you have. Before that, $1 stays back for each other spot.</li></ol>
-<p>To see how the other side thinks, read <a href="/guides/how-the-house-bids/">how the house bids</a>. To see why the five highest ratings are not always the best five, read <a href="/guides/lineup-fit/">how fit works</a>. Every board mentioned here is in the <a href="/daily/archive/">archive</a>, and you can play each of them again.</p>`, ['/#/daily', "PLAY TODAY'S DAILY"]);
+<p>To see how the other side thinks, read <a href="/guides/how-the-house-bids/">how the house bids</a>. To see why the five highest ratings are not always the best five, read <a href="/guides/lineup-fit/">how fit works</a>. Every board mentioned here is in the <a href="/daily/archive/">archive</a>, and you can play each of them again.</p>`, ['/#/daily', "PLAY TODAY'S AUCTION DAILY"]);
 
 // ---------- 2 ----------
-guide('how-the-house-bids', 'How the House Bids in the Daily', 'What the house will pay for each player, why its limit moves during the auction, and how to use that against it.', () => `
-<p>The house in the Daily is mostly predictable. It cannot see your plan, though it does know one thing you do not: how good the best and worst of the ten are, even before they come up. It puts a value on the player in front of it, bids one dollar at a time up to that value, and passes. Once you know how the value is set, you can guess its limit most of the time.</p>
+guide('how-the-house-bids', 'How the House Bids in the Auction Daily', 'What the house will pay for each player, why its limit moves during the auction, and how to use that against it.', () => `
+<p>The house in the Auction Daily is mostly predictable. It cannot see your plan, though it does know one thing you do not: how good the best and worst of the ten are, even before they come up. It puts a value on the player in front of it, bids one dollar at a time up to that value, and passes. Once you know how the value is set, you can guess its limit most of the time.</p>
 <h2 class="pg-h2">WHAT SETS ITS LIMIT</h2>
 <p>Two things. First, where the player's rating sits between the lowest and the highest of the day's ten. Second, how much money the house has for each spot it still has to fill. With $20 and five spots, that is $4 a spot.</p>
 <p>At the start, the best player of the ten is worth about twice that amount, so $7 to $9. The weakest is worth $1 or $2. A player halfway between is worth $3 to $5, not the $5 or so you might expect, because the value climbs faster near the top. There is a small random part, less than a dollar either way, which is why the same kind of player can go for $7 one day and $9 the next.</p>
@@ -100,7 +100,7 @@ ${table(['', 'Five highest ratings', 'Best five'], [
     ['Average rating', f1(avg(top)), f1(avg(best))]].concat(F1.parts.map((x, i) => [fitWord[x.k], sign(x.v), sign(F2.parts[i].v)]), [['<b>Score</b>', '<b>' + f1(score(top)) + '</b>', '<b>' + f1(score(best)) + '</b>']]))}
 <p>The second five gives up ${f1(avg(top) - avg(best))} of average rating and wins by ${f1(score(best) - score(top))}. Across the first ${N} Dailies, the perfect five was not the five highest ratings ten times. It is not the usual case, but it is common enough to check before you spend your last dollars.</p>
 <h2 class="pg-h2">POSITIONS MATTER MORE IN A SERIES</h2>
-<p>The Daily score uses only the six grades. In Head to Head, ranked and tournaments the two fives play real games, and there a player out of position also loses ground himself. Most players cover two spots. One spot beyond that is a small cost, and it grows quickly: a center playing the wing is a problem at both ends. There is more in the <a href="/guides/head-to-head-and-ranked/">Head to Head and ranked guide</a>.</p>`; }, ['/#/daily', "PLAY TODAY'S DAILY"]);
+<p>The Auction Daily score uses only the six grades. In Head to Head, ranked and tournaments the two fives play real games, and there a player out of position also loses ground himself. Most players cover two spots. One spot beyond that is a small cost, and it grows quickly: a center playing the wing is a problem at both ends. There is more in the <a href="/guides/head-to-head-and-ranked/">Head to Head and ranked guide</a>.</p>`; }, ['/#/daily', "PLAY TODAY'S AUCTION DAILY"]);
 
 // ---------- 4 ----------
 guide('how-the-ratings-work', 'How the Ratings Work', 'Where a rating comes from, how a 1965 center and a 2025 guard share one scale, and what is estimated because nobody wrote it down.', () => {
@@ -151,18 +151,18 @@ ${T(2000, 5)}
 <p>The richest ground by a distance: ${cnt(2010)} seasons from the 2010s qualify, more than the ${cnt(1980) + cnt(1990) + cnt(2000)} from the three decades before put together. Players who meet all five marks exist here in the low and mid 80s. In a modern pool, do not panic when you miss a star. Part of that is the pool itself, which holds more players a season from 2003-04 on. Either way, someone who shoots, defends and rebounds is usually still coming.</p>
 ${T(2010, 6)}${T(2020, 6)}
 <h2 class="pg-h2">HOW TO USE THE LIST</h2>
-<ul><li>In a Daily, he is your fourth or fifth player, bought after the big names have drained the house.</li>
+<ul><li>In an Auction Daily, he is your fourth or fifth player, bought after the big names have drained the house.</li>
 <li>In Head to Head, ratings are hidden in a blind draft. Knowing that a quiet name is an 83 who does five jobs is a real edge.</li>
 <li>In Season Mode, fit moves your five's ratings the same way, so he helps all year.</li></ul>
 <p>Every name links to a page with all of his seasons and his peak attributes. The method behind the numbers is in <a href="/guides/how-the-ratings-work/">how the ratings work</a>.</p>`; }, ['/#/challenge/vs', 'TRY THEM IN A DRAFT']);
 
 // ---------- 6 ----------
 guide('head-to-head-and-ranked', 'Head to Head and Ranked Tips', 'How to draft for a series and not just a score: positions, the order of picks, hidden ratings and what the ranked pool looks like.', () => `
-<p>In the Daily you are building a number. In Head to Head the two fives play a series, up to best of seven, game by game. The draft can be the same auction, but the winner is decided on the court, and that changes what is worth paying for.</p>
+<p>In the Auction Daily you are building a number. In Head to Head the two fives play a series, up to best of seven, game by game. The draft can be the same auction, but the winner is decided on the court, and that changes what is worth paying for.</p>
 <h2 class="pg-h2">PLAY PEOPLE WHERE THEY BELONG</h2>
 <p>The game puts your five into point guard through center in whatever order costs the least. Most players cover two neighboring spots, so a shooting guard may also be fine at small forward. Beyond that, each step costs more than the one before.</p>
 ${table(['Spots away from his range', 'Cost', 'What it does'], [['0', 'None', 'Plays at his full rating'], ['1', '1.5', 'About one point off his rating'], ['2', '4', 'Two or three points off, and the attributes that matter at that spot drop by about six'], ['3', '7', 'Four points off, and close to ten off those attributes'], ['4', '10', 'Six points off, and fourteen off those attributes']])}
-<p>A big playing too small loses perimeter defense, speed and ball handling. A small playing too big loses interior defense, rebounding, strength and post play. The Daily never charges you for this directly. A series does, in every possession.</p>
+<p>A big playing too small loses perimeter defense, speed and ball handling. A small playing too big loses interior defense, rebounding, strength and post play. The Auction Daily never charges you for this directly. A series does, in every possession.</p>
 <h2 class="pg-h2">THE STARTERS NEVER SIT</h2>
 <p>By default there is no bench and all ten players go the full 48 minutes. Tired players shoot worse, so stamina counts for more here than anywhere else in the game. If you turn on the bench option, starters play about 34 minutes and the three reserves share the rest. Then your sixth pick really matters.</p>
 <h2 class="pg-h2">THE WHEEL AND THE OPEN BOARD</h2>
@@ -185,7 +185,7 @@ guide('tournament-tips', 'Tournament Tips: Four or Eight Teams, One Pool', 'A br
 <p>A tournament seats four or eight, on one device or each on their own phone, with CPU teams for any empty seats. Everyone drafts five, then a bracket decides it. Series are best of seven unless you change it. The draft can be the wheel, an open board or an auction, and the auction is where the most is won and lost.</p>
 <h2 class="pg-h2">BIDDING GOES AROUND THE TABLE</h2>
 <p>Each player opens at the starting price, held by one team. That job rotates. The bid then goes around: raise, or pass. A pass here is final. You are out for that player, even if the price stops one dollar later. The last team still in gets him.</p>
-<p>That makes the early pass more costly than in the Daily. If you want the player at all, stay in until the price passes your number. If you do not, get out right away and let the others thin each other out.</p>
+<p>That makes the early pass more costly than in the Auction Daily. If you want the player at all, stay in until the price passes your number. If you do not, get out right away and let the others thin each other out.</p>
 <h2 class="pg-h2">COUNT THE BIGS</h2>
 <p>The pool normally holds just enough players for every team to fill five spots, and it is built by position: about 40% guards, 40% forwards and 20% bigs. In numbers:</p>
 ${table(['Teams', 'Players', 'Guards', 'Forwards', 'Bigs'], [['4', '20', '8', '8', '4'], ['8', '40', '16', '16', '8']])}
@@ -249,7 +249,7 @@ G.forEach((g, i) => {
 write('guides/', shell('/guides/', 'Guides: Strategy, Ratings and Tips', 'Strategy guides for Starting Five, built from real finished boards and the game\'s own rules: bidding, fit, ratings, value picks, Head to Head and franchise mode.', `<h1>GUIDES</h1>
 <p class="pg-lead">How to win more, and how the game works underneath. Every number comes from the game's own rules and boards people really played.</p>
 <div class="pg-prose"><p>If you are new, read the <a href="/daily-guide/">Daily guide</a> for the rules first, then bidding strategy. If you already score in the 90s, start with how the house bids and lineup fit. Those two explain most of the last few percent.</p></div>
-<h2 class="pg-h2">THE DAILY</h2><div class="pg-gl">${G.slice(0, 3).map(card).join('')}</div>
+<h2 class="pg-h2">THE AUCTION DAILY</h2><div class="pg-gl">${G.slice(0, 3).map(card).join('')}</div>
 <h2 class="pg-h2">PLAYERS AND RATINGS</h2><div class="pg-gl">${G.slice(3, 5).map(card).join('')}</div>
 <h2 class="pg-h2">OTHER MODES</h2><div class="pg-gl">${G.slice(5).map(card).join('')}</div>
 <h2 class="pg-h2">REFERENCE</h2><div class="pg-gl"><a href="/daily/archive/"><b>Daily Archive</b><span>Every past board, its best score and one way to bid for it.</span></a><a href="/how-to-play/"><b>How to Play</b><span>Each mode in a few steps, with keyboard shortcuts.</span></a><a href="/top/"><b>Top 100</b><span>The highest rated seasons in the game.</span></a></div>`, '/guides/', { crumbs: [['Guides', '/guides/']] }));

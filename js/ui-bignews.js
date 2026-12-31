@@ -51,7 +51,7 @@
   UI.bigNews = async function () {
     const st = UI.state && UI.state.game;
     if (busy || !st || !st.userTeam || !Array.isArray(st.news)) return;
-    if (document.body.classList.contains('no-assoc-nav')) return;   // never over the Daily, the menu or the other modes
+    if (document.body.classList.contains('no-assoc-nav')) return;   // never over the Auction Daily, the menu or the other modes
     const modal = document.getElementById('eventModal');
     if (!modal || !modal.hidden || (UI.pendingEvents && UI.pendingEvents())) return;
     const all = picks(st);

@@ -1,4 +1,4 @@
-// The Daily's share kit: the picture card, the send button, the "keep playing" sheet after a Daily and
+// The Auction Daily's share kit: the picture card, the send button, the "keep playing" sheet after an Auction Daily and
 // the past days (which ones you finished, the next one to play, the archive page).
 // js/ui-ranked.js draws the result itself and calls in here. Styles: css/ui-share-sheet.css.
 (function () {
@@ -67,7 +67,7 @@
     g.font = '600 70px ' + POP; const tw = g.measureText('STARTING FIVE').width, x0 = 540 + (im ? 52 : 0);
     if (im) { g.save(); rr(g, x0 - tw / 2 - 108, 52, 88, 88, 24); g.clip(); g.drawImage(im, x0 - tw / 2 - 108, 52, 88, 88); g.restore(); }
     shade('STARTING FIVE', x0, 120, '#d4af37', '#8a6f1c', 5);
-    g.fillStyle = '#c9c2b0'; g.font = '700 42px ' + BODY; g.fillText('DAILY #' + o.n, 540, 196);
+    g.fillStyle = '#c9c2b0'; g.font = '700 42px ' + BODY; g.fillText('AUCTION DAILY #' + o.n, 540, 196);
     if (o.title) { fit(g, o.title, '600 $px ' + POP, 60, 940); g.fillStyle = '#f2ead8'; g.fillText(o.title, 540, 266); }
     // the percent and the tier
     const big = o.pct.toFixed(1) + '%'; fit(g, big, '600 $px ' + POP, 300, 960);
@@ -181,7 +181,7 @@
         <p class="dsh-prog-t"><b>${n} OF ${l.length}</b> PLAYED</p><div class="dsh-prog" role="progressbar" aria-label="Past days played" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${n}"><i style="width:${(100 * n / l.length).toFixed(1)}%"></i></div>
         ${nx ? '' : '<p class="dsh-p"><b>You played every past day!</b></p>'}
         <div class="dsh-row"><a class="dsh-btn dsh-gold" href="${esc(href(nx || random(l)))}">${I.play}<span>${nx ? 'PLAY THE NEXT ONE' : 'RANDOM DAY'}</span></a><a class="dsh-btn dsh-quiet" href="#/daily">BACK TO TODAY</a></div></div>
-      <div class="dsh-days dsh-grid"><div class="dsh-day lock"><span class="dsh-num">?</span><span class="dsh-dt"><b>TODAY'S DAILY</b><small>Opens here tomorrow</small></span></div>${l.map(t => dayCard(t, t === nx)).join('')}</div></section>`;
+      <div class="dsh-days dsh-grid"><div class="dsh-day lock"><span class="dsh-num">?</span><span class="dsh-dt"><b>TODAY'S AUCTION DAILY</b><small>Opens here tomorrow</small></span></div>${l.map(t => dayCard(t, t === nx)).join('')}</div></section>`;
   };
 
   // ---------- popups: focus stays inside, Escape and a tap outside close ----------

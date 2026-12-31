@@ -131,7 +131,7 @@
     if (!ARR || ARRSHOWN) return; ARRSHOWN = true;
     const nm = P.account() || '', chg = ARR === 'email_change';
     const ov = document.createElement('div'); ov.className = 'rk-tour';
-    ov.innerHTML = `<div class="rk-tour-b"><small>STARTING FIVE</small><h2 class="rk-pop-n" style="font-size:40px !important">${chg ? 'EMAIL UPDATED' : 'EMAIL CONFIRMED'}</h2><p>${chg ? 'Your account now uses the new address.' : 'You are signed in' + (nm ? ' as <b>' + esc(nm) + '</b>' : '') + '. Welcome to Starting Five.'}</p><div class="rk-tour-go"><a class="btn btn-gold btn-big" href="#/daily" id="wlGo">${chg ? 'BACK TO THE GAME' : "PLAY TODAY'S DAILY"}</a><button type="button" class="btn" id="wlClose">CLOSE</button></div></div>`;
+    ov.innerHTML = `<div class="rk-tour-b"><small>STARTING FIVE</small><h2 class="rk-pop-n" style="font-size:40px !important">${chg ? 'EMAIL UPDATED' : 'EMAIL CONFIRMED'}</h2><p>${chg ? 'Your account now uses the new address.' : 'You are signed in' + (nm ? ' as <b>' + esc(nm) + '</b>' : '') + '. Welcome to Starting Five.'}</p><div class="rk-tour-go"><a class="btn btn-gold btn-big" href="#/daily" id="wlGo">${chg ? 'BACK TO THE GAME' : "PLAY TODAY'S AUCTION DAILY"}</a><button type="button" class="btn" id="wlClose">CLOSE</button></div></div>`;
     document.body.appendChild(ov);
     const shut = () => ov.remove();
     ov.querySelector('#wlClose').addEventListener('click', shut); ov.querySelector('#wlGo').addEventListener('click', shut);
@@ -202,8 +202,8 @@
   let LASTST = '';
   function doingNow() {
     const h = (location.hash || '').replace(/^#\/?/, '');
-    if (/^daily\/play/.test(h)) return 'Playing the Daily';
-    if (/^daily\/practice\/./.test(h)) return 'Practicing a past Daily';
+    if (/^daily\/play/.test(h)) return 'Playing the Auction Daily';
+    if (/^daily\/practice\/./.test(h)) return 'Practicing a past Auction Daily';
     if (/^ranked\/(match|play|find)/.test(h)) return 'In a ranked match';
     if (/^challenge\/vs/.test(h)) return 'In Head to Head';
     if (/^challenge\/tournament/.test(h)) return 'In a tournament';

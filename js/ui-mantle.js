@@ -13,7 +13,7 @@
   const won = s => !!(s && s.fin === 'won');
   function streak() { const m = all(); let n = dayNo(), c = 0; if (!won(m[n])) n--; while (won(m[n]) && !m[n].late) { c++; n--; } return c; }
   UI.mantle = { today: () => { const s = all()[dayNo()]; return { done: !!(s && s.fin), won: won(s), guesses: s ? s.g.length : 0, n: streak(), no: dayNo() + 1 }; },
-    // a link to today's player for the end of the Daily; nothing once it is played
+    // a link to today's player for the end of the Auction Daily; nothing once it is played
     next: cls => UI.mantle.today().done ? '' : `<a class="${cls}" href="#/mantle"><span>TRY THE DAILY MANTLE</span></a>` };
 
   let loading = null;
@@ -122,7 +122,7 @@
       const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') + '\nplaystartingfive.com/#/mantle';
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
       main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
-        <div class="mt2-acts">${hard ? '<button type="button" class="btn btn-gold btn-big" data-again>PLAY ANOTHER</button>' : dd && !dd.done && !past ? '<a class="btn btn-gold btn-big" href="#/daily">NOW PLAY THE DAILY</a>' : ''}<button type="button" class="btn${hard || (dd && !dd.done && !past) ? '' : ' btn-gold'} btn-big" data-share>SHARE</button></div>
+        <div class="mt2-acts">${hard ? '<button type="button" class="btn btn-gold btn-big" data-again>PLAY ANOTHER</button>' : dd && !dd.done && !past ? '<a class="btn btn-gold btn-big" href="#/daily">PLAY THE AUCTION DAILY</a>' : ''}<button type="button" class="btn${hard || (dd && !dd.done && !past) ? '' : ' btn-gold'} btn-big" data-share>SHARE</button></div>
         <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span>${s}</span></li>`).join('')}</ol></div></div>`;
       UI.$('[data-share]', main).addEventListener('click', () => UI.copy(text, 'Copied. Paste it to a friend.'));
       const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', () => { put(HARD, null); play(app, 'hard'); window.scrollTo(0, 0); });

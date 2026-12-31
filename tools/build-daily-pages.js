@@ -77,18 +77,18 @@ ${cards(b)}
 const rev = boards.slice().reverse(), hard = boards.slice().sort((x, y) => x.best / x.perfect.score - y.best / y.perfect.score)[0], tops = boards.slice().sort((x, y) => y.best - x.best)[0];
 const freeN = boards.filter(b => mine(b).some(x => !x.price)).length;
 write('daily/archive/', shell('/daily/archive/', 'Daily Archive: Every Past Board', `All ${boards.length} finished Starting Five Dailies: the date, the theme, the ten players and the best score each auction allowed.`,
-  `<p class="pg-crumb"><a href="/daily/">Daily</a> / Archive</p><h1>THE DAILY ARCHIVE</h1>
+  `<p class="pg-crumb"><a href="/daily/">Daily</a> / Archive</p><h1>THE AUCTION DAILY ARCHIVE</h1>
 <p class="pg-lead">${boards.length} finished boards, newest first. Today's stays hidden until it is over.</p>
-<div class="pg-prose"><p>Every Daily since #1 on ${esc(D.longDate(D.START))} is here with its ten players, the ratings they had that day and the best score the auction could reach. Open one to see how the bidding could have gone, or play the board again. Practice runs do not touch your streak or the leaderboard.</p>
+<div class="pg-prose"><p>Every Auction Daily since #1 on ${esc(D.longDate(D.START))} is here with its ten players, the ratings they had that day and the best score the auction could reach. Open one to see how the bidding could have gone, or play the board again. Practice runs do not touch your streak or the leaderboard.</p>
 <p>A few marks so far: the highest best score is ${f1(tops.best)} on <a href="/daily/archive/${tops.day}/">${esc(title(tops.info.title))}</a>. The stingiest board is <a href="/daily/archive/${hard.day}/">${esc(title(hard.info.title))}</a>, where even flawless bidding tops out at ${pct(hard.best, hard.perfect.score)} of the perfect five. On ${freeN} of the ${boards.length} boards, the best line picks up at least one player for free after the house has filled its five.</p></div>
 <div class="pg-scroll"><table class="pg-tbl"><thead><tr><th>#</th><th>Theme</th><th>Date</th><th>Type</th><th>Top player</th><th>Best score</th></tr></thead><tbody>${rev.map(b => { const h = b.players.slice().sort((x, y) => y.ovr - x.ovr)[0]; return `<tr><td>${b.no}</td><td><a href="/daily/archive/${b.day}/">${esc(title(b.info.title))}</a></td><td>${esc(b.date.replace(/^\w+, /, ''))}</td><td>${esc(title(b.info.kind))}</td><td>${esc(h.name)} ${h.ovr}</td><td><b>${f1(b.best)}</b></td></tr>`; }).join('')}</tbody></table></div>
-<div class="pg-cta"><a class="pg-btn gold big" href="/#/daily">PLAY TODAY'S DAILY</a> <a class="pg-btn big" href="/#/daily/practice">PRACTICE IN THE GAME</a></div>`, '/daily/', { crumbs: [['Daily', '/daily/'], ['Archive', '/daily/archive/']] }));
+<div class="pg-cta"><a class="pg-btn gold big" href="/#/daily">PLAY TODAY'S AUCTION DAILY</a> <a class="pg-btn big" href="/#/daily/practice">PRACTICE IN THE GAME</a></div>`, '/daily/', { crumbs: [['Daily', '/daily/'], ['Archive', '/daily/archive/']] }));
 
 // ---------- the hub ----------
 const L = boards[boards.length - 1];
-const hero = `<section class="pg-hero dl-hero"><div class="pg-in"><small data-daily-no="${D.START}">TODAY'S DAILY IS LIVE</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
+const hero = `<section class="pg-hero dl-hero"><div class="pg-in"><small data-daily-no="${D.START}">TODAY'S AUCTION DAILY IS LIVE</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
 <p>One auction a day, the same for everyone. Can you build the best five? <span class="pg-next" data-next-daily>A new board at midnight Pacific</span></p>
-<div class="pg-hero-btns"><a class="pg-btn gold big" id="dailyPlay" href="/#/daily">PLAY TODAY'S DAILY</a><a class="pg-btn big" href="/daily/archive/">PAST BOARDS</a></div></div></section>`;
+<div class="pg-hero-btns"><a class="pg-btn gold big" id="dailyPlay" href="/#/daily">PLAY TODAY'S AUCTION DAILY</a><a class="pg-btn big" href="/daily/archive/">PAST BOARDS</a></div></div></section>`;
 const hub = `<h2 class="pg-h2 first">LAST BOARD: ${esc(L.info.title)}</h2>
 <p class="pg-lead">Daily #${L.no} | ${esc(L.date)} | ${esc(L.info.tag)}. The gold cards are a five that reaches the best score.</p>
 ${cards(L)}
@@ -110,7 +110,7 @@ ${facts(L)}
 <div class="pg-gl">${rev.slice(1, 7).map(b => `<a href="/daily/archive/${b.day}/"><b>#${b.no} ${esc(b.info.title)}</b><span>${esc(b.date.replace(/, \d{4}$/, ''))}. Best score ${f1(b.best)}.</span></a>`).join('')}</div>
 <div class="pg-cta"><a class="pg-btn big" href="/daily/archive/">ALL ${boards.length} PAST BOARDS</a></div>
 <script>(function () { var a = document.getElementById('dailyPlay'); if (a && location.search) a.href = '/' + location.search + '#/daily'; })();</script>`;
-const html = shell('/daily/', 'The Daily Auction', 'One basketball auction a day: the same ten players for everyone, $20 to spend, five spots to fill. See the last board, its best score, and play today\'s.', hub, '/daily/',
-  { hero, image: { src: '/assets/share-daily.jpg', alt: "Today's Daily. Can you build the perfect five?" }, crumbs: [['Daily', '/daily/']], foot: '<script src="/js/pages.js" defer></script>\n' });
+const html = shell('/daily/', 'The Auction Daily', 'One basketball auction a day: the same ten players for everyone, $20 to spend, five spots to fill. See the last board, its best score, and play today\'s.', hub, '/daily/',
+  { hero, image: { src: '/assets/share-daily.jpg', alt: "Today's Auction Daily. Can you build the perfect five?" }, crumbs: [['Daily', '/daily/']], foot: '<script src="/js/pages.js" defer></script>\n' });
 write('daily/', html);
 console.log(boards.length + ' finished Dailies, last ' + L.day + ' (#' + L.no + '), hub ' + words(html) + ' words, sitemap ' + writeSitemap() + ' urls');
