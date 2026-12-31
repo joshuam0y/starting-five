@@ -7,7 +7,7 @@
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
   const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-  const EPOCH = '2026-12-31';   // day #1 here. The answers run in the original order from the top of the list
+  const EPOCH = '2026-12-31';   // day #1 here. The answers are in data/mantle.js and data/mantle-live.js
   const dayNo = () => Math.max(0, Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(EPOCH + 'T00:00:00Z')) / 86400000));
   const all = () => get(KEY) || {};
   const won = s => !!(s && s.fin === 'won');
@@ -65,7 +65,8 @@
 
   let loading = null;
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
-  const load = () => window.MANTLE ? Promise.resolve() : loading || (loading = script('data/mantle.js').then(() => script('js/mantle-rules.js')).catch(e => { loading = null; throw e; }));
+  let loadedOn = null;   // a tab left open past midnight gets the new day's file
+  const load = () => window.MANTLE ? (loadedOn !== dayNo() ? (location.reload(), new Promise(() => {})) : Promise.resolve()) : loading || (loadedOn = dayNo(), loading = Promise.all([script('data/mantle.js'), script('data/mantle-live.js?d=' + dayNo()).catch(() => {})]).then(() => script('js/mantle-rules.js')).catch(e => { loading = null; throw e; }));
 
   const word = s => s >= 100 ? 'YOU GOT HIM' : s >= 70 ? 'ON FIRE' : s >= 45 ? 'HOT' : s >= 25 ? 'WARM' : 'COLD';
   const heat = s => s >= 100 ? 'h5' : s >= 70 ? 'h4' : s >= 45 ? 'h3' : s >= 25 ? 'h2' : 'h1';
@@ -105,7 +106,7 @@
     const n = past ? +pm[1] - 1 : now;
     if (arg === 'past' && now) return archive(app, now);
     let S;
-    if (hard) { S = get(HARD); const l = M.list('hard'); if (!S || S.fin || !Array.isArray(S.g) || S.t == null) S = { t: l[Math.floor(Math.random() * l.length)], g: [], h: 0 }; } else S = all()[n] || { g: [], h: 0 };
+    if (hard) { S = get(HARD); const l = M.list('hard'); if (!S || S.fin || !Array.isArray(S.g) || S.t == null) { const seen = Array.isArray(get('a13-mantle-hard-seen')) ? get('a13-mantle-hard-seen') : [], fr = l.filter(i => !seen.includes(i)), t = (fr.length ? fr : l)[Math.floor(Math.random() * (fr.length || l.length))]; S = { t, g: [], h: 0 }; put('a13-mantle-hard-seen', seen.concat(t).slice(-120)); } } else S = all()[n] || { g: [], h: 0 };
     const T = hard ? S.t : M.target('daily', n), D = M.who(T);
     const save = () => { if (hard) return put(HARD, S); const m = all(); m[n] = S; put(KEY, m); if (S.fin) sync(); else soon(); };
     const scoreOf = i => i === T ? { total: 100 } : M.score(i, T);
@@ -194,11 +195,13 @@
     let vs = '', popVs = null, beatLine = '', pic = null;   // how you did against everybody, for the share text and the picture
     function end(fresh) {
       const ok = S.fin === 'won', c = S.g.length, close = M.closest(T, 5), st = streak();
-      const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n__B__' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') ;
+      // the message: what you did, every guess as a color, how close you came, and a dare. Never his name
+      const sc = S.g.map(i => scoreOf(i).total), miss = sc.filter(x => x < 100), top = miss.length ? Math.max(...miss) : 0;
+      const text = '\u{1F3C0} Mantle' + (hard ? ' Hard' : ' #' + (n + 1)) + '\n' + (ok ? (c === 1 ? 'I found the hidden NBA player on my FIRST guess' : 'I found the hidden NBA player in ' + c + ' guesses') + (S.h ? ' (' + S.h + (S.h === 1 ? ' hint)' : ' hints)') : '') : 'The hidden NBA player got away from me') + '\n\n' + (sc.length > 12 ? '+' + (sc.length - 12) + ' ' : '') + sc.slice(-12).map(sq).join('') + (top ? '\nClosest miss: ' + top + ' out of 100' + (top >= 90 ? ' \u{1F525}' : '') : '') + '\n__B__\n' + (ok ? 'Can you beat me?' : 'Can you find him?');
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
       const I = UI.shareSheet.icons, first = dd && !dd.done;
       const acts = `<div class="dsh mt2-acts">${first ? `<a class="dsh-btn dsh-gold" href="#/daily">${I.play}<span>PLAY THE AUCTION DAILY</span></a>` : ''}<button type="button" class="dsh-btn ${first ? 'dsh-next' : 'dsh-gold'}" data-share>${I.send}<span>SEND TO FRIENDS</span></button><button type="button" class="dsh-btn dsh-quiet" data-pic>${I.pic}<span>COPY PICTURE</span></button>${hard ? `<button type="button" class="dsh-btn dsh-quiet" data-again>${I.play}<span>PLAY ANOTHER</span></button>` : first || past ? '' : `<a class="dsh-btn dsh-quiet" href="#/mantle/hard">${I.play}<span>MANTLE HARD</span></a>`}<p class="dsh-hint" role="status"></p></div>`;
-      main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
+      main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p>${!hard && M.why(n) ? '<p class="mt2-why"><b>IN THE NEWS</b> ' + esc(M.why(n)) + '</p>' : ''}</div>
         ${acts}
         <div class="mt2-tabs" id="mtTabs" hidden></div><div class="mt2-all" id="mtAll" hidden></div>
         <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div></div>`;

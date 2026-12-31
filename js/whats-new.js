@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 815, t: 'Mantle follows the news now: a player with a huge night or a first game after a trade can be the next hidden player, and new teams count once he has played for them. Hard has new players and no quick repeats.' },
   { v: 814, t: 'Mantle has a new picture to share: your guesses, the shot chart and where you landed. One tap on COPY PICTURE, then paste it in a chat.' },
   { v: 813, t: 'Mantle stats fit on one screen now, no scrolling: today\'s numbers, the shot chart, the most guessed players and your own record, all at once.' },
   { v: 812, t: 'The Auction Daily, Mantle and Budget Ball now fit your phone with no page scrolling. Finish one daily and the next one is a tap away. Mantle has a bigger shot chart, and Budget Ball has an easy start screen, an ALL and RESET button, and shows what each pick leaves you.' },

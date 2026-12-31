@@ -3,6 +3,11 @@
 (function () {
   'use strict';
   const D = window.MANTLE_DATA, P = D.players, cache = new Map(), rosters = new Map();
+  // the news desk (data/mantle-live.js, tools/mantle-live.js): players on new teams count from their day on, and some days have
+  // a player in the news instead of the next one on the list
+  const LIVE = window.MANTLE_LIVE || { teams: [], days: {} }, NOW = Math.round((Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) + 'T00:00:00Z') - Date.parse('2026-12-31T00:00:00Z')) / 86400000);
+  LIVE.teams.forEach(([i, t, y, from]) => { if (P[i] && from <= NOW) P[i][3] = t + y + (P[i][3] ? '|' + P[i][3] : ''); });
+  const news = n => { try { const a = JSON.parse(decodeURIComponent(atob(LIVE.days[n]))); a[0] ^= (n * 7919 + 4051) & 8191; return P[a[0]] ? a : null; } catch (e) { return null; } };
   const years = s => { const out = []; String(s || '').split(',').forEach(r => { if (!r) return; const [a, b] = r.split('-').map(Number); for (let y = a; y <= (b || a); y++) out.push(y); }); return out; };
   const stints = i => String(P[i][3] || '').split('|').filter(Boolean).map(s => [s.slice(0, 3), years(s.slice(3))]);
   P.forEach((p, i) => stints(i).forEach(([t, ys]) => ys.forEach(y => { const k = t + y; if (!rosters.has(k)) rosters.set(k, []); rosters.get(k).push(i); })));
@@ -34,7 +39,7 @@
   }
   const show = s => JSON.parse(atob(s)).map((v, i) => v ^ ((i * 7919 + 4051) & 8191)), lists = {};
   const list = k => lists[k] || (lists[k] = show(D[k]));
-  const target = (k, n) => { const l = list(k); return l[((n % l.length) + l.length) % l.length]; };
+  const target = (k, n) => { const x = k === 'daily' && LIVE.days[n] ? news(n) : null; if (x) return x[0]; const l = list(k); return l[((n % l.length) + l.length) % l.length]; };
   const closest = (t, n) => { const out = []; for (let i = 0; i < P.length; i++) if (i !== t) out.push([i, score(i, t).total]); return out.sort((x, y) => y[1] - x[1]).slice(0, n || 5); };
   // names without accents, spaces or dots, so "doncic" finds Dončić
   const LET = { 'ı': 'i', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
@@ -48,5 +53,5 @@
     return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n || 6).map(x => x[2]);
   }
   function fame(i) { const d = who(i); let s = d.stars.size * 10 + d.awards.size * 15 + Math.min(20, d.len) * 1.5; Object.values(d.picks).forEach(x => { s += x.size * 6; }); return d.to >= 2015 ? s * 1.15 : s; }
-  window.MANTLE = { who, score, target, list, closest, search, count: P.length };
+  window.MANTLE = { who, score, target, list, why: n => { const x = LIVE.days[n] ? news(n) : null; return x ? x[1] : ''; }, closest, search, count: P.length };
 })();

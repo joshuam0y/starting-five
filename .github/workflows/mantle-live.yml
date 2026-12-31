@@ -1,0 +1,36 @@
+name: Mantle news desk
+# Every night before midnight Pacific: tomorrow's hidden player (a first game after a trade, or the biggest night in the
+# league, else the next one on the list) and new teams for traded players who have played. A few runs, because GitHub
+# often skips or delays one, and the last West Coast games end late. A run never changes the day being played.
+on:
+  schedule:
+    - cron: '10 6 * * *'
+    - cron: '40 6 * * *'
+    - cron: '10 7 * * *'
+    - cron: '35 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: mantle-live
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          if ! node tools/mantle-live.js --write; then echo "Nothing changed"; exit 0; fi
+          git add data/mantle-live.js
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "today-bot"
+          git config user.email "today-bot@users.noreply.github.com"
+          git commit -q -m "Mantle: tomorrow is ready"
+          git pull -q --rebase origin main
+          git push origin main
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
