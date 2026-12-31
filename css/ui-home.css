@@ -71,3 +71,5 @@
   .hm-row { display: grid; grid-template-columns: 1fr 1fr; } .hm-s { padding: 0 10px; } .hm-s:first-child { grid-column: 1 / -1; } .hm-s:last-child:nth-child(even) { grid-column: 1 / -1; } .hm-s b { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .hm-t, .hm-art, .hm-play, .ar-canvas { transition: none; } }
+/* the same court, dimmed, behind today's theme on the Daily page */
+.dy-hero, :root[data-theme="light"] .dy-hero { background: linear-gradient(180deg, rgba(48, 34, 104, .8), rgba(42, 31, 92, .9)), url(../assets/court.jpg) 60% 62% / cover no-repeat; }
