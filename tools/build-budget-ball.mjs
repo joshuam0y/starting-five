@@ -58,6 +58,8 @@ readFileSync(path.join(SRC, 'public/all_nba_filtered.csv'), 'utf8').split('\n').
 Object.entries(spans).forEach(([n, [a, b]]) => { const o = find(n, a, b); if (o) faces[n] = [o.nba, o.id]; else faceless++; });
 console.log(Object.keys(faces).length + ' photos, ' + faceless + ' players without one');
 writeFileSync(path.join(W, 'src/App.jsx'), draftScreen(readFileSync(path.join(W, 'src/App.jsx'), 'utf8')));
+// every browser dropdown becomes the game's own (Drop, in budget-ball/frame.mjs)
+for (const f of ['src/App.jsx', 'src/LeagueLeaders.jsx']) { const q = path.join(W, f); let t = readFileSync(q, 'utf8').replace(/<select\b/g, '<Drop').replace(/<\/select>/g, '</Drop>'); t = f === 'src/App.jsx' ? 'import { createPortal } from "react-dom";\n' + t + '\nexport { Drop };\n' : 'import { Drop } from "./App";\n' + t; writeFileSync(q, t); }
 walk(path.join(W, 'src'));
 writeFileSync(path.join(W, 'src/faces.js'), 'export const FACES = ' + JSON.stringify(faces) + ';\n');
 const A = path.join(W, 'src/App.jsx'); let a = readFileSync(A, 'utf8');

@@ -60,6 +60,33 @@ language sql stable security definer set search_path = public as $$
     'avg', (select round(avg(guesses), 1) from t where won),
     'beat', (select count(*) from t, m where t.pid <> m.pid and m.won and (not t.won or t.guesses > m.guesses)))
 $$;
+-- the players each person guessed (their places in data/mantle.js), for the most guessed list
+alter table public.mantle_plays add column if not exists picks int[];
+-- only fills in the guesses of a game that is already counted, once
+create or replace function public.add_mantle_picks(p_day date, p_gid text, p_picks int[]) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); n int;
+begin
+  if p_day is null or p_picks is null or coalesce(array_length(p_picks, 1), 0) not between 1 and 500 or array_ndims(p_picks) <> 1 then return false; end if;
+  if abs(p_day - (now() at time zone 'America/Los_Angeles')::date) > 1 then return false; end if;
+  if exists (select 1 from unnest(p_picks) x where x is null or x not between 0 and 20000) or (select count(distinct x) from unnest(p_picks) x) <> array_length(p_picks, 1) then return false; end if;
+  update public.mantle_plays set picks = p_picks where day = p_day and pid = coalesce(me::text, 'g:' || p_gid) and picks is null and guesses = array_length(p_picks, 1);
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+-- how the day's guesses spread out. dist: got him in 1 to 3, 4 to 6, 7 to 10, 11 to 15, 16 to 25, 26 or more, and gave up
+-- top: [player, how many people guessed him], most first. shared: how many people's guesses are in it
+create or replace function public.mantle_crowd(p_day date) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with t as (select * from public.mantle_plays where day = p_day),
+  c as (select x as i, count(*) as n from t, unnest(t.picks) x group by x order by n desc, x limit 600)
+  select jsonb_build_object('played', (select count(*) from t), 'won', (select count(*) from t where won), 'shared', (select count(*) from t where picks is not null),
+    'dist', (select jsonb_build_array(count(*) filter (where won and guesses <= 3), count(*) filter (where won and guesses between 4 and 6), count(*) filter (where won and guesses between 7 and 10),
+      count(*) filter (where won and guesses between 11 and 15), count(*) filter (where won and guesses between 16 and 25), count(*) filter (where won and guesses > 25), count(*) filter (where not won)) from t),
+    'top', (select coalesce(jsonb_agg(jsonb_build_array(i, n) order by n desc, i), '[]'::jsonb) from c))
+$$;
+revoke execute on function public.add_mantle_picks(date, text, int[]), public.mantle_crowd(date) from public;
+grant execute on function public.add_mantle_picks(date, text, int[]), public.mantle_crowd(date) to anon, authenticated;
 -- the Mantle numbers on a player's profile
 create or replace function public.mantle_profile(p_name text) returns jsonb
 language sql stable security definer set search_path = public as $$

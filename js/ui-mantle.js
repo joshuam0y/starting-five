@@ -42,6 +42,14 @@
     if (get(SENT) === key || !s || !s.fin || s.late || (id && get(OWNER) !== id)) return;   // only this account's own result
     await UI.profile.rpc('submit_mantle', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null, p_won: won(s), p_guesses: s.g.length, p_hints: s.h || 0 }); put(SENT, key);
   }
+  // who you guessed joins the most guessed list, once
+  const PICKS = 'a13-mantle-picks';
+  async function reportPicks(n) {
+    const id = await me(), s = all()[n], key = n + ':' + id;
+    if (n !== dayNo() || get(PICKS) === key || get(SENT) !== key || !s || !s.fin || s.late || !s.g.length) return;
+    await UI.profile.rpc('add_mantle_picks', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null, p_picks: s.g }); put(PICKS, key);
+  }
+  const dateOf = n => new Date(Date.parse(EPOCH + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   // the Mantle part of a player's profile
   UI.mantle.profile = async (el, name) => {
     try { const d = await UI.profile.rpc('mantle_profile', { p_name: name }); if (!d || !d.played || !el.isConnected) return;
@@ -96,7 +104,8 @@
     const T = hard ? S.t : M.target('daily', n), D = M.who(T);
     const save = () => { if (hard) return put(HARD, S); const m = all(); m[n] = S; put(KEY, m); if (S.fin) sync(); else soon(); };
     const scoreOf = i => i === T ? { total: 100 } : M.score(i, T);
-    const kick = hard ? 'MANTLE | HARD' : past ? 'MANTLE | PAST DAY #' + (n + 1) : 'MANTLE #' + (n + 1) + ' | NEW EVERY DAY';
+    let crowdOf = null;   // player -> share of people who guessed him today, once the day's numbers are in
+    const kick = hard ? 'MANTLE HARD | NEW EVERY GAME' : past ? 'MANTLE | PAST DAY #' + (n + 1) : 'MANTLE #' + (n + 1) + ' | NEW EVERY DAY';
 
     app.innerHTML = `<section class="mt2">
       <div class="mt2-top"><div><small>${kick}</small><h1>WHO IS THE HIDDEN PLAYER?</h1></div><nav class="mt2-nav" aria-label="More Mantle"></nav></div>
@@ -163,7 +172,7 @@
     function rows(fresh) {
       const l = S.g.map((i, k) => ({ i, k, r: scoreOf(i) })).sort((a, b) => b.r.total - a.r.total || a.k - b.k);
       if (!l.length) { listEl.innerHTML = `<h2 class="mt2-h">NOT SURE? TAP A STAR TO START</h2><div class="mt2-stars">${STARS.map(n => M.search(n, 1)[0]).filter(i => i != null).map(i => `<button type="button" data-star="${i}">${face(M.who(i), 'mt2-stf')}<b>${esc(M.who(i).name)}</b></button>`).join('')}</div>`; UI.$$('[data-star]', listEl).forEach(b => b.addEventListener('click', () => guess(+b.dataset.star))); return; }
-      const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}" style="--k:${tint(x.r.total)};--w:${x.r.total}%">${jersey(x.r.total)}${face(d, 'mt2-rf')}<div><h3>${esc(d.name)}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}</p><i></i></div><small>${word(x.r.total)}</small></li>`; };
+      const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}" style="--k:${tint(x.r.total)};--w:${x.r.total}%">${jersey(x.r.total)}${face(d, 'mt2-rf')}<div><h3>${esc(d.name)}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}${crowdOf && x.i !== T && crowdOf[x.i] ? `<em> | ${crowdOf[x.i]}</em>` : ''}</p><i></i></div><small>${word(x.r.total)}</small></li>`; };
       listEl.innerHTML = `<h2 class="mt2-h">${l.length} ${l.length === 1 ? 'GUESS' : 'GUESSES'} | CLOSEST FIRST${l[0].r.total < 100 ? `<span class="mt2-meter" title="Your best so far" aria-hidden="true"><i style="left:${l[0].r.total}%;--k:${tint(l[0].r.total)}"></i></span>` : ''}</h2><ul class="mt2-rows" tabindex="0" aria-label="Your guesses">${l.map(row).join('')}</ul><button type="button" class="mt2-down" hidden></button>`;
       const ul = UI.$('.mt2-rows', listEl), dn = UI.$('.mt2-down', listEl);
       // how many names are still under the edge of the list
@@ -178,13 +187,33 @@
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
       main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
         <div class="mt2-acts">${hard ? '<button type="button" class="btn btn-gold btn-big" data-again>PLAY ANOTHER</button>' : dd && !dd.done && !past ? '<a class="btn btn-gold btn-big" href="#/daily">AUCTION DAILY</a>' : ''}<button type="button" class="btn${hard || (dd && !dd.done && !past) ? '' : ' btn-gold'} btn-big" data-share>SHARE</button></div>
+        <div class="mt2-tabs" id="mtTabs" hidden></div><div class="mt2-all" id="mtAll" hidden></div>
         <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div>
         ${hard ? '' : `<p class="mt2-day" id="mtDay">${past ? mine() : ''}</p>`}</div>`;
-      if (!hard && !past) day();
+      if (!hard && !past) day(); else if (past) everybody();
       UI.$('[data-share]', main).addEventListener('click', () => UI.copy(text, 'Copied. Paste it to a friend.'));
       const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', () => { put(HARD, null); play(app, 'hard'); window.scrollTo(0, 0); });
       if (S.g.length) rows(); else listEl.innerHTML = '';
       if (fresh) { if (ok) party(); if (ok && window.SFX && window.SFX.win) { try { window.SFX.win(); } catch (e) { /* no sound */ } } window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    }
+    // everybody who played that day: how many guesses they needed and who they guessed, with yours marked
+    const SPOTS = [[3, '1-3', 96], [6, '4-6', 78], [10, '7-10', 58], [15, '11-15', 40], [25, '16-25', 22], [1e9, '26+', 6]];
+    function everybody() {
+      if (!UI.profile || !UI.profile.rpc) return;
+      UI.profile.rpc('mantle_crowd', { p_day: dateOf(n) }).then(d => {
+        const box = UI.$('#mtAll', main), tabs = UI.$('#mtTabs', main), five = UI.$('.mt2-five', main); if (!box || !d || !d.played || !Array.isArray(d.dist) || !Array.isArray(d.top)) return;
+        const most = Math.max.apply(null, d.dist.concat(1)), you = S.fin === 'won' ? SPOTS.findIndex(x => S.g.length <= x[0]) : 6, mineToo = i => S.g.includes(i), times = {};
+        d.top.forEach(x => { times[x[0]] = x[1]; });
+        const cols = `<ul class="mt2-cols">${d.dist.map((c, i) => `<li class="${i === you ? 'you' : ''}" style="--k:${i < 6 ? tint(SPOTS[i][2]) : '#8f887a'};--p:${(c / most).toFixed(3)};--o:${i}"><b>${c}</b><i></i><span>${i < 6 ? SPOTS[i][1] : 'GAVE UP'}</span><em>${i === you ? 'YOU' : ''}</em></li>`).join('')}</ul><p class="mt2-note">${d.played === 1 ? 'First one in today. Check back later.' : 'How many guesses people needed'}</p>`;
+        const list = d.top.filter(x => x[0] !== T && x[0] < M.count && x[1] > 1).slice(0, 5), solo = d.shared > 2 && d.top.length < 600 ? S.g.filter(i => i !== T && times[i] === 1) : [], hit = S.g.filter(i => i !== T && times[i] > 1).length;
+        const top = list.length ? `<ol class="mt2-top5">${list.map(([i, c]) => { const p = M.who(i), s = scoreOf(i).total; return `<li class="${mineToo(i) ? 'me' : ''}" style="--k:${tint(s)}">${face(p, 'mt2-ff')}<b>${esc(p.name)}</b>${mineToo(i) ? '<em>YOU TOO</em>' : ''}<span>${Math.round(100 * c / d.shared)}%</span></li>`; }).join('')}</ol><p class="mt2-note">${solo.length && !past ? 'Only you guessed <b>' + esc(M.who(solo[solo.length - 1]).name) + '</b>' : hit ? '<b>' + hit + '</b> of your guesses ' + (hit === 1 ? 'was' : 'were') + ' popular' : 'Nobody thinks like you'}</p>` : '';
+        const views = [['EVERYBODY', cols]].concat(top ? [['MOST GUESSED', top]] : [], [['CLOSEST', '']]);
+        tabs.innerHTML = views.map((v, k) => `<button type="button" data-k="${k}">${v[0]}</button>`).join('');
+        const show = k => { UI.$$('button', tabs).forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); box.innerHTML = views[k][1]; box.hidden = !views[k][1]; five.hidden = !!views[k][1]; more2(); };
+        tabs.hidden = false; UI.$$('button', tabs).forEach(b => b.addEventListener('click', () => show(+b.dataset.k)));
+        if (d.shared > 2 && !past) { crowdOf = {}; S.g.forEach(i => { if (times[i]) crowdOf[i] = times[i] === 1 ? 'only you' : Math.round(100 * times[i] / d.shared) + '% guessed him'; }); if (S.g.length) rows(); }
+        show(0);
+      }).catch(() => { /* offline: the five closest still show */ });
     }
     // when the next player comes (midnight Pacific), and your own numbers
     function mine() {
@@ -196,7 +225,7 @@
     function day() {
       const el = UI.$('#mtDay', main), join = () => { if (UI.profile && !UI.profile.account()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-small'; b.textContent = 'SIGN IN TO KEEP YOUR STREAK'; b.addEventListener('click', () => UI.profile.open()); el.appendChild(b); } };
       el.innerHTML = mine(); join(); if (!UI.profile || !UI.profile.rpc) return;
-      report(n).catch(() => {}).then(() => UI.profile.rpc('mantle_stats', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null })).then(d => {
+      report(n).then(() => reportPicks(n)).catch(() => {}).then(() => { everybody(); return UI.profile.rpc('mantle_stats', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null }); }).then(d => {
         if (!d || !(d.played > 1) || !el.isConnected) return;
         el.innerHTML = [`<b>${d.played}</b> played today`, `<b>${Math.round(100 * d.won / d.played)}%</b> got him`, d.avg != null ? `<b>${+d.avg}</b> guesses on average` : '', S.fin === 'won' ? `You beat <b>${Math.round(100 * d.beat / (d.played - 1))}%</b>` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('') + mine(); join();
       }).catch(() => { /* offline: the result still shows */ });
@@ -204,6 +233,11 @@
     more.innerHTML = (hard || past ? '<a class="btn btn-small" href="#/mantle">TODAY</a>' : '') + (now && !past ? '<a class="btn btn-small" href="#/mantle/past">PAST</a>' : '') + (hard ? '' : '<a class="btn btn-small" href="#/mantle/hard">HARD</a>') + '<button type="button" class="btn btn-small" data-how aria-label="How to play">?</button>';
     UI.$('[data-how]', app).addEventListener('click', () => how()); fit();
     if (S.fin) end(false); else { ask(); rows(); }
+    // before you find him: how many guesses most people need today, once enough have played
+    if (!S.fin && !hard && !past && UI.profile && UI.profile.rpc) UI.profile.rpc('mantle_crowd', { p_day: today() }).then(d => {
+      const el = UI.$('#mtSay', main); if (!d || !Array.isArray(d.dist) || d.won < 5 || !el || el.textContent) return;
+      const w = d.dist.slice(0, 6); el.textContent = 'Most people get him in ' + ['1 to 3', '4 to 6', '7 to 10', '11 to 15', '16 to 25', 'over 25'][w.indexOf(Math.max.apply(null, w))] + ' guesses today.';
+    }).catch(() => { /* offline */ });
   }
 
   // the room under the top bar; off again on any other page

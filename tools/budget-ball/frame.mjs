@@ -80,6 +80,22 @@ export function frames(s) {
   return s;
 }
 export const frameParts = `
+const Drop = ({ value, onChange, children, className, style, ...rest }) => {
+  const [open, setOpen] = useState(null), [at, setAt] = useState(0), btn = useRef(null), list = useRef(null);
+  const word = (c) => (Array.isArray(c) ? c.map(word).join("") : c == null || typeof c === "boolean" ? "" : String(c));
+  const opts = React.Children.toArray(children).filter((o) => o && o.props).map((o) => ({ v: o.props.value ?? word(o.props.children), t: word(o.props.children) })), cur = Math.max(0, opts.findIndex((o) => String(o.v) === String(value)));
+  const show = () => { const r = btn.current.getBoundingClientRect(), below = window.innerHeight - r.bottom - 14, above = r.top - 14, up = below < 260 && above > below, cols = opts.length > 40 ? 4 : opts.length > 14 ? 3 : 1, w = Math.min(window.innerWidth - 20, Math.max(r.width, cols === 1 ? 220 : cols * 96 + 20));
+    setAt(cur); setOpen({ left: Math.max(10, Math.min(r.left, window.innerWidth - w - 10)), width: w, maxHeight: Math.min(420, up ? above : below), cols, ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }) }); };
+  const pick = (i) => { setOpen(null); btn.current.focus(); if (opts[i] && i !== cur) onChange({ target: { value: opts[i].v } }); };
+  useEffect(() => { if (!open) return; const n = list.current; if (n) { const c = n.querySelector(".at"); if (c) n.scrollTop = c.offsetTop - n.clientHeight / 2; }
+    const off = (e) => { if (!(n && n.contains(e.target)) && !(btn.current && btn.current.contains(e.target))) setOpen(null); }, shut = () => setOpen(null); document.addEventListener("pointerdown", off); window.addEventListener("resize", shut); window.addEventListener("blur", shut); return () => { document.removeEventListener("pointerdown", off); window.removeEventListener("resize", shut); window.removeEventListener("blur", shut); }; }, [open]);
+  const key = (e) => { const k = e.key; if (!open) { if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); show(); } return; }
+    const step = { ArrowDown: open.cols, ArrowUp: -open.cols, ArrowRight: 1, ArrowLeft: -1 }[k];
+    if (step) { e.preventDefault(); setAt((x) => Math.max(0, Math.min(opts.length - 1, x + step))); } else if (k === "Enter" || k === " ") { e.preventDefault(); pick(at); } else if (k === "Escape" || k === "Tab") setOpen(null); };
+  useEffect(() => { const c = open && list.current && list.current.querySelector(".at"); if (c) c.scrollIntoView({ block: "nearest" }); }, [at]);
+  return <><button ref={btn} type="button" {...rest} className={"bb-drop" + (cur > 0 ? " set" : "")} aria-haspopup="listbox" aria-expanded={!!open} onClick={() => (open ? setOpen(null) : show())} onKeyDown={key}>{opts[cur] ? opts[cur].t : ""}<i aria-hidden="true" /></button>
+    {open && createPortal(<ul ref={list} role="listbox" className="bb-menu" style={{ left: open.left, top: open.top, bottom: open.bottom, width: open.width, maxHeight: open.maxHeight, gridTemplateColumns: "repeat(" + open.cols + ", minmax(0, 1fr))" }}>{opts.map((o, i) => <li key={o.v} role="option" aria-selected={i === cur} className={(i === cur ? "on" : "") + (i === at ? " at" : "")} style={i === 0 && open.cols > 1 ? { gridColumn: "1 / -1" } : undefined} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(i)}>{o.t}</li>)}</ul>, document.body)}</>;
+};
 const ShareRow = ({ copy, link, image }) => <div className="bb-share"><button type="button" onClick={link}>SHARE</button><button type="button" onClick={image}>PICTURE</button></div>;
 const Paged = ({ children, k, onEnd }) => {
   const box = useRef(null), body = useRef(null); const [cuts, setCuts] = useState([0]); const [at, setAt] = useState(0); const [full, setFull] = useState(0); const down = useRef(null), wheel = useRef(0);
@@ -117,6 +133,10 @@ const Screen = ({ tabs, foot, go, to }) => {
 };
 `;
 export const frameCss = `
+.bb-drop { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; min-width: 124px; padding: 0 14px; border: 2px solid #463f35; border-radius: 6px; background: #16140f; color: #f2ead8; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; } .bb-drop:hover, .bb-drop[aria-expanded="true"] { border-color: #d4af37; } .bb-drop.set { border-color: #d4af37; color: #e7c75a; }
+.bb-drop i { width: 8px; height: 8px; margin-top: -4px; border-right: 2px solid #d4af37; border-bottom: 2px solid #d4af37; transform: rotate(45deg); transition: transform .15s; } .bb-drop[aria-expanded="true"] i { margin-top: 4px; transform: rotate(225deg); }
+.bb-menu { position: fixed; z-index: 9990; display: grid; align-content: start; gap: 4px; box-sizing: border-box; margin: 0; padding: 8px; list-style: none; overflow-y: auto; overscroll-behavior: contain; border: 2px solid #d4af37; border-radius: 10px; background: #1e1b14; box-shadow: 0 14px 40px rgba(0,0,0,.6) !important; scrollbar-width: thin; scrollbar-color: #463f35 transparent; animation: bbMenu .14s ease-out; } @keyframes bbMenu { from { opacity: 0; transform: translateY(-6px); } }
+.bb-menu li { display: flex; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 6px; color: #f2ead8; font: 600 16px Oswald, sans-serif; cursor: pointer; } .bb-menu[style*="repeat(3"] li, .bb-menu[style*="repeat(4"] li { justify-content: center; } .bb-menu .at { background: #3a342b; } .bb-menu .on { background: #d4af37; color: #16140f; }
 html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 #root > div:has(aside) { height: 100dvh; min-height: 0 !important; overflow: hidden; box-sizing: border-box; padding: 0 !important; }
 #root div:has(> aside) { height: 100%; min-height: 0 !important; box-sizing: border-box; }
