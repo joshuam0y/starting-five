@@ -20,10 +20,10 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
   cut('{/* Budget row */}', '{/* Main grid: lineup + player pool */}', `<div className="bb-money">
           <div className="bb-left"><small>MONEY LEFT</small><b className={rem < 0 ? "bad" : ""}>\${rem}</b></div>
           <div className="bb-mid"><div className="bb-bar"><i style={{ width: Math.min((spent / BUDGET) * 100, 100) + "%" }} /></div>
-            <div className="bb-chips">{POSITIONS.map((pos) => <button key={pos} type="button" disabled={inSeason} className={(roster[pos] ? "on" : "") + (posF === pos ? " cur" : "")} onClick={() => { if (roster[pos] && posF === pos) return drop(pos); setPosF(pos); setSlotSel(null); }}>{pos}{roster[pos] && <small>{posF === pos ? "REMOVE" : roster[pos].name.replace(/ '.*/, "").split(" ").slice(1).join(" ") || roster[pos].name}</small>}</button>)}</div></div>
+            <div className="bb-chips">{POSITIONS.map((pos) => <button key={pos} type="button" disabled={inSeason} className={(roster[pos] ? "on" : "") + (posF === pos ? " cur" : "")} onClick={() => { if (roster[pos] && posF === pos) return drop(pos); setPosF(posF === pos ? "ALL" : pos); setSlotSel(null); }}>{pos}{roster[pos] && <small>{posF === pos ? "REMOVE" : roster[pos].name.replace(/ '.*/, "").split(" ").slice(1).join(" ") || roster[pos].name}</small>}</button>)}</div></div>
           {filled === 5
             ? <button type="button" className="bb-go" onClick={startSeason} disabled={inSeason}>START SEASON</button>
-            : <div className="bb-rest"><p className="bb-avg">\${remainingPerOpenSlot} each for {5 - filled} more</p><button type="button" onClick={fillRest} disabled={inSeason}>{filled ? "FILL THE REST" : "PICK FIVE FOR ME"}</button></div>}
+            : <div className="bb-rest"><p className="bb-avg">\${remainingPerOpenSlot} each for {5 - filled} more</p><button type="button" onClick={fillRest} disabled={inSeason}>{filled ? "FILL THE REST" : "PICK FOR ME"}</button></div>}
         </div>
         {filled > 0 && (() => { const bal = myLineup ? getTeamBalance(myLineup) : null; return (
           <div className="bb-fit"><span>REAL TEAMMATES <b>{PLUS(myCh || 0)}</b></span><span>MIX OF ROLES <b className={(bal?.archetypeBonus ?? 0) < 0 ? "bad" : ""}>{PLUS(bal?.archetypeBonus ?? 0)}</b></span>{bal?.missing?.length > 0 && <span>STILL NEED <b>{bal.missing.join(", ").toUpperCase()}</b></span>}</div>); })()}
@@ -56,7 +56,7 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
   // roles: one list instead of nine buttons
   cut('{["ALL", ...allArchetypes].map((f) => {', '</div>', '');
   one(`<select
-                  value={yearF}`, `<button type="button" className="bb-filt" onClick={(e) => e.currentTarget.parentElement.classList.toggle("bb-open")}>FILTERS{[archF, yearF, teamF].filter((x) => x !== "ALL").length ? " ON" : ""}</button>
+                  value={yearF}`, `<button type="button" className={"bb-allb" + (posF === "ALL" ? " on" : "")} aria-pressed={posF === "ALL"} onClick={() => { setPosF("ALL"); setSlotSel(null); }}>ALL</button><button type="button" className="bb-allb" disabled={!filled || inSeason} onClick={() => { setRoster({ PG: null, SG: null, SF: null, PF: null, C: null }); setPosF("ALL"); setSlotSel(null); }}>RESET</button><button type="button" className="bb-filt" onClick={(e) => e.currentTarget.parentElement.classList.toggle("bb-open")}>FILTERS{[archF, yearF, teamF].filter((x) => x !== "ALL").length ? " ON" : ""}</button>
                 <select aria-label="Role" value={archF} onChange={(e) => setArchF(e.target.value)}>
                   <option value="ALL">All Roles</option>{allArchetypes.map((x) => <option key={x} value={x}>{x}</option>)}
                 </select>
@@ -74,11 +74,13 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
                     <div className="bb-pic"><Face p={p} cls="bb-face" /><b className="bb-cost">\${p.cost}</b><span className="bb-p">{p.pos}</span></div>
                     <h3>{p.name}</h3>
                     <p className="bb-meta">{[p.tm, p.season].filter(Boolean).join(" ")}</p>
+                    <p className="bb-line"><b>{p.pos}</b> {p.tm} {p.season}<span>{rf(p.pts, 0)} PTS {rf(p.reb, 0)} REB {rf(p.ast, 0)} AST</span></p>
+                    {!inR && afford && !inSeason && (() => { const open = 5 - filled - (delta === p.cost ? 1 : 0); if (open < 1) return null; const each = Math.floor((rem - delta) / open); return <p className={"bb-leaves" + (each < 15 ? " low" : "")}>LEAVES \${each} EACH</p>; })()}
                     <p className="bb-role">{getArchetype(p).label}{wouldOop && afford ? " \u00D7" + mult : ""}</p>
                     `);
   one('Click to remove', 'Tap to remove'); one('{"+$" + (delta - rem) + " over"}', '{"$" + (delta - rem) + " too much"}');
   // the draft fits one screen: the cards are pages, your five is a column on a computer and the chips on a phone
-  one('<div style={{ marginLeft: isMobile && sidebarHidden ? 0 : 120, flex: 1, maxWidth: 1200, marginRight: "auto", paddingLeft: 16, paddingRight: 16, paddingBottom: 80 }}>', '<div style={{ marginLeft: 120, flex: 1 }}><div className="bb-page bb-draft">');
+  one('<div style={{ marginLeft: isMobile && sidebarHidden ? 0 : 120, flex: 1, maxWidth: 1200, marginRight: "auto", paddingLeft: 16, paddingRight: 16, paddingBottom: 80 }}>', '<div style={{ marginLeft: 120, flex: 1 }}><div className={"bb-page bb-draft" + (filled === 5 && posF === "ALL" ? " full" : "")}>');
   one(`style={{
             display: "grid",
             gridTemplateColumns: isMobile ? "1fr" : "270px minmax(0,1fr)",
@@ -108,6 +110,16 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
   };`);
   cut('{visibleCount < display.length && (', '      <p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", padding: "22px 12px 18px", margin: 0 }}>', '</Paged>\n          </div>\n        </div>\n      </div></div>\n      </div>\n');
   cut('<p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", padding: "22px 12px 18px", margin: 0 }}>', '</p>', '<p hidden>');
+  // the first screen: what the game is, then PLAY. Names are optional and folded away (no keyboard pops up on a phone)
+  { const i = s.indexOf('<div style={{fontSize:12,color:"#475569",marginBottom:32}}>Name your franchise before hitting the court</div>'), j = s.indexOf('{showLoadModal&&(', i); if (i < 0 || j < 0) throw new Error('screen: start');
+    let t = s.slice(i, j); const a = t.indexOf('<div style={{fontSize:11,color:"#475569",fontWeight:700,letterSpacing:1,marginBottom:8}}>TEAM NAME</div>'), b = t.indexOf('<button\n          onClick={()=>{'); if (a < 0 || b < 0) throw new Error('screen: start names');
+    const names = t.slice(a, b).replace('autoFocus', ''), box = '<div style={{background:"#0f172a",borderRadius:14,padding:24,border:"1px solid #1e293b"}}>';
+    t = '<p className="bb-sub">Build a champion with $140.</p><ol className="bb-steps"><li><b>1</b><span><strong>Buy five real players.</strong> One for each position. Stars cost the most.</span></li><li><b>2</b><span><strong>Make them fit.</strong> Real teammates and a mix of roles play better together.</span></li><li><b>3</b><span><strong>Win the title.</strong> Play 82 games and the playoffs against 29 teams.</span></li></ol>' + box + t.slice(b) + '<details className="bb-names"><summary>NAME YOUR TEAM</summary>' + names + '</details>\n        ';
+    t = t.replace(/\S+ LET'S BUILD/u, 'PLAY').replace(/setShowTutorial\(true\);/g, ''); if (!t.includes('PLAY\n')) throw new Error('screen: PLAY'); s = s.slice(0, i) + t + s.slice(j); }
+  // the toolbar: short words that all fit on a phone
+  const all = (a, b) => { if (!s.includes(a)) throw new Error('screen: ' + a); s = s.split(a).join(b); };
+  all('</span> Main menu</button>', '</span> Start</button>'); all('</span> Load code</button>', '</span> Code</button>'); all('{(unlockedAchievements||[]).length}/{ACHIEVEMENTS.length}</span></button>', 'Trophies {(unlockedAchievements||[]).length}</span></button>');
+  s = s.replace(/\bMain menu(?=\s*\n?\s*<\/button>)/g, 'Start').replace(/\bLoad code(?=\s*\n?\s*<\/button>)/g, 'Code').replace(/(?<!Trophies )\{\(unlockedAchievements ?\|\| ?\[\]\)\.length\}\/\s*\{ACHIEVEMENTS\.length\}/g, 'Trophies {(unlockedAchievements||[]).length}');
   return frames(s);
 }
 export const screenCss = frameCss + `
@@ -140,6 +152,25 @@ select, input { min-height: 44px; font-size: 16px !important; background: #16140
   .bb-rest { display: flex; align-items: center; gap: 10px; margin-left: auto; } .bb-rest button { margin: 0; padding: 0 10px; font-size: 14px; }
   .bb-pos, .bb-sort { display: none; } .bb-drop { flex: 1 1 28%; min-width: 0; min-height: 42px; padding: 0 10px; gap: 6px; font-size: 15px; overflow: hidden; } .bb-drop i { flex: none; } .bb-open > .bb-filt { order: 5; } .bb-open > button:not(.bb-filt):not(.bb-drop) { order: 6; min-height: 40px; font-size: 15px !important; } .bb-menu li { min-height: 39px; } .bb-draft input { flex: 1; width: auto !important; min-height: 40px; }
   .bb-money { flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; } .bb-left { display: flex; align-items: center; gap: 8px; } .bb-left b { font-size: 34px; } .bb-mid { order: 3; flex: 1 1 100%; } .bb-avg { margin-left: auto; font-size: 16px; } .bb-go { margin-left: auto; min-height: 48px; padding: 0 18px; font-size: 19px; } .bb-chips { margin-top: 7px; } .bb-pic { height: 104px; }
+}
+.bb-line { display: none; } .bb-leaves { margin: 3px 0 0; font-size: 14px; font-weight: 600; color: #c9c2b0; } .bb-leaves.low { color: #f0a08a; } .bb-allb { display: none; }
+.bb-sub { margin: 0 0 14px; font: 600 20px Oswald, sans-serif; color: #f2ead8; } .bb-steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; text-align: left; } .bb-steps li { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 8px; background: #2c2822; font-size: 16px; line-height: 1.35; color: #c9c2b0; } .bb-steps strong { color: #f2ead8; } .bb-steps li > b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #d4af37; color: #16140f; font: 600 19px Oswald, sans-serif; }
+.bb-steps + div > button:first-child { min-height: 58px; font-size: 24px !important; } .bb-names { margin-top: 12px; } .bb-names summary { font: 600 16px/40px Oswald, sans-serif; color: #e7c75a; cursor: pointer; }
+@media (max-width: 767px) {
+  aside { gap: 5px !important; padding: 5px 8px !important; } aside > button { flex: 1 1 auto !important; min-height: 42px !important; padding: 0 4px !important; font-size: 14px !important; justify-content: center !important; } aside > div { display: none !important; } aside > button span { font-size: 14px !important; }
+  .bb-diff { flex: 1; } .bb-diff > span { display: none; } .bb-diff button { flex: 1; min-height: 42px !important; } .bb-chips { gap: 5px !important; } .bb-chips button { min-height: 48px !important; }
+  .bb-allb { display: block; flex: none; min-width: 46px; min-height: 44px; padding: 0 10px; border: 2px solid #463f35; border-radius: 6px; background: #16140f; color: #c9c2b0; font-size: 15px; font-weight: 600; } .bb-allb.on { border-color: #e7c75a; color: #e7c75a; } .bb-allb:disabled { opacity: .45; } .bb-filt { min-height: 44px !important; }
+  div:has(> .bb-filt):not(.bb-open) { display: flex !important; gap: 6px; flex: none !important; } div:has(> div > .bb-filt):not(:has(> .bb-open)) { flex-wrap: nowrap !important; } div:has(> div > .bb-filt) > div:has(input) { flex: 1 1 60px !important; min-width: 0; }
+  .bb-card { grid-template-columns: 70px minmax(0, 1fr) auto; height: 74px; } .bb-card .bb-pic { height: 70px; } .bb-card .bb-meta { display: none; } .bb-card .bb-line { display: block; grid-area: 2 / 2 / 3 / 4; align-self: start; margin: 1px 0 6px; font-size: 14px; line-height: 1.2; color: #c9c2b0; white-space: nowrap; overflow: hidden; } .bb-line b { color: #e7c75a; } .bb-line span { margin-left: 8px; color: #a59e8e; font-size: 13px; }
+  .bb-card h3 { padding-right: 52px; } .bb-card .bb-leaves { position: absolute; right: 10px; bottom: 7px; margin: 0; padding-left: 8px; background: #1e1b14; font-size: 13px; }
+  .bb-card { height: 86px; grid-template-rows: 32px 22px 24px; } .bb-card .bb-pic { grid-row: 1 / 4; height: 82px; } .bb-card h3 { margin: 6px 0 0; } .bb-card .bb-line { grid-area: 2 / 2 / 4 / 4; margin: 1px 0 0; line-height: 21px; } .bb-line span { display: block; margin: 0; font-size: 14px; } .bb-card .bb-leaves { bottom: 9px; font-size: 14px; background: none; }
+  .bb-avg { font-size: 14px !important; } .bb-rest { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px !important; } .bb-rest button { white-space: nowrap; min-height: 40px; } .bb-money { flex-wrap: wrap; } .bb-left b { white-space: nowrap; }
+  .bb-draft input { width: 100% !important; min-width: 0; box-sizing: border-box; } .bb-diff { width: 100%; } .bb-draft > div:first-child > div { width: 100%; }
+  .full .bb-grid > div:last-child { display: none !important; } .full .bb-five { display: block !important; flex: 1; overflow-y: auto; }
+}
+@media (max-width: 767px) and (max-height: 540px) {
+  .bb-diff button { min-height: 34px !important; } .bb-money { padding: 6px 10px; gap: 5px 10px; } .bb-left b { font-size: 28px; } .bb-chips { margin-top: 4px; } .bb-chips button { min-height: 40px !important; font-size: 15px; }
+  .bb-card { height: 66px; grid-template-rows: 28px 34px; } .bb-card .bb-pic { height: 62px; grid-row: 1 / 3; } .bb-card .bb-line { grid-area: 2 / 2 / 3 / 4; } .bb-card .bb-line span { display: none; } .bb-card h3 { margin-top: 3px; } .bb-card .bb-cost { top: 5px; font-size: 18px; } .bb-card .bb-leaves { bottom: 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .bb-card, .bb-bar i { transition: none; } }
 `;

@@ -14,7 +14,12 @@
   function streak() { const m = all(); let n = dayNo(), c = 0; if (!won(m[n])) n--; while (won(m[n]) && !m[n].late) { c++; n--; } return c; }
   UI.mantle = { today: () => { const s = all()[dayNo()]; return { done: !!(s && s.fin), won: won(s), guesses: s ? s.g.length : 0, n: streak(), no: dayNo() + 1 }; },
     // a link to today's player for the end of the Auction Daily; nothing once it is played
-    next: cls => UI.mantle.today().done ? '' : `<a class="${cls}" href="#/mantle"><span>TRY THE DAILY MANTLE</span></a>` };
+    next: cls => UI.mantle.today().done ? '' : `<a class="${cls}" href="#/mantle"><span>PLAY THE DAILY MANTLE</span></a>`,
+    // one line at the bottom of the Auction Daily
+    strip: () => UI.mantle.today().done ? '' : strip('#/mantle', 'DAILY MANTLE', 'Who is the hidden player?', UI.mantle.today().guesses ? 'KEEP GOING' : 'PLAY'),
+    art: () => `<div class="dsh-js" aria-hidden="true">${[[12, 12], [38, 38], [71, 71], [94, '?']].map(([k, t]) => `<span class="mt2-row" style="--k:${tint(k)}">${jersey(t)}</span>`).join('')}</div>` };
+  const strip = (href, name, line, go) => `<a class="nx" href="${href}"><b>${name}</b><small>${esc(line)}</small><em>${go}</em></a>`;
+  const auction = () => { try { const d = UI.ranked.dailyToday(); return d && !d.done ? d : null; } catch (e) { return null; } };   // today's Auction Daily, while it is not played
 
   // ---------- your Starting Five account: every day you played is kept there, so it is the same on every device ----------
   const OWNER = 'a13-mantle-acct', SENT = 'a13-mantle-sent';
@@ -105,12 +110,12 @@
     const save = () => { if (hard) return put(HARD, S); const m = all(); m[n] = S; put(KEY, m); if (S.fin) sync(); else soon(); };
     const scoreOf = i => i === T ? { total: 100 } : M.score(i, T);
     let crowdOf = null;   // player -> share of people who guessed him today, once the day's numbers are in
-    const kick = hard ? 'MANTLE HARD | NEW EVERY GAME' : past ? 'MANTLE | PAST DAY #' + (n + 1) : 'MANTLE #' + (n + 1) + ' | NEW EVERY DAY';
+    const dn0 = auction(), kick = hard ? 'MANTLE HARD | NEW EVERY GAME' : past ? 'MANTLE | PAST DAY #' + (n + 1) : 'MANTLE #' + (n + 1) + ' | NEW EVERY DAY';
 
     app.innerHTML = `<section class="mt2">
-      <div class="mt2-top"><div><small>${kick}</small><h1>WHO IS THE HIDDEN PLAYER?</h1></div><nav class="mt2-nav" aria-label="More Mantle"></nav></div>
+      <div class="mt2-top"><div><small>${kick.replace(' | NEW EVERY DAY', '<span class="mt2-wide"> | NEW EVERY DAY</span>').replace(' | NEW EVERY GAME', '<span class="mt2-wide"> | NEW EVERY GAME</span>')}</small><h1>WHO IS THE HIDDEN PLAYER?</h1></div><nav class="mt2-nav" aria-label="More Mantle"></nav></div>
       <div class="mt2-box"><div id="mtMain"></div></div>
-      <div id="mtList"></div></section>`;
+      <div id="mtList"></div><p class="mt2-day" id="mtDay"></p>${dn0 ? strip('#/daily', 'AUCTION DAILY', dn0.info.title, 'PLAY') : ''}</section>`;
     const main = UI.$('#mtMain', app), listEl = UI.$('#mtList', app), more = UI.$('.mt2-nav', app);
 
     let guess = () => {};
@@ -122,11 +127,11 @@
         <p class="mt2-say" id="mtSay" role="status"></p><div class="mt2-know" id="mtKnow"></div><div class="mt2-hints" id="mtHints"></div>`;
       const inp = UI.$('#mtIn', main), sug = UI.$('#mtSug', main), form = UI.$('form', main); let hits = [], on = 0;
       const mark = () => UI.$$('li', sug).forEach((li, k) => { li.classList.toggle('on', k === on); li.setAttribute('aria-selected', k === on); if (k === on) inp.setAttribute('aria-activedescendant', li.id); });
-      const shut = () => { hits = []; sug.hidden = true; sug.innerHTML = ''; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
+      const shut = () => { hits = []; sug.hidden = true; app.firstElementChild.classList.remove('sug'); sug.innerHTML = ''; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); };
       const open = () => {
         hits = M.search(inp.value, 6); on = 0; if (!hits.length) return shut();
         sug.innerHTML = hits.map((i, k) => { const d = M.who(i), used = S.g.includes(i); return `<li id="mtS${k}" role="option" data-i="${i}"${used ? ' class="used"' : ''}>${face(d, 'mt2-sf')}<b>${esc(d.name)}</b><small>${used ? 'Already guessed' : esc((d.pos ? d.pos + ' | ' : '') + span(d))}</small></li>`; }).join('');
-        sug.hidden = false; inp.setAttribute('aria-expanded', 'true'); mark();
+        sug.hidden = false; app.firstElementChild.classList.add('sug'); inp.setAttribute('aria-expanded', 'true'); mark();
       };
       inp.addEventListener('input', open);
       inp.addEventListener('keydown', e => { if (!hits.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; mark(); } else if (e.key === 'Escape') shut(); });
@@ -169,14 +174,18 @@
       if (h) h.addEventListener('click', () => { S.h++; save(); hints(); });
       if (g) g.addEventListener('click', () => { if (g.dataset.sure) { S.fin = 'gave'; save(); end(true); } else { g.dataset.sure = 1; g.textContent = 'TAP AGAIN TO GIVE UP'; } });
     }
+    // stars you have not tried yet. They never depend on the answer
+    const stars = () => STARS.map(n => M.search(n, 1)[0]).filter(i => i != null && !S.g.includes(i)).map(i => `<button type="button" data-star="${i}">${face(M.who(i), 'mt2-stf')}<b>${esc(M.who(i).name)}</b></button>`);
+    const tapStars = () => UI.$$('[data-star]', listEl).forEach(b => b.addEventListener('click', () => guess(+b.dataset.star)));
     function rows(fresh) {
       const l = S.g.map((i, k) => ({ i, k, r: scoreOf(i) })).sort((a, b) => b.r.total - a.r.total || a.k - b.k);
-      if (!l.length) { listEl.innerHTML = `<h2 class="mt2-h">NOT SURE? TAP A STAR TO START</h2><div class="mt2-stars">${STARS.map(n => M.search(n, 1)[0]).filter(i => i != null).map(i => `<button type="button" data-star="${i}">${face(M.who(i), 'mt2-stf')}<b>${esc(M.who(i).name)}</b></button>`).join('')}</div>`; UI.$$('[data-star]', listEl).forEach(b => b.addEventListener('click', () => guess(+b.dataset.star))); return; }
+      if (!l.length) { listEl.innerHTML = `<h2 class="mt2-h">NOT SURE? TAP A STAR TO START</h2><div class="mt2-stars">${stars().join('')}</div>`; tapStars(); return; }
       const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}" style="--k:${tint(x.r.total)};--w:${x.r.total}%">${jersey(x.r.total)}${face(d, 'mt2-rf')}<div><h3>${esc(d.name)}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}${crowdOf && x.i !== T && crowdOf[x.i] ? `<em> | ${crowdOf[x.i]}</em>` : ''}</p><i></i></div><small>${word(x.r.total)}</small></li>`; };
-      listEl.innerHTML = `<h2 class="mt2-h">${l.length} ${l.length === 1 ? 'GUESS' : 'GUESSES'} | CLOSEST FIRST${l[0].r.total < 100 ? `<span class="mt2-meter" title="Your best so far" aria-hidden="true"><i style="left:${l[0].r.total}%;--k:${tint(l[0].r.total)}"></i></span>` : ''}</h2><ul class="mt2-rows" tabindex="0" aria-label="Your guesses">${l.map(row).join('')}</ul><button type="button" class="mt2-down" hidden></button>`;
+      listEl.innerHTML = `<h2 class="mt2-h">${l.length} ${l.length === 1 ? 'GUESS' : 'GUESSES'} | CLOSEST FIRST${l[0].r.total < 100 ? `<span class="mt2-meter" title="Your best so far" aria-hidden="true"><i style="left:${l[0].r.total}%;--k:${tint(l[0].r.total)}"></i></span>` : ''}</h2><ul class="mt2-rows" tabindex="0" aria-label="Your guesses">${l.map(row).join('')}</ul><button type="button" class="mt2-down" hidden></button>${S.fin ? '' : `<div class="mt2-idea"><h2 class="mt2-h">NEED AN IDEA? TAP ONE</h2><div class="mt2-stars">${stars().slice(0, 3).join('')}</div></div>`}`; tapStars();
       const ul = UI.$('.mt2-rows', listEl), dn = UI.$('.mt2-down', listEl);
       // how many names are still under the edge of the list
-      const left = () => { const b = ul.getBoundingClientRect().bottom, c = UI.$$('.mt2-row', ul).filter(x => x.getBoundingClientRect().bottom > b + 12).length; dn.hidden = !c; dn.textContent = c + ' MORE BELOW'; };
+      const idea = UI.$('.mt2-idea', listEl);
+      const left = () => { if (idea) { idea.hidden = false; idea.hidden = ul.scrollHeight > ul.clientHeight + 2 || listEl.getBoundingClientRect().bottom - idea.getBoundingClientRect().top < 118; } const b = ul.getBoundingClientRect().bottom, c = UI.$$('.mt2-row', ul).filter(x => x.getBoundingClientRect().bottom > b + 12).length; dn.hidden = !c; dn.textContent = c + ' MORE BELOW'; };
       const nw = UI.$('.mt2-row.new .mt2-sc span', ul); if (nw) countUp(nw);
       ul.addEventListener('scroll', left, { passive: true }); dn.addEventListener('click', () => ul.scrollBy({ top: ul.clientHeight - 20, behavior: 'smooth' })); left(); more2 = left;
     }
@@ -187,12 +196,13 @@
       const ok = S.fin === 'won', c = S.g.length, close = M.closest(T, 5), st = streak();
       const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n__B__' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') ;
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
-      const acts = `<div class="dsh mt2-acts"><button type="button" class="dsh-btn dsh-gold" data-share>${UI.shareSheet.icons.send}<span>SEND TO FRIENDS</span></button><button type="button" class="dsh-btn dsh-quiet" data-pic>${UI.shareSheet.icons.pic}<span>SAVE PICTURE</span></button>${hard ? `<button type="button" class="dsh-btn dsh-quiet" data-again>${UI.shareSheet.icons.play}<span>PLAY ANOTHER</span></button>` : dd && !dd.done && !past ? `<a class="dsh-btn dsh-quiet" href="#/daily">${UI.shareSheet.icons.play}<span>AUCTION DAILY</span></a>` : !past ? `<a class="dsh-btn dsh-quiet" href="#/mantle/hard">${UI.shareSheet.icons.play}<span>PLAY MANTLE HARD</span></a>` : ''}<p class="dsh-hint" role="status"></p></div>`;
+      const I = UI.shareSheet.icons, first = dd && !dd.done;
+      const acts = `<div class="dsh mt2-acts">${first ? `<a class="dsh-btn dsh-gold" href="#/daily">${I.play}<span>PLAY THE AUCTION DAILY</span></a>` : ''}<button type="button" class="dsh-btn ${first ? 'dsh-next' : 'dsh-gold'}" data-share>${I.send}<span>SEND TO FRIENDS</span></button><button type="button" class="dsh-btn dsh-quiet" data-pic>${I.pic}<span>SAVE PICTURE</span></button>${hard ? `<button type="button" class="dsh-btn dsh-quiet" data-again>${I.play}<span>PLAY ANOTHER</span></button>` : first || past ? '' : `<a class="dsh-btn dsh-quiet" href="#/mantle/hard">${I.play}<span>MANTLE HARD</span></a>`}<p class="dsh-hint" role="status"></p></div>`;
       main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
         ${acts}
         <div class="mt2-tabs" id="mtTabs" hidden></div><div class="mt2-all" id="mtAll" hidden></div>
-        <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div>
-        ${hard ? '' : `<p class="mt2-day" id="mtDay">${past ? mine() : ''}</p>`}</div>`;
+        <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div></div>`;
+      const dayEl = UI.$('#mtDay', app); if (dayEl && past) dayEl.innerHTML = mine();
       if (!hard && !past) day(); else if (past) everybody();
       // the picture never shows who he is
       pic = UI.shareSheet.picture({ n: hard ? 'hard' : n + 1, link: 'mantle', kick: hard ? 'MANTLE HARD' : 'MANTLE #' + (n + 1), title: 'WHO IS THE HIDDEN PLAYER?', big: ok ? String(c) : '?', under: ok ? (c === 1 ? 'GUESS TO FIND HIM' : 'GUESSES TO FIND HIM') : 'HE BEAT ME', tier: ok && S.h ? S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '', ovrs: S.g.map(i => scoreOf(i).total), color: tint, dare: ok ? 'CAN YOU BEAT THIS?' : 'CAN YOU FIND HIM?' }); pic.draw();
@@ -212,7 +222,7 @@
       const el = document.createElement('div'); el.className = 'dsh dsh-wrap';
       el.innerHTML = `<div class="dsh-panel dsh-keep mt2-st mt2-pop" role="dialog" aria-modal="true" aria-label="Your result"><button type="button" class="dsh-x" aria-label="Close">${UI.shareSheet.icons.x}</button>
         <p class="dsh-k">${kick.split(' | ')[0]}<span>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'HE BEAT YOU THIS TIME'}</span></p>${face(D, 'mt2-face')}<h2 class="dsh-t">${esc(D.name)}</h2><div data-vs></div>${acts}</div>`;
-      document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild); popVs = UI.$('[data-vs]', el); if (vs) popVs.innerHTML = vs;
+      document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild, user => { if (user && !hard && auction() && get('a13-mantle-next') !== today()) { put('a13-mantle-next', today()); UI.shareSheet.nextUp('daily'); } }); popVs = UI.$('[data-vs]', el); if (vs) popVs.innerHTML = vs;
       wire(el); UI.$('.dsh-x', el).addEventListener('click', () => close(true));
       const ag = UI.$('[data-again]', el); if (ag) ag.addEventListener('click', () => { close(false); again2(); });
     }
@@ -225,9 +235,10 @@
         vs = `<div class="mt2-all">${versus(t, S) + shots(d, S, t)}</div>`; if (popVs && popVs.isConnected) popVs.innerHTML = vs;
         const p = beats(t, S); if (p && t.played >= 5) { beatLine = 'Better than ' + p + '% of players\n'; if (pic) pic.draw({ tier: 'BETTER THAN ' + p + '%' }); }
         const cols = versus(t, S) + shots(d, S, t), top = topFive(d, S, T, past);
-        const views = [['EVERYBODY', cols]].concat(top ? [['MOST GUESSED', top]] : [], [['CLOSEST', '']]);
-        tabs.innerHTML = views.map((v, k) => `<button type="button" data-k="${k}">${v[0]}</button>`).join('');
-        const show = k => { UI.$$('button', tabs).forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); box.innerHTML = views[k][1]; box.hidden = !views[k][1]; five.hidden = !!views[k][1]; more2(); };
+        const views = [['EVERYBODY', cols]].concat(top ? [['MOST GUESSED', top]] : [], [['CLOSEST', '']], S.g.length ? [['MY GUESSES', null]] : []), sec = app.firstElementChild;   // MY GUESSES: phones only, a computer shows them on the right
+        sec.classList.add('crowd');
+        tabs.innerHTML = views.map((v, k) => `<button type="button"${v[1] === null ? ' class="mt2-gt"' : ''} data-k="${k}">${v[0]}</button>`).join('');
+        const show = k => { UI.$$('button', tabs).forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); const own = views[k][1] === null; sec.classList.toggle('mine', own); box.innerHTML = views[k][1] || ''; box.hidden = !views[k][1]; five.hidden = own || !!views[k][1]; more2(); };
         tabs.hidden = false; UI.$$('button', tabs).forEach(b => b.addEventListener('click', () => show(+b.dataset.k)));
         if (d.shared > 2 && !past) { crowdOf = {}; S.g.forEach(i => { if (times[i]) crowdOf[i] = times[i] === 1 ? 'only you' : Math.round(100 * times[i] / d.shared) + '% guessed him'; }); if (S.g.length) rows(); }
         show(0);
@@ -241,7 +252,7 @@
     }
     // how everybody did today, and a way to keep the streak
     function day() {
-      const el = UI.$('#mtDay', main), join = () => { if (UI.profile && !UI.profile.account()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-small'; b.textContent = 'SIGN IN TO KEEP YOUR STREAK'; b.addEventListener('click', () => UI.profile.open()); el.appendChild(b); } };
+      const el = UI.$('#mtDay', app), join = () => { if (UI.profile && !UI.profile.account()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-small'; b.textContent = 'SIGN IN TO KEEP YOUR STREAK'; b.addEventListener('click', () => UI.profile.open()); el.appendChild(b); } };
       el.innerHTML = mine(); join(); if (!UI.profile || !UI.profile.rpc) return;
       report(n).then(() => reportPicks(n)).catch(() => {}).then(() => { everybody(); return UI.profile.rpc('mantle_stats', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null }); }).then(d => {
         if (!d || !(d.played > 1) || !el.isConnected) return;

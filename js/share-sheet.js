@@ -207,18 +207,30 @@
     return close;
   };
 
+  // the popup that sends you from one daily game to the other
+  SH.nextUp = function (to, nope) {
+    if (document.querySelector('.rk-tour, .dsh-wrap, #introCard')) return;
+    const m = to === 'mantle', d = m ? null : UI.ranked.dailyToday(), el = document.createElement('div'); el.className = 'dsh dsh-wrap';
+    el.innerHTML = `<div class="dsh-panel dsh-keep dsh-up" role="dialog" aria-modal="true" aria-labelledby="ssT"><button type="button" class="dsh-x" aria-label="Close">${I.x}</button>
+      <p class="dsh-k">ONE DOWN, ONE TO GO</p>${m ? UI.mantle.art() : `<div class="dsh-chips" aria-hidden="true"><i>$7</i><i>$4</i><i>$9</i></div>`}
+      <h2 class="dsh-t" id="ssT">${m ? 'WHO IS THE HIDDEN PLAYER?' : UI.esc(d && d.info ? d.info.title : "TODAY'S AUCTION")}</h2><p class="dsh-p">${m ? 'Guess any player. Your score says how close you are.' : 'Ten players, twenty dollars. Win five and beat the house.'}</p>
+      <a class="dsh-btn dsh-gold" href="${m ? '#/mantle' : '#/daily'}">${I.play}<span>${m ? 'PLAY THE DAILY MANTLE' : 'PLAY THE AUCTION DAILY'}</span></a><button type="button" class="dsh-btn dsh-quiet" data-no>NOT NOW</button></div>`;
+    document.body.appendChild(el); const close = SH.modal(el, el.firstElementChild, user => { if (user && nope) nope(); });
+    el.querySelectorAll('.dsh-x, [data-no]').forEach(b => b.addEventListener('click', () => close(true)));
+  };
+
   // after today's result is closed, once a day: send it to a friend, or play a day you missed
   SH.keepPlaying = function (o) {   // { day, pct, send, back }
     const nope = () => { const b = o.back && o.back(); if (b) b.focus({ preventScroll: true }); };
     if (get(KEPT) === o.day || document.querySelector('.rk-tour, .dsh-wrap, #introCard')) return nope();
     const past = missed(), ask = get(SHARED) !== o.day;
+    if (!UI.mantle.today().done) { if (!put(KEPT, o.day)) return nope(); return SH.nextUp('mantle', nope); }   // the other daily game is the next thing to do
     if (!past && !ask) return nope();
     if (!put(KEPT, o.day)) return nope();   // no storage: it could not remember, so it would ask every time
     const el = document.createElement('div'); el.className = 'dsh dsh-wrap';
     const some = /dsh-days/.test(past);
     el.innerHTML = `<div class="dsh-panel dsh-keep" role="dialog" aria-modal="true" aria-labelledby="ssT"><button type="button" class="dsh-x" aria-label="Close">${I.x}</button>
       ${ask ? `<h2 class="dsh-t" id="ssT">THINK A FRIEND CAN BEAT <b>${o.pct.toFixed(1)}%</b>?</h2><button type="button" class="dsh-btn dsh-gold" data-send>${I.send}<span>SEND TO FRIENDS</span></button><p class="dsh-hint" role="status"></p>` : '<h2 class="dsh-t" id="ssT">KEEP PLAYING!</h2>'}
-      ${UI.mantle.next('dsh-btn dsh-quiet')}
       ${past ? `<div class="dsh-more">${some ? '<h3 class="dsh-h">DAYS YOU MISSED</h3>' : ''}${past}<a class="dsh-btn dsh-quiet" href="#/daily/practice">SEE ALL PAST DAYS</a></div>` : ''}</div>`;
     document.body.appendChild(el);
     const close = SH.modal(el, el.firstElementChild, user => { if (user) nope(); });
