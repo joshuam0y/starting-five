@@ -60,6 +60,8 @@ language sql stable security definer set search_path = public as $$
     'avg', (select round(avg(guesses), 1) from t where won),
     'beat', (select count(*) from t, m where t.pid <> m.pid and m.won and (not t.won or t.guesses > m.guesses)))
 $$;
+-- #1 opened on the site the evening before its day, so those results were filed under December 30: they belong to #1
+update public.mantle_plays a set day = '2026-12-31' where a.day < '2026-12-31' and not exists (select 1 from public.mantle_plays b where b.day = '2026-12-31' and b.pid = a.pid);
 -- the players each person guessed (their places in data/mantle.js), for the most guessed list
 alter table public.mantle_plays add column if not exists picks int[];
 -- only fills in the guesses of a game that is already counted, once
@@ -75,7 +77,7 @@ begin
   return n > 0;
 end $$;
 -- how the day's guesses spread out. dist: got him in 1 to 3, 4 to 6, 7 to 10, 11 to 15, 16 to 25, 26 or more, and gave up
--- top: [player, how many people guessed him], most first. shared: how many people's guesses are in it
+-- each: [guesses, how many people needed that many]. top: [player, how many people guessed him], most first. shared: how many people's guesses are in it
 create or replace function public.mantle_crowd(p_day date) returns jsonb
 language sql stable security definer set search_path = public as $$
   with t as (select * from public.mantle_plays where day = p_day),
@@ -83,6 +85,7 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('played', (select count(*) from t), 'won', (select count(*) from t where won), 'shared', (select count(*) from t where picks is not null),
     'dist', (select jsonb_build_array(count(*) filter (where won and guesses <= 3), count(*) filter (where won and guesses between 4 and 6), count(*) filter (where won and guesses between 7 and 10),
       count(*) filter (where won and guesses between 11 and 15), count(*) filter (where won and guesses between 16 and 25), count(*) filter (where won and guesses > 25), count(*) filter (where not won)) from t),
+    'each', (select coalesce(jsonb_agg(jsonb_build_array(v, n) order by v), '[]'::jsonb) from (select least(guesses, 60) as v, count(*) as n from t where won group by 1) e),
     'top', (select coalesce(jsonb_agg(jsonb_build_array(i, n) order by n desc, i), '[]'::jsonb) from c))
 $$;
 revoke execute on function public.add_mantle_picks(date, text, int[]), public.mantle_crowd(date) from public;

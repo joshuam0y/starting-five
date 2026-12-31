@@ -38,14 +38,14 @@
   // today's result joins the day's numbers, once
   async function report(n) {
     if (n !== dayNo() || !UI.profile) return;
-    await sync(); const id = await me(), s = all()[n], key = n + ':' + id;
+    await sync(); const id = await me(), s = all()[n], key = today() + ':' + id;   // by date: #1 could be played the evening before it began, and still has to count on its own day
     if (get(SENT) === key || !s || !s.fin || s.late || (id && get(OWNER) !== id)) return;   // only this account's own result
     await UI.profile.rpc('submit_mantle', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null, p_won: won(s), p_guesses: s.g.length, p_hints: s.h || 0 }); put(SENT, key);
   }
   // who you guessed joins the most guessed list, once
   const PICKS = 'a13-mantle-picks';
   async function reportPicks(n) {
-    const id = await me(), s = all()[n], key = n + ':' + id;
+    const id = await me(), s = all()[n], key = today() + ':' + id;
     if (n !== dayNo() || get(PICKS) === key || get(SENT) !== key || !s || !s.fin || s.late || !s.g.length) return;
     await UI.profile.rpc('add_mantle_picks', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null, p_picks: s.g }); put(PICKS, key);
   }
@@ -163,7 +163,7 @@
       const left = OPEN_HINT - S.g.length;
       know();
       el.innerHTML =
-        (S.h < HINTS.length ? `<button type="button" class="btn btn-small" data-hint${left > 0 ? ' disabled' : ''}>${left > 0 ? 'HINT AFTER ' + left + ' MORE ' + (left === 1 ? 'GUESS' : 'GUESSES') : S.h ? 'ANOTHER HINT' : 'GET A HINT'}</button>` : '') +
+        ((hard || past) && S.h < HINTS.length ? `<button type="button" class="btn btn-small" data-hint${left > 0 ? ' disabled' : ''}>${left > 0 ? 'HINT AFTER ' + left + ' MORE ' + (left === 1 ? 'GUESS' : 'GUESSES') : S.h ? 'ANOTHER HINT' : 'GET A HINT'}</button>` : '') +
         (S.g.length >= OPEN_HINT ? '<button type="button" class="btn btn-small" data-give>SHOW THE ANSWER</button>' : '');
       const h = UI.$('[data-hint]', el), g = UI.$('[data-give]', el);
       if (h) h.addEventListener('click', () => { S.h++; save(); hints(); });
@@ -181,32 +181,50 @@
       ul.addEventListener('scroll', left, { passive: true }); dn.addEventListener('click', () => ul.scrollBy({ top: ul.clientHeight - 20, behavior: 'smooth' })); left(); more2 = left;
     }
     const sq = s => s >= 100 ? '\u{1F3C0}' : s >= 70 ? '\u{1F7E5}' : s >= 45 ? '\u{1F7E7}' : s >= 25 ? '\u{1F7E8}' : '\u{1F7E6}';
+    const again2 = () => { put(HARD, null); play(app, 'hard'); window.scrollTo(0, 0); };
+    let vs = '', popVs = null, beatLine = '', pic = null;   // how you did against everybody, for the share text and the picture
     function end(fresh) {
       const ok = S.fin === 'won', c = S.g.length, close = M.closest(T, 5), st = streak();
-      const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') + '\nplaystartingfive.com/#/mantle';
+      const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n__B__' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') ;
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
-      main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
-        <div class="mt2-acts">${hard ? '<button type="button" class="btn btn-gold btn-big" data-again>PLAY ANOTHER</button>' : dd && !dd.done && !past ? '<a class="btn btn-gold btn-big" href="#/daily">AUCTION DAILY</a>' : ''}<button type="button" class="btn${hard || (dd && !dd.done && !past) ? '' : ' btn-gold'} btn-big" data-share>SHARE</button></div>
+      const acts = `<div class="dsh mt2-acts"><button type="button" class="dsh-btn dsh-gold" data-share>${UI.shareSheet.icons.send}<span>SEND TO FRIENDS</span></button><button type="button" class="dsh-btn dsh-quiet" data-pic>${UI.shareSheet.icons.pic}<span>SAVE PICTURE</span></button>${hard ? `<button type="button" class="dsh-btn dsh-quiet" data-again>${UI.shareSheet.icons.play}<span>PLAY ANOTHER</span></button>` : dd && !dd.done && !past ? `<a class="dsh-btn dsh-quiet" href="#/daily">${UI.shareSheet.icons.play}<span>AUCTION DAILY</span></a>` : !past ? `<a class="dsh-btn dsh-quiet" href="#/mantle/hard">${UI.shareSheet.icons.play}<span>PLAY MANTLE HARD</span></a>` : ''}<p class="dsh-hint" role="status"></p></div>`;
+      main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
+        ${acts}
         <div class="mt2-tabs" id="mtTabs" hidden></div><div class="mt2-all" id="mtAll" hidden></div>
         <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div>
         ${hard ? '' : `<p class="mt2-day" id="mtDay">${past ? mine() : ''}</p>`}</div>`;
       if (!hard && !past) day(); else if (past) everybody();
-      UI.$('[data-share]', main).addEventListener('click', () => UI.copy(text, 'Copied. Paste it to a friend.'));
-      const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', () => { put(HARD, null); play(app, 'hard'); window.scrollTo(0, 0); });
+      // the picture never shows who he is
+      pic = UI.shareSheet.picture({ n: hard ? 'hard' : n + 1, link: 'mantle', kick: hard ? 'MANTLE HARD' : 'MANTLE #' + (n + 1), title: 'WHO IS THE HIDDEN PLAYER?', big: ok ? String(c) : '?', under: ok ? (c === 1 ? 'GUESS TO FIND HIM' : 'GUESSES TO FIND HIM') : 'HE BEAT ME', tier: ok && S.h ? S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '', ovrs: S.g.map(i => scoreOf(i).total), color: tint, dare: ok ? 'CAN YOU BEAT THIS?' : 'CAN YOU FIND HIM?' }); pic.draw();
+      const wire = root => {
+        const hint = UI.$('.dsh-hint', root);
+        UI.shareSheet.wireSend(UI.$('[data-share]', root), () => UI.shareCard({}, text.replace('__B__', beatLine), '#/mantle', true), hint, 'mantle');
+        UI.$('[data-pic]', root).addEventListener('click', async () => { const r = await pic.save(); hint.textContent = r === 'sent' ? 'Thanks for sharing!' : r ? 'Picture saved. Send it to a friend.' : r === false ? 'The picture did not work. Try SEND TO FRIENDS.' : ''; });
+      };
+      wire(main);
+      const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', again2);
       if (S.g.length) rows(); else listEl.innerHTML = '';
-      if (fresh) { if (ok) party(); if (ok && window.SFX && window.SFX.win) { try { window.SFX.win(); } catch (e) { /* no sound */ } } window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (fresh) { if (ok) party(); if (ok && window.SFX && window.SFX.win) { try { window.SFX.win(); } catch (e) { /* no sound */ } } window.scrollTo({ top: 0, behavior: 'smooth' }); if (!past) setTimeout(() => { if (main.isConnected && /^#\/mantle/.test(location.hash)) resultPop(ok, c, acts, wire); }, ok ? 1100 : 500); }
+    }
+    // the popup when the game ends: how you did, send it to a friend, and what to play next
+    function resultPop(ok, c, acts, wire) {
+      if (document.querySelector('.dsh-wrap')) return;
+      const el = document.createElement('div'); el.className = 'dsh dsh-wrap';
+      el.innerHTML = `<div class="dsh-panel dsh-keep mt2-st mt2-pop" role="dialog" aria-modal="true" aria-label="Your result"><button type="button" class="dsh-x" aria-label="Close">${UI.shareSheet.icons.x}</button>
+        <p class="dsh-k">${kick.split(' | ')[0]}<span>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') + (S.h ? ', ' + S.h + (S.h === 1 ? ' HINT' : ' HINTS') : '') : 'HE BEAT YOU THIS TIME'}</span></p>${face(D, 'mt2-face')}<h2 class="dsh-t">${esc(D.name)}</h2><div data-vs></div>${acts}</div>`;
+      document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild); popVs = UI.$('[data-vs]', el); if (vs) popVs.innerHTML = vs;
+      wire(el); UI.$('.dsh-x', el).addEventListener('click', () => close(true));
+      const ag = UI.$('[data-again]', el); if (ag) ag.addEventListener('click', () => { close(false); again2(); });
     }
     // everybody who played that day: how many guesses they needed and who they guessed, with yours marked
-    const SPOTS = [[3, '1-3', 96], [6, '4-6', 78], [10, '7-10', 58], [15, '11-15', 40], [25, '16-25', 22], [1e9, '26+', 6]];
     function everybody() {
       if (!UI.profile || !UI.profile.rpc) return;
-      UI.profile.rpc('mantle_crowd', { p_day: dateOf(n) }).then(d => {
-        const box = UI.$('#mtAll', main), tabs = UI.$('#mtTabs', main), five = UI.$('.mt2-five', main); if (!box || !d || !d.played || !Array.isArray(d.dist) || !Array.isArray(d.top)) return;
-        const most = Math.max.apply(null, d.dist.concat(1)), you = S.fin === 'won' ? SPOTS.findIndex(x => S.g.length <= x[0]) : 6, mineToo = i => S.g.includes(i), times = {};
-        d.top.forEach(x => { times[x[0]] = x[1]; });
-        const cols = `<ul class="mt2-cols">${d.dist.map((c, i) => `<li class="${i === you ? 'you' : ''}" style="--k:${i < 6 ? tint(SPOTS[i][2]) : '#8f887a'};--p:${(c / most).toFixed(3)};--o:${i}"><b>${c}</b><i></i><span>${i < 6 ? SPOTS[i][1] : 'GAVE UP'}</span><em>${i === you ? 'YOU' : ''}</em></li>`).join('')}</ul><p class="mt2-note">${d.played === 1 ? 'First one in today. Check back later.' : 'How many guesses people needed'}</p>`;
-        const list = d.top.filter(x => x[0] !== T && x[0] < M.count && x[1] > 1).slice(0, 5), solo = d.shared > 2 && d.top.length < 600 ? S.g.filter(i => i !== T && times[i] === 1) : [], hit = S.g.filter(i => i !== T && times[i] > 1).length;
-        const top = list.length ? `<ol class="mt2-top5">${list.map(([i, c]) => { const p = M.who(i), s = scoreOf(i).total; return `<li class="${mineToo(i) ? 'me' : ''}" style="--k:${tint(s)}">${face(p, 'mt2-ff')}<b>${esc(p.name)}</b>${mineToo(i) ? '<em>YOU TOO</em>' : ''}<span>${Math.round(100 * c / d.shared)}%</span></li>`; }).join('')}</ol><p class="mt2-note">${solo.length && !past ? 'Only you guessed <b>' + esc(M.who(solo[solo.length - 1]).name) + '</b>' : hit ? '<b>' + hit + '</b> of your guesses ' + (hit === 1 ? 'was' : 'were') + ' popular' : 'Nobody thinks like you'}</p>` : '';
+      numbers(dateOf(n)).then(([d, t]) => {
+        const box = UI.$('#mtAll', main), tabs = UI.$('#mtTabs', main), five = UI.$('.mt2-five', main); if (!box || !okCrowd(d) || !d.played) return;
+        const times = {}; d.top.forEach(x => { times[x[0]] = x[1]; });
+        vs = `<div class="mt2-all">${versus(t, S) + shots(d, S, t)}</div>`; if (popVs && popVs.isConnected) popVs.innerHTML = vs;
+        const p = beats(t, S); if (p && t.played >= 5) { beatLine = 'Better than ' + p + '% of players\n'; if (pic) pic.draw({ tier: 'BETTER THAN ' + p + '%' }); }
+        const cols = versus(t, S) + shots(d, S, t), top = topFive(d, S, T, past);
         const views = [['EVERYBODY', cols]].concat(top ? [['MOST GUESSED', top]] : [], [['CLOSEST', '']]);
         tabs.innerHTML = views.map((v, k) => `<button type="button" data-k="${k}">${v[0]}</button>`).join('');
         const show = k => { UI.$$('button', tabs).forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); box.innerHTML = views[k][1]; box.hidden = !views[k][1]; five.hidden = !!views[k][1]; more2(); };
@@ -227,17 +245,71 @@
       el.innerHTML = mine(); join(); if (!UI.profile || !UI.profile.rpc) return;
       report(n).then(() => reportPicks(n)).catch(() => {}).then(() => { everybody(); return UI.profile.rpc('mantle_stats', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null }); }).then(d => {
         if (!d || !(d.played > 1) || !el.isConnected) return;
-        el.innerHTML = [`<b>${d.played}</b> played today`, `<b>${Math.round(100 * d.won / d.played)}%</b> got him`, d.avg != null ? `<b>${+d.avg}</b> guesses on average` : '', S.fin === 'won' ? `You beat <b>${Math.round(100 * d.beat / (d.played - 1))}%</b>` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('') + mine(); join();
+        el.innerHTML = [`<b>${d.played}</b> played today`, `<b>${Math.round(100 * d.won / d.played)}%</b> got him`, d.avg != null ? `<b>${+d.avg}</b> guesses on average` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('') + mine(); join();
       }).catch(() => { /* offline: the result still shows */ });
     }
-    more.innerHTML = (hard || past ? '<a class="btn btn-small" href="#/mantle">TODAY</a>' : '') + (now && !past ? '<a class="btn btn-small" href="#/mantle/past">PAST</a>' : '') + (hard ? '' : '<a class="btn btn-small" href="#/mantle/hard">HARD</a>') + '<button type="button" class="btn btn-small" data-how aria-label="How to play">?</button>';
-    UI.$('[data-how]', app).addEventListener('click', () => how()); fit();
+    more.innerHTML = (hard || past ? '<a class="btn btn-small" href="#/mantle">TODAY</a>' : '') + (now && !past ? '<a class="btn btn-small" href="#/mantle/past">PAST</a>' : '') + (hard ? '' : '<a class="btn btn-small" href="#/mantle/hard">HARD</a>') + '<button type="button" class="btn btn-small" data-stats>STATS</button><button type="button" class="btn btn-small" data-how aria-label="How to play">?</button>';
+    UI.$('[data-how]', app).addEventListener('click', () => how()); UI.$('[data-stats]', app).addEventListener('click', statsPop); fit();
     if (S.fin) end(false); else { ask(); rows(); }
     // before you find him: how many guesses most people need today, once enough have played
     if (!S.fin && !hard && !past && UI.profile && UI.profile.rpc) UI.profile.rpc('mantle_crowd', { p_day: today() }).then(d => {
       const el = UI.$('#mtSay', main); if (!d || !Array.isArray(d.dist) || d.won < 5 || !el || el.textContent) return;
       const w = d.dist.slice(0, 6); el.textContent = 'Most people get him in ' + ['1 to 3', '4 to 6', '7 to 10', '11 to 15', '16 to 25', 'over 25'][w.indexOf(Math.max.apply(null, w))] + ' guesses today.';
     }).catch(() => { /* offline */ });
+  }
+
+  // ---------- everybody's numbers: every player counts, signed in or not ----------
+  const okCrowd = d => !!d && Array.isArray(d.dist) && Array.isArray(d.top);
+  // the shot chart: every player is a dot on a half court, closer to the hoop for fewer guesses. You are the gold ball, the dashed arc is the average,
+  // people who gave up sit on the bench. S: your game that day, once it is over
+  const EDGE = [[0, 20], [3, 50], [6, 80], [10, 108], [15, 134], [25, 158], [60, 174]];   // guesses, and how far from the hoop that is
+  const reach = v => { let k = 1; while (k < 6 && v > EDGE[k][0]) k++; const [a, x] = EDGE[k - 1], [b, y] = EDGE[k]; return x + (y - x) * Math.min(1, (v - a) / (b - a)); };
+  function shots(d, S, t) {
+    const X = 180, Y = 176, on = S && S.fin, ok = on && S.fin === 'won', mine = ok ? S.g.length : 0, a = t && t.avg != null && d.played > 1 ? +t.avg : 0;
+    const all = (Array.isArray(d.each) ? d.each : d.dist.slice(0, 6).map((c, i) => [[2, 5, 8, 13, 20, 30][i], c])).map(x => x.slice()), me = all.find(x => x[0] === mine); if (me && me[1]) me[1]--;
+    const total = all.reduce((n, x) => n + x[1], 0), per = Math.max(1, Math.ceil(total / 140)), size = total > 60 ? 3.6 : total > 20 ? 4.8 : 6.2;   // a busy day: one dot stands for a few people
+    const pt = (r, g) => [X + r * Math.cos(g), Y - r * Math.sin(g)].map(v => v.toFixed(1)), arc = (r, cls) => `<path class="${cls}" d="M${X - r} ${Y}A${r} ${r} 0 0 1 ${X + r} ${Y}"/>`;
+    let k = 0; const dots = [];
+    all.forEach(([v, c]) => { for (let i = 0; i < Math.ceil(c / per); i++, k++) { let u = (.17 + k * .618034) % 1; if (mine && Math.abs(v - mine) < 3 && Math.abs(u - .5) < .09) u += u < .5 ? -.1 : .1; const [x, y] = pt(reach(v), Math.PI * (.07 + .86 * u)); dots.push(`<circle class="dot" cx="${x}" cy="${y}" r="${size}" fill="${tint(v <= 3 ? 94 : v <= 6 ? 76 : v <= 10 ? 56 : v <= 15 ? 38 : v <= 25 ? 20 : 6)}" style="--o:${Math.min(k, 40)}"/>`); } });
+    const quit = d.dist[6] || 0, benchMe = on && !ok, bench = Math.min(quit, 14), my = Y - reach(mine);
+    return `<svg class="mt2-court" viewBox="0 0 360 212" role="img" aria-label="${ok ? 'You needed ' + mine + '. ' : ''}${a ? 'The average is ' + a + '. ' : ''}${d.played} played, ${quit} gave up."><path class="floor" d="M2 ${Y}A178 178 0 0 1 358 ${Y}Z"/>
+      ${EDGE.slice(1, 6).map(([v, r]) => arc(r, 'ring') + `<text x="${X + r}" y="${Y + 12}">${v}</text>`).join('')}<path class="line" d="M2 ${Y}H358"/><path class="line" d="M164 ${Y - 3}h32"/><circle class="rim" cx="${X}" cy="${Y - 9}" r="6"/>
+      ${dots.join('')}${a ? arc(reach(a), 'avg') + `<text class="avgt" x="${X - reach(a)}" y="${Y + 12}">AVG ${a}</text>` : ''}
+      ${ok ? `<g class="me"><circle cx="${X}" cy="${my}" r="9.5"/><path d="M${X - 9.5} ${my}h19M${X} ${my - 9.5}v19M${X - 6.7} ${my - 6.7}q6 6.7 0 13.4M${X + 6.7} ${my - 6.7}q-6 6.7 0 13.4"/><text x="${X + 14}" y="${my + 5}">YOU ${mine}</text></g>` : ''}
+      ${quit ? `<text class="bench" x="4" y="${Y + 31}">BENCH</text>${Array.from({ length: bench }, (_, i) => `<circle class="quit${benchMe && !i ? ' my' : ''}" cx="${54 + i * 15}" cy="${Y + 26}" r="5"/>`).join('')}<text class="bench" x="${54 + bench * 15}" y="${Y + 31}">${benchMe ? 'YOU' + (quit > 1 ? ' AND ' + (quit - 1) + ' MORE' : '') : quit} GAVE UP</text>` : ''}</svg>
+      <p class="mt2-note">${d.played === 1 && on ? 'First one in today. Check back later.' : 'Closer to the hoop means fewer guesses.' + (per > 1 ? ' Each dot is ' + per + ' people.' : '')}</p>`;
+  }
+  // you next to everybody: the share of players you beat, or the average when you beat nobody yet
+  const beats = (t, S) => t && won(S) && t.played > 1 ? Math.round(100 * t.beat / (t.played - 1)) : 0;
+  function versus(t, S) {
+    if (!t || t.avg == null || !S.fin || t.played < 2) return '';
+    const p = beats(t, S); return p ? `<p class="mt2-beat">BETTER THAN <b>${p}%</b> OF PLAYERS</p>` : won(S) && S.g.length <= +t.avg ? '<p class="mt2-beat">TIED FOR THE BEST TODAY</p>' : '';
+  }
+  const numbers = day => Promise.all([UI.profile.rpc('mantle_crowd', { p_day: day }), UI.profile.rpc('mantle_stats', { p_day: day, p_gid: UI.guestId ? UI.guestId() : null }).catch(() => null)]);
+  // the players guessed the most, never the answer itself; '' until two people's guesses are in
+  function topFive(d, S, T, past) {
+    const M = window.MANTLE, times = {}, mineToo = i => S.g.includes(i), list = d.shared > 1 ? d.top.filter(x => x[0] !== T && x[0] < M.count).slice(0, 5) : []; if (!list.length) return '';
+    d.top.forEach(x => { times[x[0]] = x[1]; });
+    const solo = d.top.length < 600 ? S.g.filter(i => i !== T && times[i] === 1) : [], hit = S.g.filter(i => i !== T && times[i] > 1).length;
+    return `<ol class="mt2-top5">${list.map(([i, c]) => { const p = M.who(i); return `<li class="${mineToo(i) ? 'me' : ''}" style="--k:${tint(M.score(i, T).total)}">${face(p, 'mt2-ff')}<b>${esc(p.name)}</b>${mineToo(i) ? '<em>YOU TOO</em>' : ''}<span>${Math.round(100 * c / d.shared)}%</span></li>`; }).join('')}</ol><p class="mt2-note">${solo.length && !past ? 'Only you guessed <b>' + esc(M.who(solo[solo.length - 1]).name) + '</b>' : hit ? '<b>' + hit + '</b> of your guesses ' + (hit === 1 ? 'was' : 'were') + ' popular' : 'Nobody thinks like you'}</p>`;
+  }
+  // the STATS button: today's numbers and your own, at any time
+  function statsPop() {
+    const M = window.MANTLE, n = dayNo(), S = all()[n] || { g: [], h: 0 }, T = M.target('daily', n), el = document.createElement('div'); el.className = 'dsh dsh-wrap';
+    const l = Object.values(all()).filter(s => s && s.fin && okDay(s)), w = l.filter(won), card = (k, v) => `<div><b>${v}</b><small>${k}</small></div>`;
+    el.innerHTML = `<div class="dsh-panel dsh-keep mt2-st" role="dialog" aria-modal="true" aria-label="Mantle stats"><button type="button" class="dsh-x" aria-label="Close">${UI.shareSheet.icons.x}</button><h2 class="dsh-t">MANTLE #${n + 1}</h2>
+      <div data-day><p class="mt2-note">Counting everybody...</p></div>
+      <h3>YOU</h3><div class="mt2-nums">${card('PLAYED', l.length) + card('GOT HIM', w.length) + card('AVERAGE GUESSES', w.length ? Math.round(10 * w.reduce((a, s) => a + s.g.length, 0) / w.length) / 10 : '-') + card('STREAK', streak())}</div></div>`;
+    document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild), box = el.querySelector('[data-day]');
+    el.querySelector('.dsh-x').addEventListener('click', () => close(true));
+    const send = S.fin ? report(n).then(() => reportPicks(n)).catch(() => {}) : Promise.resolve();
+    send.then(() => numbers(today())).then(([d, t]) => {
+      if (!okCrowd(d)) throw new Error('no numbers');
+      if (!d.played) { box.innerHTML = '<p class="mt2-note">Nobody has found today\'s player yet. Be the first.</p>'; return; }
+      const top = S.fin ? topFive(d, S, T) : '';
+      box.innerHTML = `<div class="mt2-nums">${card(d.played === 1 ? 'PERSON PLAYED' : 'PEOPLE PLAYED', d.played) + card('GOT HIM', Math.round(100 * d.won / d.played) + '%') + card('AVERAGE GUESSES', t && t.avg != null ? +t.avg : '-')}</div>${versus(t, S)}<div class="mt2-all">${shots(d, S, t)}</div>` +
+        (top ? `<h3>MOST GUESSED</h3><div class="mt2-all">${top}</div>` : S.fin ? '' : '<p class="mt2-note">Finish today\'s player to see who got guessed the most.</p>');
+    }).catch(() => { box.innerHTML = '<p class="mt2-note">The numbers did not load. Check your connection and try again.</p>'; });
   }
 
   // the room under the top bar; off again on any other page
@@ -259,7 +331,7 @@
   function how() {
     const el = document.createElement('div'); el.className = 'dsh dsh-wrap';
     el.innerHTML = `<div class="dsh-panel dsh-keep mt2-how" role="dialog" aria-modal="true" aria-label="How to play Mantle"><button type="button" class="dsh-x" aria-label="Close">${UI.shareSheet.icons.x}</button><h2 class="dsh-t">HOW MANTLE WORKS</h2>
-      <p>One NBA player is hidden. Everyone gets the same one each day.</p><p>Guess any player. You get a score from <b>0 to 99</b> for how alike the two careers are. <b>100</b> means you found him.</p><p>Blue is <b>cold</b>, gold is <b>warm</b>, orange is <b>hot</b>, red is <b>on fire</b>.</p>
+      <p>One NBA player is hidden. Everyone gets the same one each day.</p><p>Guess any player. You get a score from <b>0 to 99</b> for how alike the two careers are. <b>100</b> means you found him.</p><p>Everybody's results count, signed in or not. The daily has no hints. Hard and past days do.</p><p>Blue is <b>cold</b>, gold is <b>warm</b>, orange is <b>hot</b>, red is <b>on fire</b>.</p>
       <p>Playing together counts the most. Then the same teams, position, era, awards and career length.</p><button type="button" class="dsh-btn dsh-gold" data-ok>GOT IT</button></div>`;
     document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild);
     el.querySelector('.dsh-x').addEventListener('click', () => close(true)); el.querySelector('[data-ok]').addEventListener('click', () => close(true));

@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 810, t: 'Mantle: a shot chart of everybody who played, how many players you beat, a STATS button, and a popup to send your result. Every game counts, signed in or not. The daily has no hints now, so it is fair for everybody.' },
   { v: 809, t: 'Mantle: see how many guesses everybody needed, who got guessed the most, and how your guesses compare. Budget Ball has new menus.' },
   { v: 808, t: 'No more gray figures: thousands of players now show their real photo in every mode and in the past Auction Dailies.' },
   { v: 807, t: 'Budget Ball: players you can afford come first, one tap fills your open spots, and more fits on a phone. Mantle shows your own numbers and when the next player comes.' },

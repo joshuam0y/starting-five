@@ -25,7 +25,7 @@
 
   // ---------- the send button: run() is called straight from the tap, because phones only open their share menu there ----------
   // it answers 'sent' (the phone's share menu), true (copied), null (you closed the menu) or false (nothing worked)
-  SH.wireSend = function (btn, run, hint) {
+  SH.wireSend = function (btn, run, hint, link) {
     const was = btn.innerHTML; let timer = 0;
     btn.addEventListener('click', async () => {
       const going = run();
@@ -33,7 +33,7 @@
       let r = false; try { r = await going; } catch (e) { /* not sent */ }
       btn.disabled = false;
       if (btn.isConnected) btn.focus({ preventScroll: true });
-      if (hint) hint.textContent = r === true ? 'Now paste it in a message to a friend.' : r === 'sent' ? 'Thanks for sharing!' : r === false ? 'It did not copy. You can send this link: playstartingfive.com/daily' : '';
+      if (hint) hint.textContent = r === true ? 'Now paste it in a message to a friend.' : r === 'sent' ? 'Thanks for sharing!' : r === false ? 'It did not copy. You can send this link: playstartingfive.com/' + (link || 'daily') : '';
       if (!r) return;
       btn.innerHTML = I.tick + '<span>' + (r === 'sent' ? 'SHARED' : 'COPIED') + '</span>';
       clearTimeout(timer); timer = setTimeout(() => { btn.innerHTML = was; }, 4000);
@@ -67,12 +67,12 @@
     g.font = '600 70px ' + POP; const tw = g.measureText('STARTING FIVE').width, x0 = 540 + (im ? 52 : 0);
     if (im) { g.save(); rr(g, x0 - tw / 2 - 108, 52, 88, 88, 24); g.clip(); g.drawImage(im, x0 - tw / 2 - 108, 52, 88, 88); g.restore(); }
     shade('STARTING FIVE', x0, 120, '#d4af37', '#8a6f1c', 5);
-    g.fillStyle = '#c9c2b0'; g.font = '700 42px ' + BODY; g.fillText('AUCTION DAILY #' + o.n, 540, 196);
+    g.fillStyle = '#c9c2b0'; g.font = '700 42px ' + BODY; g.fillText(o.kick || 'AUCTION DAILY #' + o.n, 540, 196);
     if (o.title) { fit(g, o.title, '600 $px ' + POP, 60, 940); g.fillStyle = '#f2ead8'; g.fillText(o.title, 540, 266); }
-    // the percent and the tier
-    const big = o.pct.toFixed(1) + '%'; fit(g, big, '600 $px ' + POP, 300, 960);
+    // the percent and the tier (Mantle: how many guesses)
+    const big = o.big || o.pct.toFixed(1) + '%'; fit(g, big, '600 $px ' + POP, 300, 960);
     shade(big, 540, 562, '#d4af37', '#8a6f1c', 12);
-    g.fillStyle = '#f2ead8'; g.font = '700 46px ' + BODY; g.fillText('OF A PERFECT FIVE', 540, 640);
+    g.fillStyle = '#f2ead8'; g.font = '700 46px ' + BODY; g.fillText(o.under || 'OF A PERFECT FIVE', 540, 640);
     if (o.tier) {
       g.font = '600 58px ' + POP; const w = g.measureText(o.tier).width + 84;
       g.fillStyle = '#8a6f1c'; rr(g, 540 - w / 2, 676, w, 90, 10); g.fill();
@@ -80,17 +80,17 @@
       g.fillStyle = '#16140f'; g.fillText(o.tier, 540, 742);
     }
     // five ratings
-    const s = 164, gap = 26, L = (W - 5 * s - 4 * gap) / 2;
-    (o.ovrs || []).slice(0, 5).forEach((v, i) => {
+    const five = (o.ovrs || []).slice(-5), s = 164, gap = 26, L = (W - five.length * s - (five.length - 1) * gap) / 2;
+    five.forEach((v, i) => {
       const x = L + i * (s + gap), y = 818;
-      g.fillStyle = SH.color(v); rr(g, x, y, s, s, 12); g.fill();
+      g.fillStyle = (o.color || SH.color)(v); rr(g, x, y, s, s, 12); g.fill();
       g.save(); g.clip(); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(x, y + s - 14, s, 14); g.restore();
       g.fillStyle = '#16140f'; g.font = '600 92px ' + POP; g.fillText(String(v), x + s / 2, y + 108);
     });
     // the dare and where to play
-    g.font = '600 84px ' + POP; g.lineJoin = 'round'; g.strokeStyle = '#16140f'; g.lineWidth = 18; g.strokeText('CAN YOU BEAT THIS?', 540, 1146); g.fillStyle = '#f2ead8'; g.fillText('CAN YOU BEAT THIS?', 540, 1146);
+    g.font = '600 84px ' + POP; g.lineJoin = 'round'; g.strokeStyle = '#16140f'; g.lineWidth = 18; g.strokeText(o.dare || 'CAN YOU BEAT THIS?', 540, 1146); g.fillStyle = '#f2ead8'; g.fillText(o.dare || 'CAN YOU BEAT THIS?', 540, 1146);
     g.fillStyle = '#16140f'; rr(g, 150, 1196, 780, 100, 10); g.fill();
-    g.fillStyle = '#d4af37'; g.font = '700 52px ' + BODY; g.fillText('playstartingfive.com/daily', 540, 1264);
+    g.fillStyle = '#d4af37'; g.font = '700 52px ' + BODY; g.fillText('playstartingfive.com/' + (o.link || 'daily'), 540, 1264);
     return c;
   }
   // the picture is made as soon as the result opens, so the tap can hand it straight to the phone
@@ -104,7 +104,7 @@
       const im = await Promise.race([Promise.all([icon(), fonts]).then(r => r[0]), later(3000)]);
       const c = cardCanvas(o, im || null); if (!c) return null;
       const b = await new Promise(r => c.toBlob(r, 'image/png')); if (!b) return null;
-      try { P.file = new File([b], 'starting-five-daily-' + o.n + '.png', { type: 'image/png' }); } catch (e) { P.file = b; }
+      try { P.file = new File([b], 'starting-five-' + (o.link || 'daily') + '-' + o.n + '.png', { type: 'image/png' }); } catch (e) { P.file = b; }
       return P.file;
     })().catch(() => null));
     P.save = function () {   // called straight from the tap
@@ -116,7 +116,7 @@
     };
     P.down = async function () {
       const f = P.file || await P.busy; if (!f) return false;
-      const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = 'starting-five-daily-' + o.n + '.png';
+      const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = 'starting-five-' + (o.link || 'daily') + '-' + o.n + '.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000);
       return true;
     };

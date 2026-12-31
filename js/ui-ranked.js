@@ -159,6 +159,7 @@
     return true;
   }
 
+  UI.shareCard = shareCard;   // Mantle shares the same way
   const shareDaily = (day, text) => shareCard({}, text, '#/daily', true).then(r => { if (r) SH.shared(day); return r; });
 
   // ---------- the daily streak: counted from the daily auctions you finished on this device (so earlier plays count too) ----------

@@ -42,7 +42,7 @@ const MODES = [
   ['mantle', 'MANTLE', 'One hidden NBA player a day. Can you find him?', '/#/mantle', null, [
     'Guess any player, past or present. Your guess gets a score from 0 to 99 for how alike the two careers are.',
     'Playing together counts the most. Then the same teams, position, era, awards and career length.',
-    'Stuck? After three guesses you can ask for a hint. Hard mode hides a lesser known player.']],
+    'Stuck? Hard mode and past days have hints. The daily has none, so everybody plays the same game.']],
   ['budget', 'BUDGET BALL', 'Build a champion without going broke.', '/budget-ball/', null, [
     'You have <b>$140</b> for five players, picked from thousands of real player seasons since 1974. Stars cost the most.',
     'Teammates from the same real team play better together, and your five need different jobs: scoring, passing, defense and size.',
@@ -135,8 +135,79 @@ const patchBody = `<p class="pg-lead">What changed, newest first. The version is
 <div class="pg-chips">${['Daily', 'Association', 'Head to Head', 'Ranked', 'Tournament', 'Cup', 'Draft', 'Trade', 'Phone'].map(c => `<button type="button" data-chip="${esc(c.toLowerCase())}">${esc(c)}</button>`).join('')}</div>
 <ol class="pg-notes" data-notes>${notes}</ol>`;
 
+// ---------- Mantle and Budget Ball: a page each that a search engine can read (the games themselves run in the app) ----------
+const mw = {}; new Function('window', 'atob', fs.readFileSync(path.join(ROOT, 'data/mantle.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/mantle-rules.js'), 'utf8'))(mw, atob);
+const MT = mw.MANTLE, mid = n => MT.search(n, 1)[0], DUNCAN = mid('Tim Duncan');
+const gameLd = (name, url, about) => ({ '@context': 'https://schema.org', '@type': ['VideoGame', 'WebApplication'], name, url: 'https://playstartingfive.com' + url, description: about, genre: 'Sports', applicationCategory: 'GameApplication', operatingSystem: 'Any', gamePlatform: 'Web browser', playMode: 'SinglePlayer', inLanguage: 'en', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': 'https://playstartingfive.com/#org' } });
+const faqLd = l => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: l.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) });
+const acc = l => `<div class="pg-acc">${l.map(([q, a]) => `<details open><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
+const table = (head, l) => `<div class="pg-scroll"><table class="pg-tbl wrap"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${l.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const WHY = { together: 'played together', teams: 'same teams', mates: 'shared teammates', pos: 'position', era: 'era', len: 'career length', star: 'All-Star the same year', nba: 'All-NBA the same year', def: 'All-Defense the same year', rookie: 'All-Rookie the same year', award: 'the same awards' };
+const why = n => { const r = MT.score(mid(n), DUNCAN); return [esc(MT.who(mid(n)).name), '<b>' + r.total + '</b>', Object.keys(WHY).filter(k => r[k]).sort((a, b) => r[b] - r[a]).slice(0, 4).map(k => WHY[k]).join(', ')]; };
+const mFaq = [['Is Mantle free?', 'Yes. It runs in the browser on a phone or a computer, with no download and no account.'],
+  ['When does the player change?', 'Every day at midnight Pacific. Everybody in the world gets the same one.'],
+  ['Does my result count if I am not signed in?', 'Yes. Every finished game counts in the day\'s numbers. A free account only keeps your streak on all your devices.'],
+  ['Are there hints?', 'Not in the daily, so everybody plays the same game. Hard mode and past days have four hints, from his position to his first letters.'],
+  ['How many guesses do I get?', 'As many as you need. After three you can also show the answer.'],
+  ['Which players can be hidden?', `The list has ${MT.count.toLocaleString('en-US')} players, from the first NBA seasons to this one. The daily picks a well known name. Hard mode picks a lesser known one.`]];
+const mantleBody = `
+<h2 class="pg-h2 first">HOW MANTLE WORKS</h2>
+<ol class="pg-steps">
+  <li>Type any NBA player, past or present. There is no clue at the start, so begin with a star you know.</li>
+  <li>You get a score from <b>0 to 99</b> for how alike his career is to the hidden player's. <b>100</b> means you found him.</li>
+  <li>Blue is cold, gold is warm, orange is hot, red is on fire. The line under each name says what the two have in common.</li>
+  <li>Use what you learn: a teammate, an era, a position. Then guess again.</li>
+  <li>When you find him, a shot chart shows how you did against everybody who played that day. Closer to the hoop means fewer guesses.</li>
+</ol>
+<div class="pg-cta">${play('/#/mantle', "PLAY TODAY'S MANTLE", 'gold big')}</div>
+<h2 class="pg-h2">WHAT A SCORE LOOKS LIKE</h2>
+<p class="pg-lead">Say the hidden player was Tim Duncan. These are the real scores the game would give.</p>
+${table(['Your guess', 'Score', 'What they share'], ['David Robinson', 'Tony Parker', 'Bruce Bowen', 'Kevin Garnett', 'LeBron James', 'Stephen Curry', 'Bill Russell'].map(why))}
+<h2 class="pg-h2">WHERE THE POINTS COME FROM</h2>
+${table(['What they share', 'Points'], [['Seasons together on one team', '30 for one, up to 60 for six or more'], ['The same teams, at any time', '5 to 10'], ['The same position', '10, or 5 for the next position over'], ['Started within ten years of each other', '4 to 10'], ['The same awards', '8'], ['Careers of about the same length', '3 to 6'], ['All-Star, All-NBA, All-Defense or All-Rookie in the same year', '5 each'], ['Teammates in common', '1 to 5']])}
+<h2 class="pg-h2">HOW TO FIND HIM FASTER</h2>
+<div class="pg-cards">
+  <div><h3>Start in different eras</h3><p>One guess from the 1980s, one from the 2000s and one from today tells you when he played.</p></div>
+  <div><h3>Then the position</h3><p>Two players from the same era at different positions will show which one is closer.</p></div>
+  <div><h3>Chase the teammate</h3><p>A score over 40 often means they played together. Go through that team's roster, year by year.</p></div>
+</div>
+<h2 class="pg-h2">QUESTIONS</h2>
+${acc(mFaq)}
+<p class="pg-lead">Look up careers on the <a href="/players/">player pages</a>, or try the other daily game, the <a href="/daily/">Auction Daily</a>.</p>`;
+const bFaq = [['Is Budget Ball free?', 'Yes. The money is only in the game. It runs in the browser with no download and no account.'],
+  ['Which players are in it?', 'Thousands of real player seasons since 1974. The same player can be in it more than once, at a different price for each season.'],
+  ['Does it save?', 'Yes, on your device. Sign in with a free Starting Five account and it follows you to your other devices.']];
+const bbBody = `
+<h2 class="pg-h2 first">HOW BUDGET BALL WORKS</h2>
+<ol class="pg-steps">
+  <li>You have <b>$140</b> to spend on five players, one for each position.</li>
+  <li>Every player is one real season with a price. The better the season, the higher the price, so you cannot buy five stars.</li>
+  <li>Teammates from the same real team play better together. Your five also need different jobs: scoring, passing, defense and size.</li>
+  <li>Play the season one game at a time, or sim it, and watch the standings and the league leaders.</li>
+  <li>Make the playoffs and win the title. Then do it again next season.</li>
+</ol>
+<div class="pg-cta">${play('/budget-ball/', 'PLAY BUDGET BALL', 'gold big')}</div>
+<h2 class="pg-h2">HOW TO SPEND $140</h2>
+<div class="pg-cards">
+  <div><h3>One star, not three</h3><p>Two huge contracts leave a few dollars for the other three spots. One star and four solid players usually fit better.</p></div>
+  <div><h3>Cheap and useful</h3><p>A defender or a passer who does not score much costs less, and he does a job your stars do not.</p></div>
+  <div><h3>Look for teammates</h3><p>Two players from the same real team help each other. Check who your star really played with before you pick the next one.</p></div>
+  <div><h3>Fill every spot</h3><p>Players you can afford come first in the list, and one tap fills the spots that are still open.</p></div>
+</div>
+<h2 class="pg-h2">QUESTIONS</h2>
+${acc(bFaq)}
+<p class="pg-lead">More ways to build a team: the <a href="/daily/">Auction Daily</a>, <a href="/mantle/">Mantle</a> and <a href="/how-to-play/">every other mode</a>.</p>`;
+const gameHero = (small, h1, p, btns) => `<section class="pg-hero"><div class="pg-in"><small>${small}</small><h1>${h1}</h1><p>${p}</p><div class="pg-hero-btns">${btns}</div></div></section>`;
+const gamePage = (rel, title, desc, body, hero, name, img, faq, crumbs) => out.push([rel, shell('/' + rel + '/', title, desc, body, '/' + rel + '/', { exactTitle: true, hero, crumbs, image: img, ld: [gameLd(name, rel === 'mantle' ? '/mantle/' : '/budget-ball/', desc), faqLd(faq)], foot: '<script src="/js/pages.js" defer></script>\n' })]);
+
 // ---------- write ----------
 const out = [];
+gamePage('mantle', 'Mantle: Guess the Hidden NBA Player | Starting Five', 'A free daily NBA guessing game. Guess any player and see how close his career is to the hidden one, from cold to on fire. A new player every day.', mantleBody,
+  gameHero('MANTLE | NEW EVERY DAY', 'WHO IS THE HIDDEN NBA PLAYER?', 'Guess anybody, past or present. Every guess tells you how close you are. <span class="pg-next">A new player at midnight Pacific</span>', play('/#/mantle', "PLAY TODAY'S MANTLE", 'gold') + play('/#/mantle/hard', 'HARD MODE')),
+  'Mantle', { src: '/assets/share-mantle.jpg', alt: 'Mantle. Who is the hidden NBA player?' }, mFaq, [['Mantle', '/mantle/']]);
+gamePage('budget-ball/how-to-play', 'Budget Ball: Build an NBA Champion for $140 | Starting Five', 'A free NBA team building game. Spend $140 on five real player seasons, keep them under budget, then play the season and win the title.', bbBody,
+  gameHero('BUDGET BALL', 'BUILD A CHAMPION WITHOUT GOING BROKE', 'Five real player seasons, $140, one title to win.', play('/budget-ball/', 'PLAY BUDGET BALL', 'gold')),
+  'Budget Ball', { src: '/assets/share-budget-ball.jpg', alt: 'Budget Ball. Build a champion for $140.' }, bFaq, [['Budget Ball', '/budget-ball/'], ['How to Play', '/budget-ball/how-to-play/']]);
 const contactForm = `<p>This form sits on the page, so you can write without opening the game. It emails <a href="mailto:hello@playstartingfive.com">hello@playstartingfive.com</a>. Say what you were doing when something broke, and a reply goes to the address you type.</p>
 <form class="pg-form" action="https://formsubmit.co/hello@playstartingfive.com" method="POST">
 <label>Your name<input name="name" required maxlength="80" autocomplete="name"></label>

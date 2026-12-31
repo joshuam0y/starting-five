@@ -180,3 +180,4 @@ kbd { min-width: 32px; height: 32px; display: inline-flex; align-items: center; 
 .pg-cards div, .pg-keys div { border-radius: 10px; } .pg-cards div { border-left: 1px solid var(--line); }
 .pg-foot .pg-in::before { content: ''; display: block; width: 56px; height: 56px; margin: 0 0 14px; border-radius: 12px; background: url(../assets/icon-192.png) center / cover; }
 @media (max-width: 420px) { .pg-wm { display: inline-flex; font-size: 0; gap: 0; } }
+.pg-tbl.wrap th, .pg-tbl.wrap td { white-space: normal; } .pg-tbl.wrap { min-width: 0; width: 100%; }
