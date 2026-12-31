@@ -304,22 +304,26 @@
     const solo = d.top.length < 600 ? S.g.filter(i => i !== T && times[i] === 1) : [], hit = S.g.filter(i => i !== T && times[i] > 1).length;
     return `<ol class="mt2-top5">${list.map(([i, c]) => { const p = M.who(i); return `<li class="${mineToo(i) ? 'me' : ''}" style="--k:${tint(M.score(i, T).total)}">${face(p, 'mt2-ff')}<b>${esc(p.name)}</b>${mineToo(i) ? '<em>YOU TOO</em>' : ''}<span>${Math.round(100 * c / d.shared)}%</span></li>`; }).join('')}</ol><p class="mt2-note">${solo.length && !past ? 'Only you guessed <b>' + esc(M.who(solo[solo.length - 1]).name) + '</b>' : hit ? '<b>' + hit + '</b> of your guesses ' + (hit === 1 ? 'was' : 'were') + ' popular' : 'Nobody thinks like you'}</p>`;
   }
+  // the same five as faces in one row, for the stats screen
+  function topRow(d, S, T) {
+    const M = window.MANTLE, list = d.shared > 1 ? d.top.filter(x => x[0] !== T && x[0] < M.count).slice(0, 5) : []; if (!list.length) return '';
+    return `<div class="mt2-mg"><h3>MOST GUESSED</h3><ol>${list.map(([i, c]) => { const p = M.who(i), w = p.name.split(' '); return `<li class="${S.g.includes(i) ? 'me' : ''}" title="${esc(p.name)}">${face(p, 'mt2-ff')}<b>${esc(w.slice(1).join(' ') || w[0])}</b><span>${Math.round(100 * c / d.shared)}%</span></li>`; }).join('')}</ol></div>`;
+  }
   // the STATS button: today's numbers and your own, at any time
   function statsPop() {
     const M = window.MANTLE, n = dayNo(), S = all()[n] || { g: [], h: 0 }, T = M.target('daily', n), el = document.createElement('div'); el.className = 'dsh dsh-wrap';
     const l = Object.values(all()).filter(s => s && s.fin && okDay(s)), w = l.filter(won), card = (k, v) => `<div><b>${v}</b><small>${k}</small></div>`;
     el.innerHTML = `<div class="dsh-panel dsh-keep mt2-st" role="dialog" aria-modal="true" aria-label="Mantle stats"><button type="button" class="dsh-x" aria-label="Close">${UI.shareSheet.icons.x}</button><h2 class="dsh-t">MANTLE #${n + 1}</h2>
       <div data-day><p class="mt2-note">Counting everybody...</p></div>
-      <h3>YOU</h3><div class="mt2-nums">${card('PLAYED', l.length) + card('GOT HIM', w.length) + card('AVERAGE GUESSES', w.length ? Math.round(10 * w.reduce((a, s) => a + s.g.length, 0) / w.length) / 10 : '-') + card('STREAK', streak())}</div></div>`;
+      <div class="mt2-you"><h3>YOU, ALL TIME</h3><div class="mt2-nums">${card('PLAYED', l.length) + card('GOT HIM', w.length) + card('AVERAGE GUESSES', w.length ? Math.round(10 * w.reduce((a, s) => a + s.g.length, 0) / w.length) / 10 : '-') + card('STREAK', streak())}</div></div></div>`;
     document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild), box = el.querySelector('[data-day]');
     el.querySelector('.dsh-x').addEventListener('click', () => close(true));
     const send = S.fin ? report(n).then(() => reportPicks(n)).catch(() => {}) : Promise.resolve();
     send.then(() => numbers(today())).then(([d, t]) => {
       if (!okCrowd(d)) throw new Error('no numbers');
       if (!d.played) { box.innerHTML = '<p class="mt2-note">Nobody has found today\'s player yet. Be the first.</p>'; return; }
-      const top = S.fin ? topFive(d, S, T) : '';
-      box.innerHTML = `<div class="mt2-nums">${card(d.played === 1 ? 'PERSON PLAYED' : 'PEOPLE PLAYED', d.played) + card('GOT HIM', Math.round(100 * d.won / d.played) + '%') + card('AVERAGE GUESSES', t && t.avg != null ? +t.avg : '-')}</div>${versus(t, S)}<div class="mt2-all">${shots(d, S, t)}</div>` +
-        (top ? `<h3>MOST GUESSED</h3><div class="mt2-all">${top}</div>` : S.fin ? '' : '<p class="mt2-note">Finish today\'s player to see who got guessed the most.</p>');
+      const top = S.fin ? topRow(d, S, T) : '';
+      box.innerHTML = `<div class="mt2-nums">${card(d.played === 1 ? 'PERSON PLAYED' : 'PEOPLE PLAYED', d.played) + card('GOT HIM', Math.round(100 * d.won / d.played) + '%') + card('AVERAGE GUESSES', t && t.avg != null ? +t.avg : '-')}</div><div class="mt2-sh">${versus(t, S)}${shots(d, S, t)}</div>` + (top || (S.fin ? '' : '<p class="mt2-note">Finish today\'s player to see who got guessed the most.</p>'));
     }).catch(() => { box.innerHTML = '<p class="mt2-note">The numbers did not load. Check your connection and try again.</p>'; });
   }
 

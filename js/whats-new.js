@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 813, t: 'Mantle stats fit on one screen now, no scrolling: today\'s numbers, the shot chart, the most guessed players and your own record, all at once.' },
   { v: 812, t: 'The Auction Daily, Mantle and Budget Ball now fit your phone with no page scrolling. Finish one daily and the next one is a tap away. Mantle has a bigger shot chart, and Budget Ball has an easy start screen, an ALL and RESET button, and shows what each pick leaves you.' },
   { v: 811, t: 'A new home menu that says what every game is. The Vault has a fresh look with bigger faces on the cards, The Association is easier to start, and the Top 20 opens one decade at a time.' },
   { v: 810, t: 'Mantle: a shot chart of everybody who played, how many players you beat, a STATS button, and a popup to send your result. Every game counts, signed in or not. The daily has no hints now, so it is fair for everybody.' },
