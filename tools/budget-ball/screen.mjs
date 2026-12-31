@@ -23,7 +23,7 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
             <div className="bb-chips">{POSITIONS.map((pos) => <button key={pos} type="button" disabled={inSeason} className={(roster[pos] ? "on" : "") + (posF === pos ? " cur" : "")} onClick={() => { if (roster[pos] && posF === pos) return drop(pos); setPosF(pos); setSlotSel(null); }}>{pos}{roster[pos] && <small>{posF === pos ? "REMOVE" : roster[pos].name.replace(/ '.*/, "").split(" ").slice(1).join(" ") || roster[pos].name}</small>}</button>)}</div></div>
           {filled === 5
             ? <button type="button" className="bb-go" onClick={startSeason} disabled={inSeason}>START SEASON</button>
-            : <p className="bb-avg">\${remainingPerOpenSlot} each for {5 - filled} more</p>}
+            : <div className="bb-rest"><p className="bb-avg">\${remainingPerOpenSlot} each for {5 - filled} more</p><button type="button" onClick={fillRest} disabled={inSeason}>{filled ? "FILL THE REST" : "PICK FIVE FOR ME"}</button></div>}
         </div>
         {filled > 0 && (() => { const bal = myLineup ? getTeamBalance(myLineup) : null; return (
           <div className="bb-fit"><span>REAL TEAMMATES <b>{PLUS(myCh || 0)}</b></span><span>MIX OF ROLES <b className={(bal?.archetypeBonus ?? 0) < 0 ? "bad" : ""}>{PLUS(bal?.archetypeBonus ?? 0)}</b></span>{bal?.missing?.length > 0 && <span>STILL NEED <b>{bal.missing.join(", ").toUpperCase()}</b></span>}</div>); })()}
@@ -56,7 +56,8 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
   // roles: one list instead of nine buttons
   cut('{["ALL", ...allArchetypes].map((f) => {', '</div>', '');
   one(`<select
-                  value={yearF}`, `<select aria-label="Role" value={archF} onChange={(e) => setArchF(e.target.value)}>
+                  value={yearF}`, `<button type="button" className="bb-filt" onClick={(e) => e.currentTarget.parentElement.classList.toggle("bb-open")}>FILTERS{[archF, yearF, teamF].filter((x) => x !== "ALL").length ? " ON" : ""}</button>
+                <select aria-label="Role" value={archF} onChange={(e) => setArchF(e.target.value)}>
                   <option value="ALL">All Roles</option>{allArchetypes.map((x) => <option key={x} value={x}>{x}</option>)}
                 </select>
                 <select
@@ -93,7 +94,18 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
                 gridTemplateColumns: isMobile
                   ? "repeat(2,1fr)"`);
   one('const [newlyUnlockedAchievements, setNewlyUnlockedAchievements] = useState([]);', 'const [newlyUnlockedAchievements, setNewlyUnlockedAchievements] = useState([]);\n  useEffect(() => { if (!newlyUnlockedAchievements.length) return; const t = setTimeout(() => setNewlyUnlockedAchievements([]), 4000); return () => clearTimeout(t); }, [newlyUnlockedAchievements]);');
-  one('visibleDisplay = display.slice(0, visibleCount);', 'visibleDisplay = display.slice().sort((a, b) => myIds.has(b.id) - myIds.has(a.id)).slice(0, visibleCount);');
+  one('visibleDisplay = display.slice(0, visibleCount);', `canPay = (p) => myIds.has(p.id) || p.cost <= rem + ((posF !== "ALL" && roster[posF]?.cost) || 0);
+  // yours first, then everyone you can still pay for
+  const visibleDisplay = display.slice().sort((a, b) => myIds.has(b.id) - myIds.has(a.id) || canPay(b) - canPay(a)).slice(0, visibleCount);
+  // the open spots at once: near what is left for each, no name twice
+  const fillRest = () => {
+    const next = { ...roster }, open = POSITIONS.filter((x) => !next[x]), used = new Set(Object.values(next).filter(Boolean).map((p) => p.fullName)); let left = rem;
+    open.forEach((pos, i) => {
+      const more = open.length - 1 - i, each = left / (more + 1), near = playerPool.filter((p) => p.pos === pos && !used.has(p.fullName) && p.cost <= left - more * 5).sort((a, b) => Math.abs(a.cost - each) - Math.abs(b.cost - each)).slice(0, 14); if (!near.length) return;
+      const p = near[Math.floor(Math.random() * near.length)]; next[pos] = p; used.add(p.fullName); left -= p.cost;
+    });
+    setRoster(next); setSlotSel(null); setPosF(POSITIONS.find((x) => !next[x]) || "ALL");
+  };`);
   cut('{visibleCount < display.length && (', '      <p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", padding: "22px 12px 18px", margin: 0 }}>', '</Paged>\n          </div>\n        </div>\n      </div></div>\n      </div>\n');
   cut('<p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", padding: "22px 12px 18px", margin: 0 }}>', '</p>', '<p hidden>');
   return frames(s);
@@ -105,7 +117,9 @@ export const screenCss = frameCss + `
 .bb-mid { flex: 1; min-width: 0; } .bb-bar { height: 12px; border-radius: 6px; background: #2c2822; overflow: hidden; } .bb-bar i { display: block; height: 100%; background: #d4af37; transition: width .35s cubic-bezier(.2, 1, .3, 1); }
 .bb-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 9px; } .bb-chips button { min-height: 40px; border: 2px solid #463f35; border-radius: 6px; background: #16140f; color: #c9c2b0; font-size: 17px; font-weight: 600; cursor: pointer; } .bb-chips .cur { border-color: #e7c75a; color: #f2ead8; } .bb-chips .on { background: #d4af37; border-color: #d4af37; color: #16140f; } .bb-chips .on.cur { box-shadow: 0 0 0 2px #f2ead8; }
 .bb-avg { flex: none; margin: 0; font: 600 18px Oswald, sans-serif; color: #f2ead8; } .bb-go { flex: none; min-height: 60px; padding: 0 26px; border: 0; border-radius: 6px; background: #d4af37; color: #16140f; font-size: 22px; font-weight: 600; cursor: pointer; }
+.bb-filt { display: none; } .bb-rest { flex: none; text-align: right; } .bb-rest button { margin-top: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #3a342b; color: #f2ead8; font-size: 15px; font-weight: 600; cursor: pointer; }
 .bb-start { display: none; }
+@media (min-width: 768px) and (max-height: 820px) { .bb-pic { height: 88px !important; background: #fff; } .bb-face { object-fit: contain !important; object-position: center bottom !important; } .bb-pic:has(.none) { background: #2c2822; } .bb-card { padding-bottom: 6px !important; } .bb-fit { margin-bottom: 8px !important; } }
 .bb-fit { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0 2px 14px; font-size: 14px; font-weight: 600; color: #c9c2b0; } .bb-fit b { margin-left: 5px; font: 600 17px Oswald, sans-serif; color: #e7c75a; }
 .bb-pos { min-height: 44px; min-width: 50px; font-size: 17px !important; background: #2c2822 !important; color: #f2ead8 !important; } .bb-pos.on { background: #d4af37 !important; color: #16140f !important; }
 select, input { min-height: 44px; font-size: 16px !important; background: #16140f !important; border: 2px solid #463f35 !important; border-radius: 6px !important; color: #f2ead8 !important; padding: 0 12px !important; } select { font-family: Barlow, sans-serif; }
@@ -122,6 +136,8 @@ select, input { min-height: 44px; font-size: 16px !important; background: #16140
   .bb-draft > div:first-child { margin: 0 0 8px !important; padding: 0 !important; } .bb-draft > div:first-child > div:first-child, .bb-draft > div:first-child > div:last-child > div:nth-child(2) { display: none !important; } .bb-draft:has(.bb-chips .on) > div:first-child { display: none !important; } .bb-money { margin-bottom: 8px; }
   .bb-draft [style*="100 plays"], .bb-count { display: none; }
   .bb-cards { grid-template-columns: 1fr !important; } .bb-card { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 11px; align-items: center; height: 68px; padding: 0 10px 0 0; text-align: left; box-sizing: border-box; } .bb-card .bb-pic { grid-row: 1 / 3; height: 64px; position: static; } .bb-card h3 { grid-area: 1 / 2; margin: 6px 0 0; font-size: 18px; align-self: end; } .bb-card .bb-meta { grid-area: 2 / 2; align-self: start; margin: 0 0 6px; } .bb-card .bb-role { display: none; } .bb-card .bb-p { display: none; } .bb-card .bb-cost { top: 8px; right: 10px; font-size: 20px; } .bb-card > div:not(.bb-pic) { display: none !important; } .bb-card.in::after { content: 'TAP TO REMOVE'; position: absolute; right: 10px; bottom: 7px; font: 600 13px Oswald, sans-serif; color: #e7c75a; }
+  .bb-filt { display: block; flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: #3a342b; color: #f2ead8; font-size: 15px; font-weight: 600; } div:has(> .bb-filt):not(.bb-open) > select { display: none; } div:has(> div > .bb-filt) { flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; align-items: center; margin-bottom: 8px !important; } div:has(> div > .bb-filt) > div { margin: 0 !important; padding: 0 !important; } div:has(> div > .bb-filt) > div:has(input) { flex: 1 1 200px !important; } div:has(> .bb-filt).bb-open { flex: 1 1 100%; } .bb-left small { display: none !important; } .bb-left b::after { content: ' LEFT'; font-size: 16px; color: #c9c2b0; } .bb-avg { font-size: 14px !important; }
+  .bb-rest { display: flex; align-items: center; gap: 10px; margin-left: auto; } .bb-rest button { margin: 0; padding: 0 10px; font-size: 14px; }
   .bb-pos, .bb-sort { display: none; } select { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px !important; } .bb-draft input { flex: 1; width: auto !important; min-height: 40px; }
   .bb-money { flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; } .bb-left { display: flex; align-items: center; gap: 8px; } .bb-left b { font-size: 34px; } .bb-mid { order: 3; flex: 1 1 100%; } .bb-avg { margin-left: auto; font-size: 16px; } .bb-go { margin-left: auto; min-height: 48px; padding: 0 18px; font-size: 19px; } .bb-chips { margin-top: 7px; } .bb-pic { height: 104px; }
 }

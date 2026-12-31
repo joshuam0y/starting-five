@@ -179,20 +179,26 @@
       main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
         <div class="mt2-acts">${hard ? '<button type="button" class="btn btn-gold btn-big" data-again>PLAY ANOTHER</button>' : dd && !dd.done && !past ? '<a class="btn btn-gold btn-big" href="#/daily">AUCTION DAILY</a>' : ''}<button type="button" class="btn${hard || (dd && !dd.done && !past) ? '' : ' btn-gold'} btn-big" data-share>SHARE</button></div>
         <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div>
-        ${!hard && !past ? '<p class="mt2-day" id="mtDay"></p>' : ''}</div>`;
+        ${hard ? '' : `<p class="mt2-day" id="mtDay">${past ? mine() : ''}</p>`}</div>`;
       if (!hard && !past) day();
       UI.$('[data-share]', main).addEventListener('click', () => UI.copy(text, 'Copied. Paste it to a friend.'));
       const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', () => { put(HARD, null); play(app, 'hard'); window.scrollTo(0, 0); });
       if (S.g.length) rows(); else listEl.innerHTML = '';
       if (fresh) { if (ok) party(); if (ok && window.SFX && window.SFX.win) { try { window.SFX.win(); } catch (e) { /* no sound */ } } window.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
+    // when the next player comes (midnight Pacific), and your own numbers
+    function mine() {
+      const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }).split(':').map(Number), left = 1440 - (h % 24) * 60 - m;
+      const l = Object.values(all()).filter(s => s && s.fin && Array.isArray(s.g)), w = l.filter(won), avg = w.length ? Math.round(10 * w.reduce((a, s) => a + s.g.length, 0) / w.length) / 10 : 0;
+      return (past ? '' : `<span>Next player in <b>${left >= 60 ? Math.floor(left / 60) + 'h ' : ''}${left % 60}m</b></span>`) + (l.length > 1 ? `<span>You solved <b>${w.length} of ${l.length}</b></span>${avg ? `<span>Your average <b>${avg}</b></span>` : ''}` : '');
+    }
     // how everybody did today, and a way to keep the streak
     function day() {
       const el = UI.$('#mtDay', main), join = () => { if (UI.profile && !UI.profile.account()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-small'; b.textContent = 'SIGN IN TO KEEP YOUR STREAK'; b.addEventListener('click', () => UI.profile.open()); el.appendChild(b); } };
-      join(); if (!UI.profile || !UI.profile.rpc) return;
+      el.innerHTML = mine(); join(); if (!UI.profile || !UI.profile.rpc) return;
       report(n).catch(() => {}).then(() => UI.profile.rpc('mantle_stats', { p_day: today(), p_gid: UI.guestId ? UI.guestId() : null })).then(d => {
         if (!d || !(d.played > 1) || !el.isConnected) return;
-        el.innerHTML = [`<b>${d.played}</b> played today`, `<b>${Math.round(100 * d.won / d.played)}%</b> got him`, d.avg != null ? `<b>${+d.avg}</b> guesses on average` : '', S.fin === 'won' ? `You beat <b>${Math.round(100 * d.beat / (d.played - 1))}%</b>` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join(''); join();
+        el.innerHTML = [`<b>${d.played}</b> played today`, `<b>${Math.round(100 * d.won / d.played)}%</b> got him`, d.avg != null ? `<b>${+d.avg}</b> guesses on average` : '', S.fin === 'won' ? `You beat <b>${Math.round(100 * d.beat / (d.played - 1))}%</b>` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('') + mine(); join();
       }).catch(() => { /* offline: the result still shows */ });
     }
     more.innerHTML = (hard || past ? '<a class="btn btn-small" href="#/mantle">TODAY</a>' : '') + (now && !past ? '<a class="btn btn-small" href="#/mantle/past">PAST</a>' : '') + (hard ? '' : '<a class="btn btn-small" href="#/mantle/hard">HARD</a>') + '<button type="button" class="btn btn-small" data-how aria-label="How to play">?</button>';

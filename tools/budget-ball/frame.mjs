@@ -93,7 +93,7 @@ const Paged = ({ children, k, onEnd }) => {
       n.querySelectorAll(".bb-card,.atom,tr,button,img,select,input,div,p,span,h2,h3").forEach((e) => {
         const p = e.parentElement.closest(".bb-card,.atom,tr,button"); if (p && n.contains(p)) return;
         const own = e.matches(".bb-card,.atom,tr,button,img,select,input") || [...e.childNodes].some((x) => x.nodeType === 3 && x.nodeValue.trim()); if (!own) return;
-        const r = e.getBoundingClientRect(); if (r.height > 0 && r.height < H * 0.9) bits.push([r.top - top, r.bottom - top]);
+        const r = e.getBoundingClientRect(); if (r.height > 0 && r.height <= H) bits.push([r.top - top, r.bottom - top]);
       });
       const out = [0]; let s = 0;
       while (all - s > H + 2 && out.length < 80) { let e = s + H, moved = true; while (moved) { moved = false; for (const [a, b] of bits) if (a < e - 0.5 && b > e + 0.5 && a > s + 30) { e = a; moved = true; } } if (e <= s + 30) e = s + H; e = Math.floor(e); out.push(e); s = e; }
