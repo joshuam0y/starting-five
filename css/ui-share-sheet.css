@@ -136,3 +136,4 @@ a.dsh-day:active { transform: translateY(3px); border-bottom-width: 1px; margin-
 .dsh-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 @media (max-width: 480px) { .dsh-top { padding: 16px; } .dsh-top .dsh-row { flex-direction: column; } .dsh-top .dsh-row > * { flex: none; } }
 @media (prefers-reduced-motion: reduce) { .dsh *, .dsh { animation: none !important; transition: none !important; } }
+.dsh-tier, .dsh-mile, .dsh-num, .dsh-skip, .dsh-res .rk-fc i.ch-ovr { font-weight: 600; }

@@ -1,0 +1,171 @@
+/* The brand: the daily play screen's look on every page. Tight Oswald, plain Barlow labels, soft corners, solid gold, the gold 5 ball.
+   Loaded after the older files and before css/ui-auction.css, which is the play screen itself. */
+/* wide letter spacing, calmed */
+.wm-assoc, .nm-k, .conf-label, .hh-k, .hh-stats small, .hh-last small, .play-next small, .sim-more summary, .ticker b, .tt-ovr small, .ct-k,
+.field span, .tc-ovr small, .th-kicker, .th-stats small, .pc-team, .pc-bio small, .pc-status small, .pc-ovr small, .ag-head, .sb-k, .tabs a, .lc-head,
+.b-round-name, .ch-k, .ch-you, .slot-n, .sim-title, .ev-head, .ts-filters button, .conf-label small, .ts-ovr small, .tm-box h3, .tm-mk em,
+.tm-rk small, .ts-start-k, .fr-chem-n small, .fr-chem-n span, .nm-more, .app-ver, .fs-k, .nm-tab, .app-soc a, .ft-k, .ft-group, .ft-pick-yr small,
+.ft-cba b, .ft-stat small, .ft-ask small, .ft-reply b, .ft-ord-p em, .rs-k, .rs-game small, .mo-k, .cal-k, .cal-ev em, .cal-flag b, .wy-wl small,
+.hub-links a, .hub-news .sec-sub a, .as-gk, .gs-k, .gd-k, .gd-body h3, .po-hk, .po-cb small, .pb-h, .pb-h small, .pb-champ b, .pi-head b, .pi-ch,
+.sp-top-bar, .sp-tm small, .sp-h, .pc-k, .pc-you, .pc-mvp small, .aw-top, .aw-kick, .aw-chips span, .aw-stats small, .aw-yours, .aw-fin-h, .aw-tm-pos,
+.aw-link b, .rt-kick, .rt-tr-stats small, .rt-mine, .rt-hofcard-k, .sc-title small, .sc-tabs a, .sc-f > span, .sc-seg button, .sc-seg a, .sc-lc-h,
+.sc-lc-h small, .sc-pgn, .sc-roy-h, .sc-my-name small, .sc-my-stats span, .rt-more > summary, .as-hero-k, .as-hero-s, .as-days a b, .as-win-t small,
+.as-game-k, .as-sb > i, .as-det summary, .as-round h4, .as-adv, .pin-head b, .pin-tag, .pin-ch, .pin-k, .pin-sc small, .pin-sum em, .lot-k, .ic-k,
+.cup-g h3, .cup-gl summary, .cup-col h4, .cup-champ small, .asr-hero small, .asr-conf h3, .asr-k, .asr-in em, .asr-days b, .rv-hero small, .xp-list em,
+.rv-list small, .frn-hero small, .frn-card h4, .cl-wk span, .cal-full, .rv-means b, .lv-k, .lv-ck, .cm-h4, .fd-clock-k, .lv-run, .lv-sub,
+.lv-story-g small, .ct-banner, .ct-hint, .ct-cl span, .ct-stage.ct-3d-wait::after,
+.ch-hero-k, .ch-step-k, .ch-top-k, .ch-wheel-k, .ch-res-k, .ch-sim-k, .ch-sub, .ch-chip small, .ch-slot-e, .ch-rcard small, .ch-load,
+.ch-awards li small, .ch-leaders h4, .ch-stand h4, .ch-logbox summary, .ch-odds-g small, .ch-score small, .ch-go-i, .vs-side-h small, .ch-fit-k,
+.ch-fit-slots li i, .vs-score-t small, .vs-g-n, .vs-join input, .vs-bubble small, .vs-chat-h, .vs-gbox summary, .vs-rival-mini span, .ch-cap-h span,
+.vs-rstats small, .in-k, .in-skip, .vs-side ol li.vs-bench-1::before, .vs-tbl tr.vs-bench-row td, .pf-chip small, .pf-card-k, .pf-h, .vs-bans small,
+.vs-spec, .vs-auc-bid small, .vs-auc-pool small, .vs-auc-log small, .rk-tbl th, .rk-score small, .rk-card small, .rk-det summary,
+.auc-info small, .auc-price small, .auc-who small, .auc-amt small, .auc-log small, .auc-side.holds .auc-who::after, .auc-slots li.empty, .auc-more,
+.rv-k, .vs-rulesbox b, .vs-dc-box small, .rk-elo small, .lb-sub, .lb-elo small, .lb-st small, .lb-most small, .rk-tour-b small, .rk-theme small,
+.rk-theme.lock b, .auc-think, .rk-avtop, .rk-pop-m, .wh-k, .auc-turn, .vs-join input::placeholder, .rk-tier, .rk-skip, .rk-spec-i, .dy-k, .dy-tk,
+.dy-mine small, .dy-how, .dy-meta, .dy-h, .dy-beat-res, .dy-h3, .vs-code, .tour-ex span small, .tour-ex em small, .any-slot.empty span,
+.any-go label span, .tour-score small, .ch-more > summary, .rk-fpc .rk-fof, .dy-sq-k, .vs-det > summary, .auc-sold-k, .dy-live,
+.sm-hero small, .pk-head small, .sm-continue small, .sm-main small, .sm-main em, .pk-league-b label, .ss-k, .ss-grid h4, .ss-aw small, .pf-tier,
+.ss-chips span, .cb-join input, .cb-code, .tn-pass-k, .tn-col-k, .tn-champ-k, .tn-mvp small, .hs-code span, .hs-code b, .hs-pl li small, .hs-cat-k,
+.hs-used small, .hs-how summary, .vx-qcard small, .vx-rank-mid small, .vx-cmp > div small, .vx-rv-hint, .vx-playbig, .vx-fx-in small, .vx-fx-tap,
+.vx-t-count, .vx-lg-h b, .vx-sp-h, .rk-sum small, .rk-deal small, .rk-hit small, .rk-ovl small, .fr-subnav a, .fr-building-k, .fr-hero-k, .fr-slider-l,
+.fr-seg button, .fr-stats3 small, .fr-coach-k, .fr-news-date, .fr-aw-k, .fr-aw-gname, .fr-season-c small, .fr-season-a small, .fr-season-go,
+.fr-lead-k, .fr-hof-k, .frr-toggle button b, .frr-head, .frr-sec, .fr-mintotal small, .frc-head span, .frr-leave-k, .frr-dnp, .ftx-sal-top .ftx-ok,
+.ftx-blk .ftx-tag, .fin-lines small, .pk-team, .pk-cell small, .pk-ovr small, .pk-tabs a, .pk-gsum small, .pk-ghead, .pk-tends .pk-ghead small,
+.cmp-sugg small, .cmp-tm, .cmp-ovr small, .cmp-sec, .cmp-l, .fa-big small, .fa-stat small, .fa-mark span, .fa-h3, .fa-ask small, .fa-reply b,
+.fa-offer-head b, .fa-sl-label span, .fa-total small, .fa-auto > b, .fa-table th, .fa-needs-h b, .rs-cap small { letter-spacing: .03em; }
+/* and the middle ones */
+.mainnav > a, .navmore summary, .userchip small, .navmore-list a, .loading, .sec-head h2, .btn, .more, .badge, .hh-last span, .play-note, .pending,
+.tt-city, .tc-city, .th-name span, .gl-box, .pc-name span, .stats th, .stand th, .lc-top-name small, .ch-mvp, .empty-title, .ev-side-h, .wm-assoc,
+.ts-nm small, .ts-tag, .tm-box h3 small, .ts-filters button, .next-btn, .watch-btn, .fs-btn, .fs-opt, .navmore-list a.nm-tile, .navmore-list a.nm-s,
+.navmore-list a.nm-i, .ft-up, .ft-down, .ft-ovr small, .ft-pk, .ft-sum-team b, .sim-btns .sim-next, .cal-cd, .cal-ev small, .wy-k, .wy-head small,
+.nbadge, .hn small, .fr-news-date .nbadge, .gs-sw, .gs-seg button, .gs-fixed, .gd-head, .po-ctl .po-b, .pi-l, .pi-box, .sp-h small, .sp-gk b,
+.sp-lead thead th, .sp-lead tbody th, .aw-votes, .aw-fp small, .aw-tm-v, .aw-tm-v small, .aw-years, .aw-stats small, .rt-hof, .rt-thanks b, .sc-won,
+.sc-my-stats span, .sc-seg button, .sc-seg a, .as-miss, .as-soon b, .as-days a b, .pin-h, .pin-n small, .pin-box, .sim-btns .sim-watch, .cup-h,
+.cup-tab th, .cup-q, .cup-m > small, .cup-champ b, .rv-fx li, .rv-nums, .xp-bar, .cl-m b, .cl-m small, .cl-months a, .cl-n em, .cl-f, .cl-cup,
+.rv-alts b, .lv-clock b, .lv-box-h, .cm-tabs a, .cm-log small, .fd-counts span, .lv-wp, .lv-hint, .lv-follow, .lv-view, .ct-tm b, .ct-clk b, .ct-sub,
+.ct-ptab, .ct-bx th, .ct-pscore, .ct-pclose, .ct-bonus, .ch-seg-b b, .ch-chip, .ch-rcard b, .ch-series li small, .ch-tag, .ch-line small,
+.ch-po small, .ch-real-line small, .ch-pl-b small .ch-real i, .vs-clock, .ch-fit-w, .ch-fit-parts li b, .vs-tbl th, .vs-timer span,
+.vs-react button.word, .vs-bubble.word b, .btn-share, .vs-chat-btn, .vs-chat-list li small, .in-n small, .ch-grades .gr u, .pf-on, .vs-ban i, .rk-tag,
+.rk-how-t b, .vs-fr, .rv-front small, .rv-to i, .vs-det > summary em, .tc-t, .vs-rd b, .vs-rd:not(:disabled).on b::after, .auc-broke b, .auc-maxline,
+.apc small, .apc em, .atm-m small, .lb-vs, .lb-h2h, .rk-cnt, .rk-wait, .rk-rejoin, .tn-adv, .rk-pct, .tier, .rk-promo, .rk-rk-i small,
+.rk-mine-t small, .rk-mine-s, .rk-streak, .hist summary small, .rk-search input, .lb-gap, .pf-pick small, .pf-avhov small, .rk-stat,
+.rk-std, .rk-pop-s, .dh-m, .wh-wheel span, .rk-fc em, .rk-fc u, .dh-key, .auc-stage > .auc-card .auc-price small, .dy-rules span, .dy-beat,
+.dy-past select, .auc-pop, .any-k, .tour-btns i, .tour-scale span, .any-on, .sm-continue b, .sm-card b, .pk-ideas button, .pk-league summary, .ss-t th,
+.pk-league-link, .pf-tabs button, .ss-pn em, .ss-sts i, .auc-info .auc-rt small, .dl-top .ch-top-k, .cb-code small, .tn-col-k small, .tn-path li span,
+.tn-ai, .tn-cpu-t, .tn-seat small, .tn-pill, .tn-mvp span, .tn-mvp-tag, .hs-who, .hs-pop span, .hs-pts, .dy-hol, .vx-brand, .vc-stats u, .vc-tag,
+.vx-hero h2, .vx-pack-art b, .vx-tour small, .vx-clock b, .vx-po-in > small, .vx-po-tap, .vc-pv small, .vx-bundle small, .vx-sel small, .vx-sf-n,
+.vx-lbl, .vx-picks small, .vx-rv-name, .vx-picks-big small, .vx-rm-t small, .vx-play-links a:not(.vx-btn), .vx-more, .vx-chal-t > b, .vx-fx-stats u,
+.vx-tour2 h3, .vx-t-help, .vx-t-q b, .vx-t-res, .vx-t-mc small, .vx-lg-done, .vx-info .vx-tip, .vx-bal, .rk-pk, .rk-act button, .rk-ovl,
+.frr-styd > summary, .frc-d > summary, .frc-d > summary small, .fr-subnav a, .fr-slider-ends, .fr-mintotal, .fr-mood-word,
+.fr-cap-mark em, .fr-cap-mark small, .fr-chips a, .fr-tx-date, .fr-titles small, .fr-stats3 small, .frr-styles button b, .frr-state b,
+.frr-row.ina .frr-slot, .frc-key, .ftx-sal-top > b, .ftx-yes, .fin-st, .fin-tag, .rc-chips a, .rc-card small, .pk-name span, .pk-cell b span,
+.pk-badge, .pk-tname, .pk-tabs a, .cmp-vs, .cmp-sec span, .fa-chip b, .fa-check, .fa-tag, .fa-dec em, .fa-npos h4, .fa-npos em, .fa-fitb,
+.mo-hold.mo-hint::after { letter-spacing: .015em; }
+/* small tags */
+.badge-inj, .badge-dim, .ts-tag, .badge-hurt, .badge-form, .ft-badge, .fd-counts span, .ct-chip, .ct-ptab, .ch-chip, .ch-team, .auc-slots li.empty,
+.tc-t, .tier, .dy-rules span, .ss-chips span, .hs-stage, .fr-aw-chip, .pk-badge, .fa-chip, .badge, .rt-badge, .rt-hof, .rt-mine, .gl-cup, .ct-bonus,
+.ch-grades .gr, .pf-chip, .tn-ai, .tn-mvp-tag, .vx-brand small, .vx-badge, .vx-bundle em, .gc-tag, .fr-moodchip, .fin-st, .fin-tag, .gl-box,
+.rs-game small, .cal-ev em, .aw-chips span, .pin-tag, .rv-fx li, .lv-follow, .ch-tag, .ch-go-i, .vs-rival-log span, .rk-tag, .dh-m, .tour-scale span,
+.rk-pk, .ftx-blk .ftx-tag, .pk-chip, .fa-tag, .fa-fitb { border-radius: 5px; }
+/* buttons, inputs and tabs */
+.tabs a, .ts-filters button, .ts-x, .exp-form input[type="color"], .watch-btn, .fs-btn, .hub-links a, .hn a, .gd-x, .sp-x, .sc-tabs,
+.sc-f select, .sc-f input, .as-days a, .sim-btns .sim-watch, .rv-list a, .frn-pick a, .fd-filters input, .ch-seg-b,
+.ch-filters select, .ch-filters input, .pf-add input, .rk-search input, .rk-report-b select, .rk-tour-b, .dy-past select, .auc-sold-b, .pk-slot.on,
+.pk-ideas button, .pk-find input, .pk-find select, .pk-league-b select, .pf-tabs button, .pk-filt select, .rk-act button, .fr-seg button,
+.frr-styles button, .rc-chips a, .userchip a, .navmore-list a, .btn, .field input, .field select, .rename input, .any-find input, .next-btn,
+.inf-form input, .inf-form textarea, .cb input, .tn-pill select, .fr-slider input[type=range], .frr-min input, .tour-btns i { border-radius: 6px; }
+/* panels */
+.note, .hub-head, .hh-last, .play-next, .ticker, .pending, .team-tile, .tt-ovr, .confirm-inner, .team-card, .team-hero, .prow, .glist li, .pcard,
+.agroup, .awards li, .tscroll, .stand.mini, .scoreboard, .pbp, .leader-card, .series, .champ, .slot, .slot-more-list, .empty, .news li, .sim-box,
+.ev-box, .ev-list li, .ts-box, .ts-roster, .ps-list, .tm-box, .ts-start, .share-prev, .fr-chem, .ex-row, .fs-list, .navmore-list a.nm-tile, .ft-item,
+.ft-deal, .ft-answer, .ft-side-head, .ft-find, .ft-offer, .ft-farow, .ft-reply, .ft-news, .ft-clock, .ft-order, .res-strip, .moment, .cal, .wyws,
+.wy-g, .nb-mine, .as-p, .gs-card, .gd-box, .po-hero, .po-you, .po-cb, .pb-card, .pb-champ, .pi, .pi-g, .sp-g, .po-champ, .pc-mvp, .aw-card, .aw-win,
+.aw-stats div, .aw-tm, .aw-link, .sc-hero, .sc-seg, .sc-won, .sc-lc, .sc-roy, .sc-my, .as-hero, .as-win, .as-game, .as-roster, .as-match, .as-shooter,
+.as-dunker, .as-soon, .pin, .pin-you, .pin-g, .lot-row, .ic-box, .ic-prev, .ic-tile, .cup-g, .cup-m, .asr-days li, .xp-list label, .frr-sim, .frn-card,
+.cl-d, .cl-d.today, .lv-board, .lv-clock, .lv-last, .lv-final, .cm-edit, .cm-side, .cm-assets, .cm-summary, .fd-clock, .fd-done, .lv-story, .lv-view,
+.ch-step, .ch-past-i, .ch-slot, .ch-ovr, .ch-ready, .ch-pl, .ch-wheel, .ch-landed, .ch-clock, .ch-feed li, .ch-board li, .ch-sim, .ch-res,
+.ch-series li, .ch-card, .ch-best li, .ch-awards li, .ch-leaders li, .ch-stand li, .ch-moves li, .ch-logbox, .ch-odds, .ch-score, .vs-side, .vs-res,
+.vs-win, .ch-fit, .ch-fit-slots li, .vs-score-t, .vs-glist li, .vs-net, .vs-timer, .vs-react, .vs-chat-list li.mine span, .vs-rival, .ch-cap, .t20-yr,
+#vsBSort, .pf-card, .pf-friends li, .vs-ban, .rkn, .rk-score, .rk-card, .rk-lineup span, .rk-how, .auc-card, .auc-side, .auc-amt, .tc-ar, .vs-dock-in,
+.vs-rd, .auc-broke, .vs-rulesbox, .apc, .atm, .vs-dc-box, .rk-elo, .lb-card, .pf-av.logo, .pf-pick, .rk-mine, .hist, .pf-av.rank, .rk-theme, .pr-i,
+.vs-theme, .rk-avbox, .dh-s, .auc-turn, .rk-fc, .dy-hero, .fr-five, .dy-beat, .vs-code, .tour-ex, .any-team, .sm-continue, .sm-card, .pk-slot,
+.pk-league, .pk-go, .ss-card, .ss-grid section, .pk-league-link, .pf-riv-r, .tn-pass, .tn-match, .tn-roster, .tn-champ, .tn-champ-five li, .tn-cpu-c,
+.tn-mvp, .hs-card, .vx-tb, .vx-tf, .rk-head, .rk-sum > div, .rk-row, .rk-done, .rk-ovl, .fr-hero, .fr-panel, .fr-stats3 > div, .fr-b-2w, .fr-b-gl,
+.fr-b-tr, .fr-b-opt, .fr-mintotal, .fr-gl-list, .fr-mood, .fr-coach, .fr-cap, .fr-news, .fr-txlist, .fr-tx-type, .fr-aw, .fr-season, .fr-titles span,
+.fr-lead, .fr-hof-card, .fr-jt, .fr-jersey, .frr-toggle, .frr-sec, .frr-list, .frc, .frr-leave-box, .ftx-verdict, .fin-lines, .rc-card, .rc-list,
+.pk-card, .pk-cells, .pk-gstrip, .pk-group, .pk-trophy, .cmp, .fa-cap, .fa-big, .fa-stat, .fa-check, .fa-row, .fa-reply, .fa-verdict, .fa-dec,
+.fa-auto, .fa-news, .fa-tablewrap, .fa-needs, .fa-npos, .rs-cap > div, .ftd-range, .ft-cba, .gs-seg, .gs-fixed, .pc-you, .as-rack, .asr-n, .k-t,
+.ch-fit-w, .auc-wait, .rk-promo, .vs-fr.ok, .any-slot, .tour-score span, .ss-dots i, .tn-locked li, .hs-code, .hs-pl li, .hs-used span, .frr-drop,
+.fa-legend i { border-radius: 10px; }
+/* small shapes */
+code, .ps-in, .fs-opt, .gd-spot, .gd-keys kbd, .aw-fh .hs, .rt-tribute, .rt-tr-stats div, .rt-team, .rt-thanks, .rt-row-hs, .rt-hofcard,
+.rt-more > summary, .ct-clk, .ct-banner, .ct-en, .ct-sc, .ct-enb, .ch-rcard, .vs-sortv, .vs-swap li[data-sw], .ch-paid, .auc-pop, .tn-seat, .tn-pips u,
+.dot, .vx-q, .gc-pts, .vx-pips i, .vx-hunt-card, .vx-pw, .vx-tdots i, .fr-building, .fr-mood-bar, .fr-cap-track, .fr-cap-track > i, .frc-track,
+.frr-step, .ftx-meter, .fa-track, .mo-skel i { border-radius: 5px; }
+/* gold strip on the bottom of a round panel, gone */
+.hub-head, .team-hero, .pcard, .scoreboard, .lc-head, .champ, .ft-deal, .ft-capbar, .aw-photo, .sc-hero, .sc-lc-h, .sc-roy-h, .lv-board, .ct-wrap,
+.rk-head, .pk-card, .fa-cap { border-bottom: 1px solid var(--line); }
+/* gold strip on the left of a round panel, gone */
+.pc-bio div, .navmore-list a.nm-tile, .res-strip, .po-hero, .po-cb, .aw-link, .rt-tribute, .rt-thanks, .as-hero, .pin-you, .rv-alts div, .rv-means,
+.lv-last, .fd-clock, .ct-card, .ct-sub, .ch-res-banner, .vs-rival, .sm-card, .rk-row, .fr-hero, .frc, .fa-needs { border-left: 1px solid var(--line); }
+/* gold strip on the top of a round panel, gone */
+.confirm-inner, .sim-box, .ev-box, .ts-box, .tm-box, .ft-offer, .wyws, .gs-card, .gd-card, .gd-box, .po-champ, .aw-card, .rt-hofcard, .cm-edit,
+.t20-yr, .pf-card, .frr-leave-box, .pk-group { border-top: 1px solid var(--line); }
+
+/* ---------- the gold 5 ball ---------- */
+.wordmark { align-items: center; gap: 7px; font-weight: 600; letter-spacing: .01em; }
+.wordmark::before { content: ''; flex: none; width: 36px; height: 36px; border-radius: 8px; background: url(../assets/favicon-96.png) center / cover; }
+.wm-2k, .wm-assoc { font-size: 25px; letter-spacing: .01em; }
+.mm-brand { align-items: center; gap: 0 16px; font-weight: 600; }
+.mm-brand::before { content: ''; flex: none; width: clamp(60px, 7vw, 96px); aspect-ratio: 1; border-radius: 18%; background: url(../assets/icon-192.png) center / cover; }
+.mm-2k, .mm-a { font-size: clamp(46px, 6.4vw, 88px); letter-spacing: 0; }
+.loading::before { content: ''; display: block; width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 14px; background: url(../assets/icon-192.png) center / cover; animation: brPulse 1.4s ease-in-out infinite; }
+@keyframes brPulse { 50% { opacity: .55; transform: scale(.95); } }
+
+/* ---------- lettering ---------- */
+.sec-head h2, .hh-name, .th-name, .tc-team, .pc-name, .ch-t, .empty-title, .sim-title, .ft-t, .mo-t, .gd-t, .aw-title, .aw-name, .sc-title h2, .as-hero h1, .lot-t, .ic-t,
+.cup-h, .asr-hero h2, .rv-hero h2, .frn-hero h1, .ch-hero-t, .ch-top-t, .ch-landed-t, .ch-sim-t, .ch-res-t, .vs-win h1, .vs-next h1, .t20-yr h3, .vs-dc-box h2, .rk-tour-b h2,
+.dy-t, .dy-h3, .sm-hero h1, .pk-head h1, .ss-big, .hs-cat, .fr-building-t, .fr-hero-t, .fr-coach-n, .frr-leave-t, .pk-name, .fa-verdict, .slot-name, .home-guide h1, .home-guide h2,
+.lb-n, .app h1, .mtile .mt-l, .tabs a, .btn, .sm-card b, .sm-main b, .rk-how-t b { font-weight: 600; letter-spacing: .01em; }
+.mt-s, .mtile.mt-hot .mt-s, .mm-k, .field span, .dy-k, .dy-tk, .dy-meta, .dy-rules span, .ch-hero-k, .ch-step-k, .sm-hero small, .pk-head small, .rk-k, .conf-label,
+.mm-join label, .mm-more span, .nm-k, .userchip small, .stats th, .stand th { font-family: var(--body); font-weight: 600; letter-spacing: .02em; }
+.mm-k, .mm .mm-k { font-size: 15px; margin-top: 10px; color: var(--text2); }
+.mm .mm-grid .mt-s, .mm .mm-grid .mt-hero .mt-s, .mm .mm-grid .mt-tn .mt-s { font-size: 14px; letter-spacing: .01em; color: var(--text2); }
+.mm .mm-grid .mt-daily .mt-s { color: var(--gold2); }
+
+/* ---------- buttons: solid, like BID and PASS ---------- */
+.btn { border: 0; border-radius: 6px; padding: 10px 18px; background: var(--n393634); color: var(--text); }
+.btn:hover:not(:disabled) { background: var(--n46433c); color: var(--text); }
+.btn-small { padding: 9px 14px; font-size: 14px; }
+.btn-big { font-size: 20px; padding: 16px 26px; }
+.btn-gold, .btn.on, .btn-gold:hover:not(:disabled), .btn.on:hover:not(:disabled) { background: #d4af37; color: #16140f; }
+.btn-gold:hover:not(:disabled), .btn.on:hover:not(:disabled) { background: #e7c75a; }
+.mtile .mt-cta { border: 0; border-radius: 6px; padding: 11px 22px; background: #d4af37; color: #16140f; font-weight: 600; font-size: 17px; letter-spacing: .01em; }
+.mtile.mt-feat:hover .mt-cta { background: #e7c75a; color: #16140f; }
+.mtile .mt-tag { border-radius: 6px; font: 700 12px/1.2 var(--body); letter-spacing: .01em; }
+
+/* ---------- panels ---------- */
+.mtile { border-radius: 10px; }
+.mm-grid .mtile { border: 2px solid var(--line); }
+.mm-grid .mtile.mt-daily, .mm-grid a.mtile[href="#/daily"] { border: 3px solid var(--gold); box-shadow: none; }
+.dy-hero { border: 3px solid var(--gold); }
+.dy-rules span { padding: 6px 12px; }
+.tabs { gap: 6px; }
+.tscroll { border-radius: 10px; }
+.toast { border-radius: 8px; }
+.pf-chip, .gd-help-btn { letter-spacing: .01em; }
+.mm-join input { border-radius: 6px; }
+@media (max-width: 600px) {
+  .wordmark { gap: 6px; } .wordmark::before { width: 30px; height: 30px; border-radius: 7px; }
+  .wm-2k, .wm-assoc { font-size: 20px; }
+  .mm-brand { gap: 0 9px; flex-wrap: nowrap; } .mm-brand::before { width: 50px; }
+  .mm-2k, .mm-a { font-size: min(11.4vw, 46px); }
+}
+@media (max-width: 350px) { .wordmark::before { display: none; } }
+@media (max-width: 900px) { .btn { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .loading::before { animation: none; } }
+.sm-main, .sm-card { border-radius: 10px; } .sm-main em { border-radius: 6px; } .sm-main small { font-family: var(--body); font-weight: 600; letter-spacing: .01em; }
+.pf-chip b, .userchip b, .dy-h, .ch-logbox summary, .rk-det summary { letter-spacing: .01em; }
+.tt-ovr b, .ov, .ovr, .ch-ovr { border-radius: 5px; }
+/* the holiday pill sits under the bar, never on the links */
+@media (min-width: 601px) { body:not(.no-assoc-nav) .hol-pill { top: calc(var(--tb-h, var(--top-h, 60px)) + 6px); } }
