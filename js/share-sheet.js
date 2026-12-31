@@ -9,7 +9,7 @@
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const kit = () => UI.ranked.dayKit;
   const phone = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-  const POP = '"Lilita One", Oswald, Impact, sans-serif', BODY = 'Barlow, Arial, sans-serif';
+  const POP = 'Oswald, Impact, sans-serif', BODY = 'Barlow, Arial, sans-serif';
 
   const svg = (d, fill) => `<svg class="dsh-i" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const I = SH.icons = {
@@ -20,7 +20,7 @@
     x: svg('<path d="M5 5l14 14M19 5L5 19"/>')
   };
   // one colour for each ten points, the same steps as the share squares
-  SH.color = o => o >= 90 ? '#9b7bff' : o >= 80 ? '#4db5ff' : o >= 70 ? '#2ec4b6' : o >= 60 ? '#ffc83d' : '#ff7a59';
+  SH.color = o => o >= 90 ? '#f3cf5e' : o >= 80 ? '#d4af37' : o >= 70 ? '#c9c2b0' : o >= 60 ? '#948d7e' : '#d0605c';
   SH.shared = day => put(SHARED, day);
 
   // ---------- the send button: run() is called straight from the tap, because phones only open their share menu there ----------
@@ -50,49 +50,47 @@
   function cardCanvas(o, im) {
     const c = document.createElement('canvas'), W = 1080, H = 1350, F = 1030; c.width = W; c.height = H;
     const g = c.getContext('2d'); if (!g) return null;
-    // the night
-    let gr = g.createLinearGradient(0, 0, 0, F); gr.addColorStop(0, '#1b1630'); gr.addColorStop(.6, '#2f2654'); gr.addColorStop(1, '#5a4384'); g.fillStyle = gr; g.fillRect(0, 0, W, F);
-    for (let i = 0; i < 46; i++) { g.globalAlpha = .25 + (i * 37 % 50) / 100; g.fillStyle = '#ffe2b0'; g.beginPath(); g.arc((i * 263 + 71) % W, (i * 149 + 40) % 760, 1.5 + i % 3, 0, 7); g.fill(); }
-    g.globalAlpha = 1;
-    gr = g.createRadialGradient(540, 480, 30, 540, 480, 520); gr.addColorStop(0, 'rgba(255,200,61,.30)'); gr.addColorStop(1, 'rgba(255,200,61,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, F);
+    // the background
+    let gr = g.createLinearGradient(0, 0, 0, F); gr.addColorStop(0, '#16140f'); gr.addColorStop(.6, '#1e1b14'); gr.addColorStop(1, '#2c2822'); g.fillStyle = gr; g.fillRect(0, 0, W, F);
+    gr = g.createRadialGradient(540, 480, 30, 540, 480, 520); gr.addColorStop(0, 'rgba(212,175,55,.30)'); gr.addColorStop(1, 'rgba(212,175,55,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, F);
     // the floor: boards that run away from you, and the arc
-    gr = g.createLinearGradient(0, F, 0, H); gr.addColorStop(0, '#f0b26a'); gr.addColorStop(1, '#c9763a'); g.fillStyle = gr; g.fillRect(0, F, W, H - F);
+    gr = g.createLinearGradient(0, F, 0, H); gr.addColorStop(0, '#24211b'); gr.addColorStop(1, '#16140f'); g.fillStyle = gr; g.fillRect(0, F, W, H - F);
     g.save(); g.beginPath(); g.rect(0, F, W, H - F); g.clip();
-    g.strokeStyle = 'rgba(120,58,24,.28)'; g.lineWidth = 3;
+    g.strokeStyle = 'rgba(242,234,216,.06)'; g.lineWidth = 3;
     for (let x = -12; x <= 12; x++) { g.beginPath(); g.moveTo(540 + x * 62, F); g.lineTo(540 + x * 150, H); g.stroke(); }
-    g.strokeStyle = 'rgba(255,246,230,.75)'; g.lineWidth = 9; g.beginPath(); g.ellipse(540, H + 40, 640, 270, 0, 0, 7); g.stroke();
+    g.strokeStyle = 'rgba(212,175,55,.35)'; g.lineWidth = 9; g.beginPath(); g.ellipse(540, H + 40, 640, 270, 0, 0, 7); g.stroke();
     g.restore();
-    g.fillStyle = '#fff6e6'; g.fillRect(0, F - 5, W, 10);
+    g.fillStyle = '#d4af37'; g.fillRect(0, F - 2, W, 4);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    const shade = (t, x, y, col, edge, d) => { g.fillStyle = edge; g.fillText(t, x, y + d); g.fillStyle = col; g.fillText(t, x, y); };
+    const shade = (t, x, y, col, edge, d) => { g.fillStyle = col; g.fillText(t, x, y); };
     // the name, the day and its theme
-    g.font = '400 70px ' + POP; const tw = g.measureText('STARTING FIVE').width, x0 = 540 + (im ? 52 : 0);
+    g.font = '600 70px ' + POP; const tw = g.measureText('STARTING FIVE').width, x0 = 540 + (im ? 52 : 0);
     if (im) { g.save(); rr(g, x0 - tw / 2 - 108, 52, 88, 88, 24); g.clip(); g.drawImage(im, x0 - tw / 2 - 108, 52, 88, 88); g.restore(); }
-    shade('STARTING FIVE', x0, 120, '#ffc83d', '#c98a10', 5);
-    g.fillStyle = '#c9bfe3'; g.font = '700 42px ' + BODY; g.fillText('DAILY #' + o.n, 540, 196);
-    if (o.title) { fit(g, o.title, '400 $px ' + POP, 60, 940); g.fillStyle = '#fff6e6'; g.fillText(o.title, 540, 266); }
+    shade('STARTING FIVE', x0, 120, '#d4af37', '#8a6f1c', 5);
+    g.fillStyle = '#c9c2b0'; g.font = '700 42px ' + BODY; g.fillText('DAILY #' + o.n, 540, 196);
+    if (o.title) { fit(g, o.title, '600 $px ' + POP, 60, 940); g.fillStyle = '#f2ead8'; g.fillText(o.title, 540, 266); }
     // the percent and the tier
-    const big = o.pct.toFixed(1) + '%'; fit(g, big, '400 $px ' + POP, 300, 960);
-    shade(big, 540, 562, '#ffc83d', '#c98a10', 12);
-    g.fillStyle = '#fff6e6'; g.font = '700 46px ' + BODY; g.fillText('OF A PERFECT FIVE', 540, 640);
+    const big = o.pct.toFixed(1) + '%'; fit(g, big, '600 $px ' + POP, 300, 960);
+    shade(big, 540, 562, '#d4af37', '#8a6f1c', 12);
+    g.fillStyle = '#f2ead8'; g.font = '700 46px ' + BODY; g.fillText('OF A PERFECT FIVE', 540, 640);
     if (o.tier) {
-      g.font = '400 58px ' + POP; const w = g.measureText(o.tier).width + 84;
-      g.fillStyle = '#1f9488'; rr(g, 540 - w / 2, 676, w, 100, 30); g.fill();
-      g.fillStyle = '#2ec4b6'; rr(g, 540 - w / 2, 676, w, 90, 30); g.fill();
-      g.fillStyle = '#1b1630'; g.fillText(o.tier, 540, 742);
+      g.font = '600 58px ' + POP; const w = g.measureText(o.tier).width + 84;
+      g.fillStyle = '#8a6f1c'; rr(g, 540 - w / 2, 676, w, 90, 10); g.fill();
+      g.fillStyle = '#e7c75a'; rr(g, 540 - w / 2, 676, w, 90, 10); g.fill();
+      g.fillStyle = '#16140f'; g.fillText(o.tier, 540, 742);
     }
     // five ratings
     const s = 164, gap = 26, L = (W - 5 * s - 4 * gap) / 2;
     (o.ovrs || []).slice(0, 5).forEach((v, i) => {
       const x = L + i * (s + gap), y = 818;
-      g.fillStyle = SH.color(v); rr(g, x, y, s, s, 32); g.fill();
-      g.save(); g.clip(); g.fillStyle = 'rgba(27,22,48,.32)'; g.fillRect(x, y + s - 14, s, 14); g.restore();
-      g.fillStyle = '#1b1630'; g.font = '400 92px ' + POP; g.fillText(String(v), x + s / 2, y + 108);
+      g.fillStyle = SH.color(v); rr(g, x, y, s, s, 12); g.fill();
+      g.save(); g.clip(); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(x, y + s - 14, s, 14); g.restore();
+      g.fillStyle = '#16140f'; g.font = '600 92px ' + POP; g.fillText(String(v), x + s / 2, y + 108);
     });
     // the dare and where to play
-    g.font = '400 84px ' + POP; g.lineJoin = 'round'; g.strokeStyle = '#1b1630'; g.lineWidth = 18; g.strokeText('CAN YOU BEAT THIS?', 540, 1146); g.fillStyle = '#fff6e6'; g.fillText('CAN YOU BEAT THIS?', 540, 1146);
-    g.fillStyle = '#1b1630'; rr(g, 150, 1196, 780, 100, 34); g.fill();
-    g.fillStyle = '#ffc83d'; g.font = '700 52px ' + BODY; g.fillText('playstartingfive.com/daily', 540, 1264);
+    g.font = '600 84px ' + POP; g.lineJoin = 'round'; g.strokeStyle = '#16140f'; g.lineWidth = 18; g.strokeText('CAN YOU BEAT THIS?', 540, 1146); g.fillStyle = '#f2ead8'; g.fillText('CAN YOU BEAT THIS?', 540, 1146);
+    g.fillStyle = '#16140f'; rr(g, 150, 1196, 780, 100, 10); g.fill();
+    g.fillStyle = '#d4af37'; g.font = '700 52px ' + BODY; g.fillText('playstartingfive.com/daily', 540, 1264);
     return c;
   }
   // the picture is made as soon as the result opens, so the tap can hand it straight to the phone
@@ -102,7 +100,7 @@
     P.draw = more => (P.busy = (async () => {
       Object.assign(o, more || {});
       const f = document.fonts;
-      const fonts = f && f.load ? Promise.all([f.load('400 90px "Lilita One"'), f.load('700 46px Barlow')]).catch(() => {}) : null;
+      const fonts = f && f.load ? Promise.all([f.load('600 90px Oswald'), f.load('700 46px Barlow')]).catch(() => {}) : null;
       const im = await Promise.race([Promise.all([icon(), fonts]).then(r => r[0]), later(3000)]);
       const c = cardCanvas(o, im || null); if (!c) return null;
       const b = await new Promise(r => c.toBlob(r, 'image/png')); if (!b) return null;
@@ -156,7 +154,7 @@
   const random = l => l[Math.floor(Math.random() * l.length)];
   const href = SH.href = t => '#/daily/practice/' + encodeURIComponent(t.key) + '/' + Date.now();
   const dateOf = d => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const HUES = ['#ff7a59', '#2ec4b6', '#9b7bff', '#4db5ff', '#ffc83d'];
+  const HUES = ['#d0605c', '#e7c75a', '#b9b2a2', '#9fb4c7', '#d4af37'];
   const dayCard = (t, up) => `<a class="dsh-day${t.done ? ' done' : ''}${up ? ' up' : ''}" href="${esc(href(t))}" style="--hc:${HUES[t.n % HUES.length]}">
       <span class="dsh-num">#${t.n}</span>
       <span class="dsh-dt"><b>${esc(t.title)}</b><small>${esc(dateOf(t.day))}${up ? ' | PLAY THIS NEXT' : ''}</small></span>

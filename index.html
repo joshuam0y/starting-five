@@ -28,7 +28,7 @@
   <meta name="twitter:description" content="A free basketball game in the browser. Draft five players, play the daily auction, go head to head, or run a franchise from 1946-47 to today.">
   <meta name="twitter:image" content="https://playstartingfive.com/assets/share.jpg">
   <meta name="twitter:image:alt" content="Starting Five. $20. Ten players. Build your five.">
-  <meta name="theme-color" content="#1d1733">
+  <meta name="theme-color" content="#16140f">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,7 +43,7 @@
   <script>
   (function () {
     var KEY = 'sf-theme', root = document.documentElement;
-    function meta(t) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#fbf3e3' : '#1d1733'); }
+    function meta(t) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#ece8dc' : '#16140f'); }
     function get() { var t = ''; try { t = localStorage.getItem(KEY) || ''; } catch (e) {} return t === 'light' ? 'light' : 'dark'; }
     function apply(t) { if (t === 'light') root.dataset.theme = 'light'; else delete root.dataset.theme; meta(t); }
     window.THEME = {
@@ -53,7 +53,7 @@
     apply(get());
   })();
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/ui-features.css">
@@ -71,9 +71,7 @@
   <link rel="stylesheet" href="css/ui-player.css">
   <link rel="stylesheet" href="css/ui-fa.css">
   <link rel="stylesheet" href="css/ui-motion.css">
-  <link rel="stylesheet" href="css/look.css">
   <link rel="stylesheet" href="css/ui-auction.css">
-  <link rel="stylesheet" href="css/ui-home.css">
   <link rel="stylesheet" href="css/ui-share-sheet.css">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8351957055640154" crossorigin="anonymous"></script>
 </head>
@@ -189,7 +187,6 @@
   <script src="js/holidays.js"></script>
   <script src="js/intro-card.js"></script>
   <script src="js/social.js"></script>
-  <script src="js/arena3d.js"></script>
   <script src="js/ui-hub.js"></script>
   <script src="js/ui-season.js"></script>
   <script src="js/ui-sim.js"></script>

@@ -60,50 +60,33 @@
     const latest = UI.saves.latest();
     const engineOk = UI.canPlay();
     const m = latest && latest.meta;
-    // the menu: a living court with today's Daily on it, then one coloured tile for each way to play
-    const dt = (() => { try { return UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; } catch (e) { return null; } })(), th = dt && dt.info;
-    const tile = (href, look, art, label, sub, big) => `<a class="hm-t hm-${look}${big ? ' big' : ''}" href="${engineOk || look === 'sky' ? href : '#/home'}"${engineOk || look === 'sky' ? '' : ' aria-disabled="true"'}><img class="hm-art" src="assets/menu/${art}.webp" alt="" width="320" height="256" loading="lazy" decoding="async"><span class="hm-w"><b>${label}</b><small>${sub}</small></span></a>`;
-    const small = (href, icon, label) => `<a class="hm-s" href="${href}">${UI.icon(icon)}<b>${label}</b></a>`;
+    const cont = m
+      ? UI.tile('#/continue', null, 'CONTINUE', { cls: 'mt-continue', sub: `<span class="mt-team">${UI.logo(m.userTeam, 44)}<span><b>${esc(UI.teamName(m.userTeam))}</b><small>${esc(m.record || '0-0')}${m.year ? ' | ' + esc(UI.seasonLabel(m.year)) : ''}</small></span></span>`, disabled: !engineOk })
+      : UI.tile('#/continue', 'play', 'CONTINUE', { cls: 'mt-continue', sub: 'No saved league yet', disabled: true });
     app.innerHTML = `
-      <section class="mm hm">
-        <div class="hm-hero" id="hmHero">
-          <picture class="hm-still"><source media="(max-width: 700px)" srcset="assets/court-tall.jpg"><img src="assets/court.jpg" alt="Five round players pass a basketball on a court by the water at sunset" fetchpriority="high"></picture>
-          <div class="hm-3d" id="hm3d"></div>
-          <h1 class="hm-logo"><span>STARTING</span> <span>FIVE</span></h1>
-          ${holiday() ? `<div class="mm-holiday hm-hol">${holiday()}</div>` : ''}
-          <div class="hm-day">
-            <small>TODAY'S DAILY${dt && dt.n ? ` <i>${dt.n} DAY STREAK</i>` : ''}</small>
-            <b>${th ? esc(th.title) : 'Build your five'}</b>
-            <p>${dt && dt.done ? 'You played today. See how you did.' : '$20. Ten players. Build your best five.'}</p>
-            <a class="hm-play" href="${engineOk ? '#/daily' : '#/home'}">${dt && dt.done ? 'SEE THE BOARD' : 'PLAY TODAY'}</a>
-            <a class="hm-past" href="#/daily/practice">Play a past day</a>
-          </div>
-        </div>
-        ${m ? `<a class="hm-cont" href="#/continue">${UI.logo(m.userTeam, 52)}<span><small>CONTINUE</small><b>${esc(UI.teamName(m.userTeam))}</b><em>${esc(m.record || '0-0')}${m.year ? ' | ' + esc(UI.seasonLabel(m.year)) : ''}</em></span><i aria-hidden="true">${UI.icon('play')}</i></a>` : ''}
-        <h2 class="hm-h">Play with friends</h2>
-        <div class="hm-g g3">
-          ${tile('#/challenge/vs', 'coral', 'versus', 'Head to Head', 'A friend, online or one phone')}
-          ${tile('#/challenge/tournament/online', 'teal', 'online', 'Online Tournament', '4 or 8 friends, each on a phone')}
-          ${tile('#/ranked', 'violet', 'ranked', 'Ranked', 'Find a match, climb the ladder')}
-        </div>
-        <form class="mm-join hm-join" id="mmJoin" autocomplete="off"><label for="mmCode">Have a code?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="hm-go">JOIN</button></form>
-        <h2 class="hm-h">Build a team</h2>
-        <div class="hm-g g3">
-          ${window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? tile('#/vault', 'sky', 'vault', 'The Vault', 'Collect cards, build your five') : ''}
-          ${tile('#/challenge', 'orange', 'season', 'Season Mode', engineOk ? 'Any five, any era, sim a season' : 'The sim engine did not load')}
-          ${tile('#/new', 'plum', 'assoc', 'The Association', 'Run a whole franchise')}
-        </div>
-        <div class="hm-row">
-          ${small('#/challenge/tournament', 'playoffs', 'One-phone tournament')}
-          ${UI.SHOW_HOTSHOT && UI.pages.hotshot ? small('#/hotshot', 'live', 'Hot Shot') : ''}
-          ${small('#/saves', 'load', 'Load a save')}${small('#/top20', 'awards', 'Top 20')}${small('#/teams', 'teams', 'Rosters')}
-        </div>
+      <section class="mm">
+        <div class="mm-brand"><span class="mm-2k">STARTING</span><span class="mm-a">FIVE</span></div>
+        ${holiday() ? `<div class="mm-holiday">${holiday()}</div><div class="mm-leaves" aria-hidden="true">${['\u{1F342}', '\u{1F341}', '\u{1F342}', '\u{1F343}', '\u{1F341}', '\u{1F342}', '\u{1F341}'].map((l, i) => `<i style="--x:${[6, 22, 38, 55, 70, 84, 94][i]}%;--d:${[9, 12, 10, 13, 11, 9.5, 12.5][i]}s;--w:${[0, 3, 6, 1.5, 4.5, 7, 2.5][i]}s">${l}</i>`).join('')}</div>` : ''}
         <div class="mm-install" id="mmInstall">${UI.installButton ? UI.installButton() : ''}</div>
+        <div class="mm-k">${m && m.year ? 'THE ' + esc(UI.seasonLabel(m.year)) + ' NBA SEASON' : 'EVERY SEASON FROM 1946-47 TO 2026-27'}</div>
+        <div class="mm-grid">
+          ${UI.tile('#/daily', 'calendar', 'DAILY', { cls: 'mt-hero mt-versus mt-ranked mt-hot mt-daily mt-feat', disabled: !engineOk, tag: 'NEW EVERY DAY', cta: UI.ranked && UI.ranked.dailyToday && UI.ranked.dailyToday().done ? 'SEE THE BOARD' : 'PLAY TODAY', sub: (() => { const d = UI.ranked && UI.ranked.dailyToday ? UI.ranked.dailyToday() : null; if (!d) return 'A NEW THEME EVERY DAY'; return d.done ? 'DONE' + (d.n ? ' | STREAK ' + d.n : '') + ' | ' + d.info.title : 'TODAY: ' + d.info.title + (d.n ? ' | STREAK ' + d.n : ''); })() })}
+          ${UI.tile('#/challenge/tournament/online', 'live', 'ONLINE TOURNAMENT', { cls: 'mt-hero mt-versus mt-hot mt-online', disabled: !engineOk, sub: '4 OR 8 FRIENDS, EVERYONE ON THEIR OWN PHONE' })}
+          ${UI.tile('#/ranked', 'league', 'RANKED', { cls: 'mt-hero mt-versus mt-ranked mt-hot', disabled: !engineOk, sub: 'FIND A MATCH, CLIMB THE LADDER' })}
+          ${UI.tile('#/challenge/vs', 'trade', 'HEAD TO HEAD', { cls: 'mt-hero mt-versus mt-hot', disabled: !engineOk, sub: 'UNRANKED: A FRIEND, ONLINE OR ONE PHONE' })}
+          ${window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? UI.tile('#/vault', 'awards', 'THE VAULT', { cls: 'mt-hero mt-challenge mt-hot', sub: 'COLLECT CARDS, BUILD YOUR FIVE' }) : ''}
+          ${UI.tile('#/challenge', 'roster', 'SEASON MODE', { cls: 'mt-hero mt-challenge mt-hot', disabled: !engineOk, sub: engineOk ? 'ANY TEAM, ANY ERA, SIM A SEASON' : 'SIM ENGINE NOT LOADED' })}
+          ${UI.tile('#/new', 'ball', 'THE ASSOCIATION', { cls: 'mt-assoc', disabled: !engineOk, sub: 'A FULL FRANCHISE' })}
+          ${cont}
+          ${UI.tile('#/challenge/tournament', 'playoffs', 'TOURNAMENT', { cls: 'mt-tn', disabled: !engineOk, sub: '4 OR 8 FRIENDS, ONE PHONE, ONE BRACKET' })}
+          ${UI.SHOW_HOTSHOT && UI.pages.hotshot ? UI.tile('#/hotshot', 'live', 'HOT SHOT', { cls: 'mt-tn', sub: 'NAME A PLAYER, PASS THE BALL' }) : ''}
+          <div class="mm-row3">${UI.tile('#/saves', 'load', 'LOAD', { cls: 'mt-half' })}${UI.tile('#/top20', 'awards', 'TOP 20', { cls: 'mt-half' })}${UI.tile('#/teams', 'teams', 'ROSTERS', { cls: 'mt-half' })}</div>
+        </div>
+        <form class="mm-join" id="mmJoin" autocomplete="off"><label for="mmCode">HAVE A CODE?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="btn btn-gold btn-small">JOIN</button></form>
         ${UI.MORE_GAMES ? `<nav class="mm-more" aria-label="More games"><span>MORE GAMES</span>${UI.MORE_GAMES.map(gm => `<a href="${esc(gm.url)}" target="_blank" rel="noopener"><b>${esc(gm.name)}</b>: ${esc(gm.line)}</a>`).join('')}</nav>` : ''}
         <nav class="mm-foot" aria-label="About and legal">${UI.infoLinks ? UI.infoLinks() : ''}</nav>
         ${window.SFX || window.THEME ? `<div class="mm-sfx">${window.SFX ? `<button type="button" class="btn btn-small" id="mmSfx">SOUND EFFECTS: ${window.SFX.on ? 'ON' : 'OFF'}</button>` : ''}${window.THEME ? `<button type="button" class="btn btn-small" id="mmTheme">LIGHT MODE: ${window.THEME.get() === 'light' ? 'ON' : 'OFF'}</button>` : ''}</div>` : ''}
       </section>`;
-    if (window.ARENA3D) setTimeout(() => { const el = UI.$('#hm3d', app); if (el) window.ARENA3D.mount(el); }, 350);   // the picture and the words first
     // one place to join any online room: a tournament code starts with T, anything else is Head to Head
     const jf = UI.$('#mmJoin', app);
     if (jf) jf.addEventListener('submit', e => {

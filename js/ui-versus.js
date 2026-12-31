@@ -1100,7 +1100,7 @@
     const min = st.price + A.raise, max = C.aucMax(st, st.turn);
     if (AB.i !== st.i || AB.price !== st.price || AB.amt < min || AB.amt > max) { AB.i = st.i; AB.price = st.price; AB.amt = min; }
     const fx = UI.auc.fx(st), mainSide = me() === null ? 0 : me();   // the big gold column is this phone's team
-    const colOf = p => (p && B.teamFor(p.team, p.season).colors || ['#9b7bff'])[0];
+    const colOf = p => (p && B.teamFor(p.team, p.season).colors || ['#b9b2a2'])[0];
     const sideBox = (i, cls) => UI.auc.side({ i, cls, name: who(i) + (me() === i ? ' (YOU)' : ''), main: i === mainSide, turn: st.turn === i, holds: st.holder === i, cash: A.budget - st.spent[i], per, fx,
       won: st.won[i].map(id => { const p = byId[id]; return { p, price: (st.log.filter(x => x.id === id)[0] || {}).price || 0, ovr: p && !blind ? p.ovr : null, col: colOf(p), year: p && (p.season || cfg.year) }; }) });
     const timed = cfg.timer > 0;

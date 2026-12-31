@@ -391,10 +391,10 @@
   UI.auc = {
     // his team's colour, whatever season he is from
     col(p) {
-      if (!p) return '#9b7bff';
+      if (!p) return '#b9b2a2';
       if (p.colors && p.colors[0]) return p.colors[0];
       const ab = p.from || p.team, t = ab && ((p.season && C.eraTeam(p.season, ab)) || C.eraTeam(2013, ab)), c = t && t.colors && t.colors[0];
-      return c || '#9b7bff';
+      return c || '#b9b2a2';
     },
     last(n) { const w = String(n || '?').trim().split(/\s+/); while (w.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(w[w.length - 1])) w.pop(); return w.length > 1 ? w.slice(1).join(' ') : w[0]; },
     yr(y) { return y ? "'" + String(y - 1).slice(2) + "-'" + String(y).slice(2) : ''; },
@@ -452,7 +452,7 @@
     const nm = String(o.name != null ? o.name : (o.who ? o.who(o.e.side) : '')).toUpperCase();
     const el = document.createElement('div'); el.className = 'auc-sold' + (me ? ' me' : ''); el.setAttribute('role', 'status');
     const kick = o.e.auto ? (o.e.price ? 'NO ONE LEFT TO BID' : 'AUTO-DRAFTED') : 'SOLD';
-    const bits = me && !UI.auc.calm() ? '<div class="ax-conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, k) => `<i style="--a:${Math.round(k * 360 / 26 + Math.random() * 12)}deg;--d:${Math.round(120 + Math.random() * 130)}px;--r:${Math.round(Math.random() * 540)}deg;--k:${['var(--c1)', '#ffc83d', 'var(--c1)', '#fff6e6'][k % 4]}"></i>`).join('') + '</div>' : '';
+    const bits = me && !UI.auc.calm() ? '<div class="ax-conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, k) => `<i style="--a:${Math.round(k * 360 / 26 + Math.random() * 12)}deg;--d:${Math.round(120 + Math.random() * 130)}px;--r:${Math.round(Math.random() * 540)}deg;--k:${['var(--c1)', '#d4af37', 'var(--c1)', '#f2ead8'][k % 4]}"></i>`).join('') + '</div>' : '';
     el.innerHTML = `<div class="auc-sold-b" style="--c1:${esc(col)}">${bits}<div class="ax-sf"><div class="auc-face">${UI.faceImg(p, col)}</div>${o.blind || ov == null ? '' : `<b class="ax-srt ${UI.ovrClass(ov)}">${esc(ov)}</b>`}<small class="auc-sold-k${kick === 'SOLD' ? '' : ' long'}">${kick}</small></div>
       <h2>${esc(p.name || '')}</h2>
       <p class="auc-sold-to">${me ? 'YOU GOT HIM' : esc(nm) + ' GOT HIM'}</p><b class="auc-sold-p">${o.e.price ? '$' + esc(o.e.price) : 'FREE'}</b></div>`;
@@ -974,7 +974,7 @@
         const paintRank = () => { const t = q('#fTier'), r = q('#fRank'); const tk = TIERKEY[tierOf()] || ''; q('.dsh-res').dataset.t = tk; if (t) { t.textContent = tierOf(); t.dataset.t = tk; } if (r) r.textContent = rankLine(); const pg = UI.$('#rkReach', app); if (pg) pg.textContent = rankLine(); const tp = UI.$('#rkTierPg', app); if (tp) { tp.textContent = tierOf(); tp.dataset.t = tk; const sc = tp.closest('.rk-score'); if (sc) sc.dataset.t = tk; } };
         const sfx = n => { if (window.SFX) try { window.SFX.play(n); } catch (e) { /* silent */ } };
         const count = (el, to, ms, dec, suf, tick) => { const t0 = performance.now(); const step = now => { if (FAST) return; const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (to * e).toFixed(dec) + suf; if (tick && k < 1 && Math.floor(k * 14) !== step.l) { step.l = Math.floor(k * 14); sfx('tick'); } if (k < 1 && ov.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-        const burst = () => { const box = document.createElement('div'); box.className = 'rk-conf'; for (let n = 0; n < 46; n++) { const c = document.createElement('i'); c.style.cssText = '--x:' + (Math.random() * 100 - 50) + 'vw;--y:' + (-(30 + Math.random() * 55)) + 'vh;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--d:' + (0.9 + Math.random() * 0.9) + 's;background:' + ['#ffc83d', '#ff7a59', '#2ec4b6', '#9b7bff', '#4db5ff'][n % 5]; box.appendChild(c); } ov.appendChild(box); setTimeout(() => box.remove(), 2200); };
+        const burst = () => { const box = document.createElement('div'); box.className = 'rk-conf'; for (let n = 0; n < 46; n++) { const c = document.createElement('i'); c.style.cssText = '--x:' + (Math.random() * 100 - 50) + 'vw;--y:' + (-(30 + Math.random() * 55)) + 'vh;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--d:' + (0.9 + Math.random() * 0.9) + 's;background:' + ['#d4af37', '#d0605c', '#e7c75a', '#b9b2a2', '#f2ead8'][n % 5]; box.appendChild(c); } ov.appendChild(box); setTimeout(() => box.remove(), 2200); };
         const end = () => { skip = null; doneAt = Date.now(); ov.classList.add('done'); };
         const finish = () => { T.forEach(clearTimeout); FAST = true; cards.forEach(c => { c.classList.add('in'); const o = c.querySelector('[data-o]'); o.textContent = o.dataset.o; }); q('#fsN').textContent = score.toFixed(1); q('#fpN').textContent = pct.toFixed(1) + '%'; if (R) paintRank(); else q('#fTier').textContent = 'RANKING...'; stamped = true; end(); };
         // the rank on the page itself does not wait for the popup: it shows as soon as it is worked out, even if the popup was closed early
