@@ -22,7 +22,13 @@ const siteLd = () => json({ '@context': 'https://schema.org', '@graph': [ORG, WE
 const crumbLd = crumbs => json({ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [['Starting Five', '/']].concat(crumbs).map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + url })) });
 
-// opts: canonical, robots, crumbs, ld (more JSON-LD objects), hero (html above main), wide, foot (html before </body>)
+// The big link preview (1200x630). The pictures are drawn by tools/arena-pictures.html.
+const SHARE = { src: '/assets/share.jpg', alt: 'Starting Five. $20. Ten players. Build your five.' };
+// image: { src, alt } for a page with its own preview, same size
+const preview = im => `<meta property="og:image" content="${SITE}${im.src}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(im.alt)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}${im.src}"><meta name="twitter:image:alt" content="${esc(im.alt)}">`;
+
+// opts: image, canonical, robots, crumbs, ld (more JSON-LD objects), hero (html above main), wide, foot (html before </body>)
 function shell(url, title, desc, body, on, opts) {
   opts = opts || {};
   const canon = opts.canonical || (SITE + url);
@@ -46,7 +52,8 @@ function shell(url, title, desc, body, on, opts) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${canon}">
 ${robots}<meta property="og:title" content="${esc(fullTitle)}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${SITE}/assets/icon-512.png"><meta property="og:url" content="${SITE}${url}">
+${preview(opts.image || SHARE)}
+<meta property="og:url" content="${SITE}${url}">
 <link rel="icon" href="/favicon.ico?v=2" sizes="48x48"><meta name="theme-color" content="#16140f">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">

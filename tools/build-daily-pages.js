@@ -111,6 +111,6 @@ ${facts(L)}
 <div class="pg-cta"><a class="pg-btn big" href="/daily/archive/">ALL ${boards.length} PAST BOARDS</a></div>
 <script>(function () { var a = document.getElementById('dailyPlay'); if (a && location.search) a.href = '/' + location.search + '#/daily'; })();</script>`;
 const html = shell('/daily/', 'The Daily Auction', 'One basketball auction a day: the same ten players for everyone, $20 to spend, five spots to fill. See the last board, its best score, and play today\'s.', hub, '/daily/',
-  { hero, crumbs: [['Daily', '/daily/']], foot: '<script src="/js/pages.js" defer></script>\n' });
+  { hero, image: { src: '/assets/share-daily.jpg', alt: "Today's Daily. Can you build the perfect five?" }, crumbs: [['Daily', '/daily/']], foot: '<script src="/js/pages.js" defer></script>\n' });
 write('daily/', html);
 console.log(boards.length + ' finished Dailies, last ' + L.day + ' (#' + L.no + '), hub ' + words(html) + ' words, sitemap ' + writeSitemap() + ' urls');
