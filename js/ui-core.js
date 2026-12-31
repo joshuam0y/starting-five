@@ -397,7 +397,8 @@
   // one <img> for any player: tries the NBA headshot, the Basketball-Reference photo, then the drawn face
   UI.faceImg = function (p, color, cls) {
     const k = 'hs ' + (cls || ''), c = color || '#444', br = UI.brHeadshot(p), seed = faceSeed(p) + (p && p.name ? '|' + p.name : '');
-    const nba = p && p.nbaId ? `https://cdn.nba.com/headshots/nba/latest/260x190/${p.nbaId}.png` : (p && p.face) || '';
+    const real = p && (UI.realPhoto ? UI.realPhoto(p.nbaId) : p.nbaId);   // nba.com shows a gray figure for thousands of players: js/no-photo.js
+    const nba = real ? `https://cdn.nba.com/headshots/nba/latest/260x190/${real}.png` : (p && p.face) || '';
     const first = UI.noArt() ? '' : nba || br;
     if (!first) return `<img class="${k} hs-gen" src="${UI.faceGen(seed, c, '#e9e9e9')}" alt="">`;
     return `<img class="${k}${!nba ? ' hs-br' : ''}" src="${UI.esc(first)}" data-br="${nba ? UI.esc(br) : ''}" data-seed="${UI.esc(seed)}" data-c="${UI.esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="UI.faceFallback(this)">`;

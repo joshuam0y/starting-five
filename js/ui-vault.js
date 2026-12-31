@@ -43,9 +43,9 @@
   function face(c) { return UI.faceGen(baseOf(c) + '|' + c.name, c.c1, '#e9e9e9'); }
   // the real headshot (NBA, then Basketball-Reference), the drawn face if neither loads or the no-art switch is on
   function pic(c, cls) {
-    const b = baseOf(c), nba = (window.VAULT_CARDS.nba || {})[b], gen = UI.faceGen(b + '|' + c.name, c.c1 || '#444', '#e9e9e9');
-    if (!nba || UI.noArt()) return `<img class="hs hs-gen ${cls || ''}" src="${gen}" alt="">`;
-    return `<img class="hs ${cls || ''}" src="https://cdn.nba.com/headshots/nba/latest/260x190/${nba}.png" alt="" loading="lazy" referrerpolicy="no-referrer" data-g="${esc(gen)}" onerror="this.onerror=null;this.src=this.dataset.g;this.classList.add('hs-gen')">`;
+    const b = baseOf(c), id = (window.VAULT_CARDS.nba || {})[b], nba = UI.realPhoto ? UI.realPhoto(id) : id, br = UI.brHeadshot({ id: b }), gen = UI.faceGen(b + '|' + c.name, c.c1 || '#444', '#e9e9e9');
+    if (!(nba || br) || UI.noArt()) return `<img class="hs hs-gen ${cls || ''}" src="${gen}" alt="">`;
+    return `<img class="hs${nba ? '' : ' hs-br'} ${cls || ''}" src="${nba ? `https://cdn.nba.com/headshots/nba/latest/260x190/${nba}.png` : br}" alt="" loading="lazy" referrerpolicy="no-referrer" data-br="${nba ? br : ''}" data-g="${esc(gen)}" onerror="var b=this.dataset.br;if(b){this.dataset.br='';this.src=b;this.classList.add('hs-br');return}this.onerror=null;this.src=this.dataset.g;this.classList.remove('hs-br');this.classList.add('hs-gen')">`;
   }
   // boost art: a flame, a lock, a ticket, a clock
   const BOOST_ICON = {

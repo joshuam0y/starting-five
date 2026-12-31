@@ -18,6 +18,7 @@ const f1 = n => Number(n).toFixed(1), pct = (a, b) => f1(100 * a / b) + '%';
 const days = D.pastDays(), boards = days.map(D.board).filter(Boolean);
 if (!boards.length) throw new Error('no finished Daily on file');
 D.saveLines();
+const NO_PHOTO = new Set(require('./nba-no-photo.json'));
 const newest = {}; boards.forEach(b => { newest[b.info.key] = b.day; });   // a practice link replays the newest day of a theme
 const practice = b => newest[b.info.key] === b.day ? '/#/daily/practice/' + b.info.key : '/#/daily/practice';
 const sale = (b, p) => b.line && b.line.log.find(x => x.id === p.id);
@@ -28,9 +29,11 @@ function card(b, p, i) {
   const s = sale(b, p), ini = p.name.split(' ').map(w => w[0]).slice(0, 2).join('');
   const tag = !s ? '' : s.side ? `<em class="dl-s">HOUSE ${s.price ? '$' + s.price : 'FREE'}</em>` : `<em class="dl-s you">YOU ${s.price ? '$' + s.price : 'FREE'}</em>`;
   return `<li class="dl${s && !s.side ? ' won' : ''}" style="--c:${esc(colors(p))}"><i class="dl-n">${i + 1}</i><b class="dl-o">${p.ovr}</b>
-<span class="dl-f"><u aria-hidden="true">${esc(ini)}</u>${p.nbaId ? `<img src="https://cdn.nba.com/headshots/nba/latest/260x190/${p.nbaId}.png" alt="${esc(p.name)}" width="260" height="190" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+<span class="dl-f"><u aria-hidden="true">${esc(ini)}</u>${shot(p)[0] ? `<img${/basketball-ref/.test(shot(p)[0]) ? ' class="br"' : ''} src="${shot(p)[0]}"${shot(p)[1] ? ` data-br="${shot(p)[1]}"` : ''} alt="${esc(p.name)}" width="260" height="190" loading="lazy" referrerpolicy="no-referrer" onerror="var b=this.dataset.br;if(b){this.dataset.br='';this.className='br';this.src=b}else this.remove()">` : ''}</span>
 <strong>${plink(p)}</strong><small>${esc(teamOf(p))}<br>${esc(D.posLabel(p))} | ${lbl(p.season)}</small>${tag}</li>`;
 }
+// nba.com's gray figure is no photo: the Basketball Reference one then
+function shot(p) { const id = String(p.base || p.id || '').split('@')[0], nba = p.nbaId && !NO_PHOTO.has(+p.nbaId), br = /^[a-z]{2,7}\d{2}$/.test(id) ? 'https://www.basketball-reference.com/req/202106291/images/headshots/' + id + '.jpg' : ''; return nba ? ['https://cdn.nba.com/headshots/nba/latest/260x190/' + p.nbaId + '.png', br] : [br, '']; }
 const cards = b => `<ol class="dl-w">${b.players.map((p, i) => card(b, p, i)).join('\n')}</ol>`;
 const partName = k => k === 'PERIMETER D' ? 'perimeter defense' : k.toLowerCase();
 const facts = b => `<div class="pg-facts"><div><small>BEST POSSIBLE SCORE</small><b>${f1(b.best)}</b></div><div><small>PERFECT FIVE</small><b>${f1(b.perfect.score)}</b></div><div><small>TOP PERCENT</small><b>${pct(b.best, b.perfect.score)}</b></div>${b.line ? `<div><small>SPENT</small><b>$${b.line.spent}</b></div>` : ''}</div>`;
