@@ -497,7 +497,7 @@
         const lf = st.until - o.now();
         el.querySelector('span').textContent = Math.max(0, Math.ceil(lf / 1000));
         el.querySelector('i').style.setProperty('--w', Math.max(0, Math.min(100, 100 * lf / total)) + '%');
-        el.classList.toggle('low', lf < 8000);
+        el.classList.toggle('low', lf < 8000); el.classList.toggle('last', lf < 5000);
         if (o.expire && lf <= 0) { stopTick(); o.expire(); }
       }, 250);
     }

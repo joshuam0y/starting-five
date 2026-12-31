@@ -1099,12 +1099,10 @@
     if (online() && mineTurn && AB.buzz !== st.i + ':' + st.price) { AB.buzz = st.i + ':' + st.price; try { navigator.vibrate && navigator.vibrate(60); } catch (e) { /* no vibration */ } }
     const min = st.price + A.raise, max = C.aucMax(st, st.turn);
     if (AB.i !== st.i || AB.price !== st.price || AB.amt < min || AB.amt > max) { AB.i = st.i; AB.price = st.price; AB.amt = min; }
-    const sideBox = (i, cls) => {
-      const won = st.won[i].map(id => ({ p: byId[id], price: (st.log.filter(x => x.id === id)[0] || {}).price }));
-      const slots = Array.from({ length: per }, (_, k) => won[k]
-        ? `<li class="on"><span>${won[k].p && !blind ? '<b class="auc-ov ch-ovr ' + UI.ovrClass(won[k].p.ovr) + '">' + esc(won[k].p.ovr) + '</b>' : ''}${esc(won[k].p ? won[k].p.name : '?')}${won[k].p ? ' <small class="muted">' + esc(C.posLabel(won[k].p)) + '</small>' : ''}${yearOf(won[k].p)}</span><b>${money(won[k].price || 0)}</b></li>` : '<li class="empty"><span>OPEN</span></li>').join('');
-      return `<aside class="auc-side ${cls}${st.turn === i ? ' turn' : ''}${st.holder === i ? ' holds' : ''}"><div class="auc-who"><small>${esc(who(i))}${me() === i ? ' (YOU)' : ''}</small><b class="auc-cash">${money(A.budget - st.spent[i])}</b><small>${st.won[i].length} OF ${per} SPOTS</small></div><ol class="auc-slots">${slots}</ol></aside>`;
-    };
+    const fx = UI.auc.fx(st), mainSide = me() === null ? 0 : me();   // the big gold column is this phone's team
+    const colOf = p => (p && B.teamFor(p.team, p.season).colors || ['#9b7bff'])[0];
+    const sideBox = (i, cls) => UI.auc.side({ i, cls, name: who(i) + (me() === i ? ' (YOU)' : ''), main: i === mainSide, turn: st.turn === i, holds: st.holder === i, cash: A.budget - st.spent[i], per, fx,
+      won: st.won[i].map(id => { const p = byId[id]; return { p, price: (st.log.filter(x => x.id === id)[0] || {}).price || 0, ovr: p && !blind ? p.ovr : null, col: colOf(p), year: p && (p.season || cfg.year) }; }) });
     const timed = cfg.timer > 0;
     if (timed && !st.until) st.until = Date.now() + cfg.timer * 1000;
     const dots = st.ids.map((id, k) => `<i class="${k < st.i ? 'sold' : k === st.i ? 'now' : ''}"></i>`).join('');
@@ -1128,16 +1126,11 @@
     }).join('')}</div>` : `<p class="auc-more">${left} MORE IN THE HIDDEN POOL</p>`;
     app.innerHTML = `<div class="ch-top auc-top"><div><div class="ch-top-k">${esc(bk ? bk.label + ' ' + bk.sub : lblC(cfg))} | AUCTION${cfg.theme ? ' | ' + esc(cfg.theme) : ''} | ${money(A.budget)} EACH${cfg.ranked ? ' | RANKED' : ''} | COIN FLIP: ${esc(who(cfg.first ? 1 : 0).toUpperCase())} ${who(cfg.first ? 1 : 0) === 'You' ? 'OPEN' : 'OPENS'} FIRST</div><div class="ch-top-t">PLAYER ${st.i + 1} OF ${st.ids.length}</div></div><span class="ch-top-acts">${RULES_BTN}<button type="button" class="btn btn-small" id="vsSetup">SETUP</button></span></div>
       ${netBar()}${rulesBox(cfg)}
-      <div class="auc">
+      <div class="auc ax t${st.turn === mainSide ? 0 : 1}">
         ${sideBox(0, 'l')}
         <main class="auc-stage">
-          <div class="auc-turn s${st.turn}${online() && mineTurn ? ' me' : ''}" id="aucTurn">${online() ? (mineTurn ? 'YOUR TURN: BID OR PASS' : esc(String(who(st.turn)).toUpperCase()) + "'S TURN") : esc(String(who(st.turn)).toUpperCase()) + "'S TURN: BID OR PASS"}</div>
-          ${timed ? UI.timerBar(st.until, cfg.timer || 24) : ''}
-          <section class="auc-card" style="--c1:${esc((tm.colors || ['#444'])[0])}">
-            <div class="auc-face">${UI.faceImg(cur, (tm.colors || ['#444'])[0])}</div>
-            <div class="auc-info"><small>UP FOR BID</small><h2>${esc(cur.name)}</h2><p>${esc(C.posLabel(cur))}${cur.season || cfg.year ? ' | ' + esc(short(cur.season || cfg.year)) : ''}${(() => { const tn = (p => C.teamNick(p.season || cfg.year || 2013, p.from || p.team))(cur); return tn ? ' | ' + esc(tn) : ''; })()}${blind ? '' : ' | <b class="ch-ovr ' + UI.ovrClass(cur.ovr) + '">' + esc(cur.ovr) + '</b>'}</p></div>
-            <div class="auc-price"><small>${esc(who(st.holder).toUpperCase())} HOLDS</small><b>${money(st.price)}</b></div>
-          </section>
+          <div class="auc-turn s${st.turn === mainSide ? 0 : 1}${mineTurn ? ' me' : ''}" id="aucTurn">${mineTurn && who(st.turn) === 'You' ? 'YOUR TURN: BID OR PASS' : online() ? (mineTurn ? 'YOUR TURN: BID OR PASS' : esc(String(who(st.turn)).toUpperCase()) + "'S TURN") : esc(String(who(st.turn)).toUpperCase()) + "'S TURN: BID OR PASS"}</div>
+          ${UI.auc.card({ p: cur, col: colOf(cur), ovr: blind ? null : cur.ovr, year: cur.season || cfg.year, team: C.teamNick(cur.season || cfg.year || 2013, cur.from || cur.team), hold: st.holder === mainSide ? 0 : 1, holdK: who(st.holder).toUpperCase() + (who(st.holder) === 'You' ? ' HOLD' : ' HOLDS'), price: st.price, timer: timed ? UI.timerBar(st.until, cfg.timer || 24) : '', fx })}
           ${bid}
           <div class="auc-dots" aria-label="Progress">${dots}</div>${pool}
         </main>
@@ -1170,7 +1163,7 @@
         const lf = st.until - Date.now();
         el.querySelector('span').textContent = Math.max(0, Math.ceil(lf / 1000));
         el.querySelector('i').style.setProperty('--w', Math.max(0, Math.min(100, 100 * lf / total)) + '%');
-        el.classList.toggle('low', lf < 8000);
+        el.classList.toggle('low', lf < 8000); el.classList.toggle('last', lf < 5000);
         if (actor === null || lf > -actor) return;
         stopTick();
         if (C.auctionAct(st, st.turn, 'pass')) { UI.toast('Time: ' + who(st.holder) + ' gets ' + (byId[st.ids[st.i - 1]] ? byId[st.ids[st.i - 1]].name : 'him') + '.'); done(); }

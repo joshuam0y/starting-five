@@ -397,22 +397,80 @@
     LOB = { code: info.code, t: setInterval(up, 30000) };
   }
 
-  // the SOLD card: after a sale, the player spins in big with who got him and the price (tap or wait to go on)
+  // ---------- the bidding stage: the trading card, the money chip and the round slots, shared by the Daily and Head to Head ----------
+  const AFX = { st: null, i: -1, price: -1, w: [] };   // what the last drawing showed, so only a change moves
+  UI.auc = {
+    // his team's colour, whatever season he is from
+    col(p) {
+      if (!p) return '#9b7bff';
+      if (p.colors && p.colors[0]) return p.colors[0];
+      const ab = p.from || p.team, t = ab && ((p.season && C.eraTeam(p.season, ab)) || C.eraTeam(2013, ab)), c = t && t.colors && t.colors[0];
+      return c || '#9b7bff';
+    },
+    last(n) { const w = String(n || '?').trim().split(/\s+/); while (w.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(w[w.length - 1])) w.pop(); return w.length > 1 ? w.slice(1).join(' ') : w[0]; },
+    yr(y) { return y ? "'" + String(y - 1).slice(2) + "-'" + String(y).slice(2) : ''; },
+    // which parts are new since the last drawing: the player, the price, a filled slot
+    fx(st) {
+      const same = AFX.st === st, f = { fresh: !same || AFX.i !== st.i, bump: same && AFX.i === st.i && AFX.price !== st.price, won: st.won.map((l, k) => same && l.length > (AFX.w[k] || 0)) };
+      AFX.st = st; AFX.i = st.i; AFX.price = st.price; AFX.w = st.won.map(l => l.length);
+      return f;
+    },
+    // o: { p, col, ovr (null: hidden), year, team, holdK, hold, price, timer, idle, fx }
+    card(o) {
+      const p = o.p, long = String(p.name || '').length > 16;
+      return `<section class="auc-card" style="--c1:${esc(o.col)}">
+        <div class="ax-tc${o.fx.fresh ? ' ax-in' : ''}"><div class="ax-ph">${UI.faceImg(p, o.col)}</div>
+          ${o.ovr == null ? '' : `<span class="ax-rt ${UI.ovrClass(o.ovr)}"><b>${esc(o.ovr)}</b><small>RATING</small></span>`}<small class="ax-up">UP FOR BID</small>
+          <div class="ax-plate"><h2${long ? ' class="long"' : ''}>${esc(p.name)}</h2><p>${[C.posLabel(p), UI.auc.yr(o.year), o.team].filter(Boolean).map(esc).join(' | ')}</p></div></div>
+        <div class="ax-deal">${o.timer ? `<div class="ax-clock${o.idle ? ' idle' : ''}">${o.timer}</div>` : ''}
+          <div class="ax-price h${o.hold}"><small>${esc(o.holdK)}</small><b${o.fx.bump ? ' class="ax-bump"' : ''}>$${esc(o.price)}</b></div></div></section>`;
+    },
+    // o: { i, cls, name, main, turn, holds, cash, per, note, won: [{ p, price, ovr, col, year }], fx }
+    side(o) {
+      const n = o.won.length, li = Array.from({ length: o.per }, (_, k) => {
+        const w = o.won[k], p = w && w.p;
+        if (!w) return `<li class="empty"><span class="ax-f">${k + 1}</span><span class="ax-n">OPEN</span></li>`;
+        const nm = p ? p.name : '?';
+        return `<li class="on${o.fx.won[o.i] && k === n - 1 ? ' new' : ''}" data-pid="${esc(p ? p.id : '')}" title="${esc(nm)}"><span class="ax-f" style="--c1:${esc(w.col)}">${UI.faceImg(p, w.col)}</span>${w.ovr == null ? '' : `<i class="ax-r ${UI.ovrClass(w.ovr)}">${esc(w.ovr)}</i>`}<span class="ax-n"><b class="ax-full">${esc(nm)}</b><b class="ax-last" aria-hidden="true">${esc(UI.auc.last(nm))}</b><small>${[p ? C.posLabel(p) : '', UI.auc.yr(w.year)].filter(Boolean).map(esc).join(' | ')}</small></span><em>$${esc(w.price || 0)}</em></li>`;
+      }).join('');
+      return `<aside class="auc-side ${o.cls}${o.main ? ' main' : ''}${o.turn ? ' turn' : ''}${o.holds ? ' holds' : ''}" data-s="${o.i}"><div class="ax-who"><b class="ax-chip"><span>$${esc(o.cash)}</span></b><div><b class="ax-name">${esc(o.name)}</b><small>${n} OF ${o.per} SPOTS</small>${o.note ? `<small class="ax-note">${esc(o.note)}</small>` : ''}</div>${o.holds ? '<span class="ax-holds">HOLDS THE BID</span>' : ''}</div><ol class="ax-slots${o.per > 5 ? ' many' : ''}">${li}</ol></aside>`;
+    },
+    calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
+    // the sold player's face leaves the SOLD card and lands in the winner's slot
+    fly(el, side, id, col) {
+      const box = el.querySelector('.auc-face'), im = box && box.querySelector('img'), s = document.querySelector('.ax .auc-side[data-s="' + side + '"]');
+      if (!im || !s || !box.animate || UI.auc.calm()) return;
+      const li = [...s.querySelectorAll('li.on')].find(x => x.dataset.pid === String(id)) || s.querySelector('li.empty'), to = li && li.querySelector('.ax-f');
+      if (!to) return;
+      const a = box.getBoundingClientRect(), b = to.getBoundingClientRect(), f = document.createElement('div');
+      f.className = 'ax-fly'; f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;--c1:${col}`;
+      const c = im.cloneNode(); c.loading = 'eager'; f.appendChild(c); document.body.appendChild(f);
+      const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2, k = b.width / a.width, end = () => f.remove();
+      f.animate([{ transform: 'none' }, { transform: `translate(${dx * .45}px, ${dy * .45 - 40}px) scale(${(1 + k) / 2})`, offset: .45 }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }], { duration: 460, easing: 'ease-in-out', fill: 'forwards' }).onfinish = end;
+      setTimeout(() => { if (!document.querySelector('.ax')) end(); }, 170);   // the last sale: the page is already the result
+      setTimeout(end, 700);
+    }
+  };
+
+  // the SOLD card: after a sale, the player comes in big, the stamp lands on him with who got him and the price (tap or wait to go on)
   // a card still showing makes the next one wait its turn (two sales at once both get seen); leaving the page drops the line
   const SOLDQ = [];
   UI.aucSold = function (o) {
     if (document.querySelector('.auc-sold:not(.out)') || SOLDQ.busy) { SOLDQ.push(o); return; }
     SOLDQ.busy = true;
-    const p = o.p || {}, me = o.me != null ? o.me : o.e.side === 0, col = o.color || (p.colors || ['#d4af37'])[0], ov = o.ovr ? o.ovr(p) : p.ovr;
+    const p = o.p || {}, me = o.me != null ? o.me : o.e.side === 0, col = o.color || UI.auc.col(p), ov = o.ovr ? o.ovr(p) : p.ovr;
     const nm = String(o.name != null ? o.name : (o.who ? o.who(o.e.side) : '')).toUpperCase();
     const el = document.createElement('div'); el.className = 'auc-sold' + (me ? ' me' : ''); el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="auc-sold-b" style="--c1:${esc(col)}"><small class="auc-sold-k">${o.e.auto ? (o.e.price ? 'NO ONE LEFT TO BID' : 'AUTO-DRAFTED') : 'SOLD'}</small><div class="auc-face">${UI.faceImg(p, col)}</div>
-      <div class="auc-nm">${o.blind || ov == null ? '' : `<b class="ch-ovr auc-ovr ${UI.ovrClass(ov)}">${esc(ov)}</b>`}<h2>${esc(p.name || '')}</h2></div>
+    const kick = o.e.auto ? (o.e.price ? 'NO ONE LEFT TO BID' : 'AUTO-DRAFTED') : 'SOLD';
+    const bits = me && !UI.auc.calm() ? '<div class="ax-conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, k) => `<i style="--a:${Math.round(k * 360 / 26 + Math.random() * 12)}deg;--d:${Math.round(120 + Math.random() * 130)}px;--r:${Math.round(Math.random() * 540)}deg;--k:${['var(--c1)', '#ffc83d', 'var(--c1)', '#fff6e6'][k % 4]}"></i>`).join('') + '</div>' : '';
+    el.innerHTML = `<div class="auc-sold-b" style="--c1:${esc(col)}">${bits}<div class="ax-sf"><div class="auc-face">${UI.faceImg(p, col)}</div>${o.blind || ov == null ? '' : `<b class="ax-srt ${UI.ovrClass(ov)}">${esc(ov)}</b>`}<small class="auc-sold-k${kick === 'SOLD' ? '' : ' long'}">${kick}</small></div>
+      <h2>${esc(p.name || '')}</h2>
       <p class="auc-sold-to">${me ? 'YOU GOT HIM' : esc(nm) + ' GOT HIM'}</p><b class="auc-sold-p">${o.e.price ? '$' + esc(o.e.price) : 'FREE'}</b></div>`;
     let done = false;
     const close = ev => {
       if (done) return; done = true; clearTimeout(t); window.removeEventListener('hashchange', close); el.classList.add('out');
-      if (ev && ev.type === 'hashchange') SOLDQ.length = 0;
+      if (ev && ev.type === 'hashchange') SOLDQ.length = 0; else UI.auc.fly(el, o.e.side, o.e.id, col);
       setTimeout(() => { el.remove(); SOLDQ.busy = false; o.onDone && o.onDone(); if (!SOLDQ.busy && SOLDQ.length) UI.aucSold(SOLDQ.shift()); }, 140);
     };
     const t = setTimeout(close, o.ms || (SOLDQ.length ? 1200 : 1500));
@@ -1097,19 +1155,16 @@
     const cur = byId[st.ids[st.i]], mine = st.turn === 0, canRaise = C.aucCanRaise(st, 0), left = st.ids.length - st.i - 1;
     const min = st.price + A.raise, max = C.aucMax(st, 0);
     if (DB.i !== st.i || DB.price !== st.price || DB.amt < min || DB.amt > max) { DB.i = st.i; DB.price = st.price; DB.amt = min; }
-    const slots = i => Array.from({ length: per }, (_, k) => { const id = st.won[i][k]; const x = id && st.log.filter(l => l.id === id)[0]; return id ? `<li class="on"><span>${byId[id] ? '<b class="auc-ov ch-ovr ' + UI.ovrClass(ovrOf(byId[id])) + '">' + esc(ovrOf(byId[id])) + '</b>' : ''}${esc(byId[id] ? byId[id].name : '?')}${byId[id] && byId[id].season ? ' <small class="auc-yr">' + esc("'" + String(byId[id].season - 1).slice(2) + "-'" + String(byId[id].season).slice(2)) + '</small>' : ''}</span><b>${money(x ? x.price : 0)}</b></li>` : '<li class="empty"><span>OPEN</span></li>'; }).join('');
-    const side = (i, cls, name) => `<aside class="auc-side ${cls}${st.turn === i ? ' turn' : ''}${st.holder === i ? ' holds' : ''}"><div class="auc-who"><small>${name}</small><b class="auc-cash">${money(A.budget - st.spent[i])}</b><small>${st.won[i].length} OF ${per} SPOTS</small>${i === 0 && per - st.won[0].length > 1 ? '<span class="auc-keep">Keep $1 for each open spot</span>' : ''}</div><ol class="auc-slots">${slots(i)}</ol></aside>`;
+    const fx = UI.auc.fx(st);
+    const side = (i, cls, name) => UI.auc.side({ i, cls, name, main: i === 0, turn: st.turn === i, holds: st.holder === i, cash: A.budget - st.spent[i], per, fx, note: i === 0 && per - st.won[0].length > 1 ? 'Keep $1 for each open spot' : '',
+      won: st.won[i].map(id => { const p = byId[id], x = st.log.filter(l => l.id === id)[0]; return { p, price: x ? x.price : 0, ovr: p ? ovrOf(p) : null, col: UI.auc.col(p), year: p && p.season }; }) });
     if (!st.until) st.until = Date.now() + DAILY_CLOCK * 1000;
     const quick = [A.raise, 2, 5].filter((v, k, a2) => a2.indexOf(v) === k && v >= A.raise).map(v => ({ to: v, label: '+' + money(v) })).filter(x => st.price + x.to <= max);
-    const tm = cur.colors || null;
     app.innerHTML = `${hdr}
-      <div class="auc">${side(0, 'l', 'YOU')}
+      <div class="auc ax t${st.turn}">${side(0, 'l', 'YOU')}
         <main class="auc-stage">
-          ${UI.timerBar(st.until, DAILY_CLOCK)}
-          <section class="auc-card"><div class="auc-face">${UI.faceImg(cur, '#555')}</div>
-            <div class="auc-info"><small>UP FOR BID</small><div class="auc-nm"><span class="auc-rt"><b class="ch-ovr auc-ovr ${UI.ovrClass(cur.ovr)}">${esc(cur.ovr)}</b><small>RATING</small></span><h2>${esc(cur.name)}</h2></div><p>${esc(C.posLabel(cur))}${cur.season ? ' | \'' + String(cur.season - 1).slice(2) + '-\'' + String(cur.season).slice(2) : ''}${(() => { const tn = C.teamNick(cur.season, cur.from || cur.team); return tn ? ' | ' + esc(tn) : ''; })()}</p></div>
-            <div class="auc-price"><small>${st.holder === 0 ? 'YOU HOLD' : 'THE HOUSE HOLDS'}</small><b>${money(st.price)}</b></div></section>
-          ${mine ? '' : `<p class="auc-think">${st.holder === 0 && st.price === A.start ? 'YOU OPEN AT ' + money(st.price) + '. ' : ''}THE HOUSE IS THINKING...</p>`}
+          ${mine ? '<div class="auc-turn s0 me">YOUR TURN: BID OR PASS</div>' : `<div class="auc-turn s1 auc-think${st.holder === 0 && st.price === A.start ? ' long' : ''}">${st.holder === 0 && st.price === A.start ? 'YOU OPEN AT ' + money(st.price) + '. ' : ''}THE HOUSE IS THINKING...</div>`}
+          ${UI.auc.card({ p: cur, col: UI.auc.col(cur), ovr: cur.ovr, year: cur.season, team: C.teamNick(cur.season, cur.from || cur.team), hold: st.holder, holdK: st.holder === 0 ? 'YOU HOLD' : 'THE HOUSE HOLDS', price: st.price, timer: UI.timerBar(st.until, DAILY_CLOCK), idle: !mine, fx })}
           ${mine && !canRaise ? `<div class="auc-bid"><div class="auc-broke"><b>YOU CAN'T TOP ${money(st.price)}</b><span>You have ${money(A.budget - st.spent[0])}${per - st.won[0].length > 1 ? ' and must keep ' + money((per - st.won[0].length - 1) * A.start) + ' for your other open spots' : ''}, so the most you can bid is ${money(Math.max(0, max))}.</span></div><div class="auc-go"><button type="button" class="btn btn-big" disabled>BID<small>can't top ${money(st.price)}</small></button><button type="button" class="btn btn-gold btn-big" id="aucPass">PASS<small>${st.holder === 0 ? 'You get him' : 'The house gets him'} for ${money(st.price)}</small></button></div></div>` : `
           <div class="auc-bid"><div class="auc-step"><button type="button" class="btn" id="aucDown"${!mine || DB.amt - A.raise < min ? ' disabled' : ''}>&minus;</button><div class="auc-amt"><small>YOUR BID</small><b>${money(DB.amt)}</b></div><button type="button" class="btn" id="aucUp"${!mine || DB.amt + A.raise > max ? ' disabled' : ''}>+</button></div>
             <div class="auc-chips">${quick.map(x => `<button type="button" class="ch-chip" data-add="${x.to}"${mine ? '' : ' disabled'}>${x.label}</button>`).join('')}<button type="button" class="ch-chip" data-to="${max}"${mine && canRaise ? '' : ' disabled'}>ALL IN ${money(max)}</button></div>
@@ -1157,7 +1212,7 @@
       const lf = st.until - Date.now();
       el.querySelector('span').textContent = Math.max(0, Math.ceil(lf / 1000));
       el.querySelector('i').style.setProperty('--w', Math.max(0, Math.min(100, 100 * lf / (DAILY_CLOCK * 1000))) + '%');
-      el.classList.toggle('low', lf < 8000);
+      el.classList.toggle('low', lf < 8000); el.classList.toggle('last', lf < 5000);
       if (lf <= 0 && mine) { stopClock(); UI.toast('Time. You pass.'); go('pass'); }
     }, 250);
   }

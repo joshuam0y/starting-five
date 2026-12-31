@@ -103,7 +103,7 @@
   };
   UI.timerBar = (until, total, now) => {
     const left = Math.max(0, until - (now || Date.now())), w = Math.max(0, Math.min(100, 100 * left / (total * 1000)));
-    return `<div class="vs-timer${left < 8000 ? ' low' : ''}" id="vsTimer"><i style="--w:${w}%"></i><span>${Math.ceil(left / 1000)}</span></div>`;
+    return `<div class="vs-timer${left < 8000 ? ' low' : ''}${left < 5000 ? ' last' : ''}" id="vsTimer"><i style="--w:${w}%"></i><span>${Math.ceil(left / 1000)}</span></div>`;
   };
   UI.ovrClass = o => (o >= 85 ? 'ovr-elite' : o >= 75 ? 'ovr-good' : o >= 65 ? 'ovr-mid' : 'ovr-low');
 
