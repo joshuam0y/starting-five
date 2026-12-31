@@ -141,7 +141,7 @@
         : 'VERSION ' + f(run || live);
       // tap the version: what changed in the last five updates (js/whats-new.js)
       if (window.WHATS_NEW && window.WHATS_NEW.length) el.insertAdjacentHTML('beforeend', ' <button type="button" class="app-new" id="appNew">WHAT\'S NEW</button>');
-      if (window.socialHtml) el.insertAdjacentHTML('beforeend', window.socialHtml('app-soc'));
+      if (window.socialHtml) el.insertAdjacentHTML('beforeend', window.socialHtml('app-soc') + '<div class="mm-foot">Made by <a href="https://joshuamoy.com/" target="_blank" rel="noopener">Joshua Moy</a></div>');
       const nw = document.getElementById('appNew');
       if (nw) nw.addEventListener('click', () => {
         const list = window.WHATS_NEW.slice(0, 5).map(x => `<li><b>${f(x.v)}</b><span>${UI.esc(x.t)}</span></li>`).join('');

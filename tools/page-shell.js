@@ -15,7 +15,7 @@ const socialHtml = W.socialHtml;
 
 const json = o => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>';
 const ORG = { '@type': 'Organization', '@id': SITE + '/#org', name: 'Starting Five', alternateName: 'PlayStartingFive', url: SITE + '/', logo: SITE + '/assets/icon-512.png',
-  founder: { '@type': 'Person', name: 'Joshua Moy' }, sameAs: SOCIAL.map(s => s.url) };
+  founder: { '@type': 'Person', name: 'Joshua Moy', url: 'https://joshuamoy.com/' }, sameAs: SOCIAL.map(s => s.url) };
 const WEBSITE = { '@type': 'WebSite', '@id': SITE + '/#website', name: 'Starting Five', alternateName: 'PlayStartingFive', url: SITE + '/', publisher: { '@id': SITE + '/#org' } };
 const siteLd = () => json({ '@context': 'https://schema.org', '@graph': [ORG, WEBSITE] });
 // crumbs: [[label, url], ...] from the top of the section down to this page
@@ -61,6 +61,7 @@ ${body}
 </main>
 <footer class="pg-foot"><div class="pg-in"><div class="pg-fl">${FOOT.map(([r, l]) => `<a href="/${r}/">${esc(l)}</a>`).join('')}</div>
 ${socialHtml('pg-soc')}
+<p>Made by <a href="https://joshuamoy.com/" target="_blank" rel="noopener">Joshua Moy</a></p>
 <p>&copy; ${YEAR} Starting Five. A free, fan-made basketball game. Not affiliated with the NBA, its teams or players. Ratings are our own estimates.</p></div></footer>
 ${opts.foot || ''}</body></html>
 `;

@@ -13,7 +13,7 @@
 
   const PAGES = {
     about: ['ABOUT', `
-      <p><b>Starting Five</b> is a free basketball sim made by <b>Joshua Moy</b>. I started it in October 2026 as a love letter to NBA 2K13: one season, 2012-13, that you could run as a GM in the browser. The daily auction came three weeks later, and the rosters now go back to 1946-47. I build and run the site myself, so when you write in, I am the one who reads it.</p>
+      <p><b>Starting Five</b> is a free basketball sim made by <b><a href="https://joshuamoy.com/" target="_blank" rel="noopener">Joshua Moy</a></b>. I started it in October 2026 as a love letter to NBA 2K13: one season, 2012-13, that you could run as a GM in the browser. The daily auction came three weeks later, and the rosters now go back to 1946-47. I build and run the site myself, so when you write in, I am the one who reads it.</p>
       <p>There are six ways to play:</p>
       <ul><li><b>Season Mode.</b> Draft five players from any season, or from all of NBA history, and sim a full season.</li>
       <li><b>Head to Head.</b> Draft against a friend, online or on one phone, and play a series.</li>
