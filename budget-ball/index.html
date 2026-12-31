@@ -21,11 +21,12 @@
 html, body { height: 100%; } body { margin: 0; display: flex; flex-direction: column; height: 100dvh; background: #16140f; color: #f2ead8; font-family: Oswald, 'Arial Narrow', sans-serif; }
 header { flex: none; display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px; border-bottom: 2px solid #d4af37; }
 .wm { display: flex; align-items: center; gap: 7px; color: #f2ead8; text-decoration: none; font-weight: 600; font-size: 22px; white-space: nowrap; } .wm b { color: #e7c75a; font-weight: 600; } .wm img { width: 34px; height: 34px; border-radius: 8px; }
-.at { flex: 1; min-width: 0; color: #c9c2b0; font-size: 17px; font-weight: 500; } .go { padding: 9px 18px; border-radius: 6px; background: #d4af37; color: #16140f; text-decoration: none; font-weight: 600; font-size: 16px; }
+.at { flex: 1; min-width: 0; color: #c9c2b0; font-size: 17px; font-weight: 500; } .go[hidden] { display: none; } .in { background: #3a342b !important; color: #f2ead8 !important; } .go { padding: 9px 18px; border-radius: 6px; background: #d4af37; color: #16140f; text-decoration: none; font-weight: 600; font-size: 16px; }
 a:focus-visible { outline: 3px solid #e7c75a; outline-offset: 2px; } iframe { flex: 1; width: 100%; border: 0; background: #16140f; }
-@media (max-width: 430px) { .at { visibility: hidden; } .wm { font-size: 20px; } }
+@media (max-width: 430px) { .at { visibility: hidden; } header { gap: 8px; } .go { padding: 9px 12px; } .wm { font-size: 20px; } }
 </style></head>
-<body><header><a class="wm" href="/"><img src="/assets/favicon-96.png" alt="" width="34" height="34"><span>STARTING <b>FIVE</b></span></a><span class="at">Budget Ball</span><a class="go" href="/#/home">MENU</a></header>
+<body><header><a class="wm" href="/"><img src="/assets/favicon-96.png" alt="" width="34" height="34"><span>STARTING <b>FIVE</b></span></a><span class="at" id="bbWho">Budget Ball</span><a class="go in" id="bbIn" href="/#/me" hidden>SIGN IN</a><a class="go" href="/#/home">MENU</a></header>
 <iframe id="game" title="Budget Ball" allow="clipboard-write; web-share"></iframe>
-<script>document.getElementById('game').src = 'app/index.html' + location.search;</script>
+<script src="/js/ui-profile.js"></script>
+<script src="/js/budget-save.js" onerror="document.getElementById('game').src = 'app/index.html' + location.search"></script>
 <noscript>Budget Ball needs JavaScript.</noscript></body></html>

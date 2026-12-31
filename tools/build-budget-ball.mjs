@@ -11,8 +11,15 @@ import { draftScreen, screenCss } from './budget-ball/screen.mjs';
 const SRC = path.resolve(process.argv[2] || '.'), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'budget-ball/app');
 const W = mkdtempSync(path.join(os.tmpdir(), 'bb-'));
 for (const f of ['src', 'public', 'index.html', 'package.json']) cpSync(path.join(SRC, f), path.join(W, f), { recursive: true });
-// The old "most picked" database is gone. Answer with nothing instead of calling it on every pick.
-writeFileSync(path.join(W, 'src/supabase.js'), `const q = new Proxy({}, { get: (_, k) => k === 'then' ? (ok) => ok({ data: [], error: null }) : () => q });\nexport const supabase = q;\n`);
+// The old "most picked" database is gone: the counts live in Starting Five's own (supabase/games.sql). Five picks go out as one call.
+writeFileSync(path.join(W, 'src/supabase.js'), `import { FACES } from "./faces";
+const call = (fn, b) => fetch("https://feozimahsjhnvlqlkwyh.supabase.co/rest/v1/rpc/" + fn, { method: "POST", keepalive: true, headers: { apikey: "sb_publishable_IejaVhDl93-NonWwHdeeIA_zBRDGXv9", "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => { if (!r.ok) throw new Error("HTTP " + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; });
+let names = [], sent = null;
+export const supabase = {
+  rpc: (_, { player_name }) => { names.push(player_name); return sent = sent || new Promise((ok) => setTimeout(() => { const l = names; names = []; sent = null; call("add_budget_picks", { p_names: l }).then(ok, ok); }, 50)); },
+  from: () => ({ select: () => ({ order: () => ({ limit: (n) => call("top_budget_picks", { p_limit: 30 }).then((d) => ({ data: (d || []).filter((x) => FACES[x.player_name]).slice(0, n), error: null }), () => ({ data: [], error: null })) }) }) }),
+};
+`);
 symlinkSync(path.join(SRC, 'node_modules'), path.join(W, 'node_modules'));
 readdirSync(path.join(W, 'public')).filter(f => !/\.csv$/.test(f)).forEach(f => rmSync(path.join(W, 'public', f)));   // only the data: no music
 const C = {};
@@ -81,6 +88,7 @@ if (!a.includes('Play them where they belong.')) throw new Error('help text not 
 a = a.replace(/OOP: Adjacent \u00D70\.82 \| Wrong \u00D70\.65/g, 'Next to his own spot he plays at 82%, further away at 65%');
 a = a.replace(/color: full && !inSeason \? "white"/, 'color: full && !inSeason ? "#16140f"');
 swap("'s lineup | paste the code to try it or build your own!", "'s Budget Ball five. Paste the code to try it, or build your own!");
+a = a.replace(/(\{topPicks\.length > 0 && \(\s*<div )/, '$1className="bb-top5" '); if (!a.includes('bb-top5')) throw new Error('most drafted row not found');
 // one achievement at a time, gone after four seconds: eight at once covered the page
 swap('{newlyUnlockedAchievements.map(', '{newlyUnlockedAchievements.slice(0, 1).map('); a = a.replace(/top: ?12 ?\+ ?idx ?\* ?44/g, 'top: 8').replace(/<div key=\{id\} style=/g, '<div key={id} className="bb-toast" style='); if (/idx ?\* ?44/.test(a)) throw new Error('achievement position not replaced');
 // the gold ball in place of the basketball emoji, and no emoji icons beside words
@@ -97,6 +105,7 @@ h1 { font-weight: 600 !important; }
   div:has(> aside) { flex-direction: column !important; padding: 0 !important; }
   aside { position: static !important; bottom: auto !important; right: 0 !important; width: auto !important; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 6px !important; padding: 5px 8px !important; overflow-x: auto; border-right: 0 !important; border-bottom: 1px solid #463f35; z-index: 60 !important; }
   div:has(> div > table), div:has(> div > div > table) { grid-template-columns: minmax(0, 1fr) !important; }
+  .bb-top5 { display: none !important; }
   div:has(> .bb-empty) { display: none !important; }
   aside > * { flex: none !important; width: auto !important; margin: 0 !important; min-height: 38px; }
   aside [title="Hide menu"], aside > div:has(> [title="Hide menu"]) { display: none !important; }

@@ -25,7 +25,7 @@ const rows = names.map(n => {
   if (extra.length) console.warn('team without a season', n, extra);
   const sel = {}; (p.all_team_selections || []).forEach(s => { (sel[s.type] = sel[s.type] || []).push(s.season); });
   const ys = (p.seasons || []).map(s => s.season), own = find(n, Math.min(...ys, p.start_year || 9999), Math.max(...ys, p.start_year || 0));
-  const id = photos[n] && /^\d+$/.test(String(photos[n].id)) && /cdn\.nba\.com/.test(photos[n].imageUrl || '') ? +photos[n].id : own && own.nba || 0;
+  const id = photos[n] && /^\d+$/.test(String(photos[n].id)) && /cdn\.nba\.com/.test(photos[n].imageUrl || '') ? find.real(photos[n].id) || own && own.nba || 0 : own && own.nba || 0;
   const row = [n, p.position || '', p.start_year || 0, Object.entries(by).map(([t, y]) => t + runs(y)).join('|'), runs(p.all_star_seasons || []),
     Object.entries(sel).map(([t, y]) => t + ':' + runs(y)).join('|'), [...new Set(p.awards_won || [])].join('|'), id, own ? own.id : 0];
   while (row.length > 4 && !row[row.length - 1]) row.pop();

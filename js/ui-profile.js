@@ -15,6 +15,7 @@
   const hasToken = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) return true; } } catch (e) { /* none */ } return false; };
   const fire = () => { try { window.dispatchEvent(new Event('a13-profile')); } catch (e) { /* old browser */ } };
 
+  const SOLO = /^\/budget-ball/.test(location.pathname);   // Budget Ball's own page: the account works, its windows do not open there
   const FRC = {};   // friend states looked up lately
   let sb = null, loading = null, USER = null, ONLINE = {}, PRES = null, INV = null;
   const WIRED = { fn: null };
@@ -202,6 +203,8 @@
   let LASTST = '';
   function doingNow() {
     const h = (location.hash || '').replace(/^#\/?/, '');
+    if (SOLO) return 'Playing Budget Ball';
+    if (/^mantle/.test(h)) return 'Playing Mantle';
     if (/^daily\/play/.test(h)) return 'Playing the Auction Daily';
     if (/^daily\/practice\/./.test(h)) return 'Practicing a past Auction Daily';
     if (/^ranked\/(match|play|find)/.test(h)) return 'In a ranked match';
@@ -247,6 +250,7 @@
     });
   }
   function showInvite(p) {
+    if (SOLO) return;
     if (!p || !p.from || !/^[A-Z0-9]{4,8}$/.test(String(p.code || '')) || (p.mode !== 'vs' && p.mode !== 'tn')) return;
     const old = document.getElementById('pfInvite'); if (old) old.remove();
     const el = document.createElement('div');
@@ -263,6 +267,7 @@
   const keepRet = () => { try { if (!/^#\/me/.test(location.hash) && location.hash) sessionStorage.setItem('sfRet', location.hash); } catch (e) { } };
   keepRet(); window.addEventListener('hashchange', keepRet);
   function openPanel(view) {
+    if (SOLO) { location.href = '/#/me'; return; }
     let el = document.getElementById('pfPanel');
     if (el) el.remove();
     el = document.createElement('div');

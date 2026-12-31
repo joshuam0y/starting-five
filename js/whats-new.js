@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 805, t: 'Mantle: a clearer list of your guesses, thousands more player photos, and how everybody did today. Mantle and Budget Ball now save to your account.' },
   { v: 804, t: 'A big play button for the Auction Daily at the top of the menu, ready while the rest of the page loads.' },
   { v: 803, t: 'The Daily is now called the Auction Daily, and it is always first on the menu.' },
   { v: 802, t: 'Two new game modes: Mantle, guess the hidden player every day, and Budget Ball, build a champion without going broke.' },

@@ -189,12 +189,14 @@
   const f1 = v => Number(v).toFixed(1);   // percentages and scores always show one decimal
   const MILES = [3, 7, 30, 100];   // streak milestones
   const sqB = pc => pc == null ? 'bp' : pc >= 95 ? 'b5' : pc >= 85 ? 'b4' : pc >= 70 ? 'b3' : pc >= 50 ? 'b2' : 'b1';
-  const dailyBlock = dd => !dd || !dd.played ? '' : `<div class="ch-step"><div class="ch-step-k">DAILY AUCTION</div>
+  const dailyBlock = dd => !dd || !dd.played ? '' : `<div class="ch-step"><div class="ch-step-k">AUCTION DAILY</div>
       <div class="rk-cards"><div class="rk-card"><small>PLAYED</small><b>${dd.played}</b></div><div class="rk-card"><small>AVERAGE</small><b>${dd.avg_pct != null ? f1(dd.avg_pct) + '%' : '-'}</b></div><div class="rk-card"><small>BEST</small><b>${dd.best_pct != null ? f1(dd.best_pct) + '%' : '-'}</b></div></div>
       <div class="rk-cards two"><div class="rk-card"><small>STREAK</small><b>${dd.streak || 0}</b></div><div class="rk-card"><small>BEST STREAK</small><b>${dd.best_streak || 0}</b></div></div>
       <div class="dh-miles">${MILES.map(m => `<span class="dh-m${(dd.best_streak || 0) >= m ? ' on' : ''}">${m} DAY</span>`).join('')}</div><div class="dh" data-dh></div></div>`;
   // the last 30 days as squares, colored by the percentage of a perfect five
   async function fillHist(app, name) {
+    const tab = app.querySelector('.pf-tab[data-p="daily"]');
+    if (tab && name && UI.mantle) { const el = document.createElement('div'); tab.appendChild(el); UI.mantle.profile(el, name); }
     const box = app.querySelector('[data-dh]'); if (!box || !name) return;
     let rows = []; try { rows = (await UI.profile.rpc('daily_history', { p_name: name })) || []; } catch (e) { return; }
     const by = {}; let top = -1; rows.forEach(r => { by[String(r.day).slice(0, 10)] = r; if (r.pct != null && Number(r.pct) > top) top = Number(r.pct); });
@@ -909,6 +911,7 @@
   UI.ranked.reachFor = async day => { const k = await dayKey(day, 'ALL'), D = await reachDist('ALL', day, k.byId); return D ? { names: k.names, best: D[D.length - 1], s: D.map(x => Math.round(x * 100)), ids: k.ids, players: k.ids.map(id => k.byId[id]).filter(Boolean) } : null; };
   // guests: the score is only sent as a nameless tally (counts in the day's numbers, never on a board)
   const guestId = () => { try { let g = localStorage.getItem('a13-gid'); if (!g) { g = Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem('a13-gid', g); } return g; } catch (e) { return null; } };
+  UI.guestId = guestId;
   async function sendGuest(day, score, pct, lineup) {
     const g = guestId(), k = 'a13-gsent-' + day;
     try { if (!g || localStorage.getItem(k)) return; await UI.profile.rpc('submit_daily_guest', { p_day: day, p_gid: g, p_score: score, p_pct: pct == null ? null : Math.round(pct * 100) / 100, p_lineup: lineup || null }); localStorage.setItem(k, '1'); } catch (e) { /* before the latest SQL */ }
