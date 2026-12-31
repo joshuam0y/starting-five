@@ -9,6 +9,8 @@
     gtag('consent', 'default', { analytics_storage: 'denied', wait_for_update: 500, region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
     gtag('js', new Date());
     gtag('config', 'G-H3LHFYK6VT');
+    // counts taps on the big Auction Daily buttons
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-cta]'); if (a) gtag('event', 'cta_play_daily', { place: a.getAttribute('data-cta'), transport_type: 'beacon' }); });
   </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -92,7 +94,9 @@
   </header>
 
   <div class="banner" id="banner" hidden></div>
-  <main id="app" class="app" tabindex="-1"><div class="loading">Loading league data...</div></main>
+  <main id="app" class="app" tabindex="-1"><section class="boot"><div class="boot-n">STARTING <em>FIVE</em></div>
+    <a class="boot-card" href="#/daily" data-cta="home_loading"><b>AUCTION DAILY</b><span>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</span><i>PLAY TODAY'S AUCTION DAILY</i></a>
+    <div class="loading">Loading the rest of the menu...</div></section></main>
   <!--seo-start--><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://playstartingfive.com/#org","name":"Starting Five","alternateName":"PlayStartingFive","url":"https://playstartingfive.com/","logo":"https://playstartingfive.com/assets/icon-512.png","founder":{"@type":"Person","name":"Joshua Moy","url":"https://joshuamoy.com/"},"sameAs":["https://www.tiktok.com/@playstartingfive","https://www.instagram.com/playstartingfive","https://www.youtube.com/@playstartingfive"]},{"@type":"WebSite","@id":"https://playstartingfive.com/#website","name":"Starting Five","alternateName":"PlayStartingFive","url":"https://playstartingfive.com/","publisher":{"@id":"https://playstartingfive.com/#org"}}]}</script>
 <article class="home-guide" id="homeGuide">
 <h1>A free basketball game in the browser</h1>

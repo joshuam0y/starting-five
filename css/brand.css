@@ -169,3 +169,13 @@ code, .ps-in, .fs-opt, .gd-spot, .gd-keys kbd, .aw-fh .hs, .rt-tribute, .rt-tr-s
 .tt-ovr b, .ov, .ovr, .ch-ovr { border-radius: 5px; }
 /* the holiday pill sits under the bar, never on the links */
 @media (min-width: 601px) { body:not(.no-assoc-nav) .hol-pill { top: calc(var(--tb-h, var(--top-h, 60px)) + 6px); } }
+
+/* ---------- the big Auction Daily button: on the menu, and in index.html while the page loads ---------- */
+.mm .mm-grid .mtile.mt-play .mt-cta, .boot-card i { display: block; box-sizing: border-box; align-self: stretch; justify-self: stretch; margin-top: 14px; padding: 18px 12px; border-radius: 6px; background: #d4af37; color: #16140f; font: 600 24px/1.1 var(--display, Oswald, sans-serif); letter-spacing: .01em; text-align: center; white-space: normal; }
+.mm .mm-grid .mtile.mt-play:hover .mt-cta, .boot-card:hover i { background: #e7c75a; }
+.boot { max-width: 1100px; min-height: 100vh; margin: 0 auto; padding: 28px 16px; }
+.boot-n { font: 700 44px/1 var(--display, Oswald, sans-serif); color: var(--text); } .boot-n em { font-style: normal; color: var(--gold2); }
+.boot-card { display: block; margin-top: 18px; padding: 20px; border: 3px solid var(--gold); border-radius: 10px; background: var(--panel, #1e1b14); text-decoration: none; }
+.boot-card b { display: block; font: 600 40px/1.1 var(--display, Oswald, sans-serif); color: var(--gold2); }
+.boot-card span { display: block; margin-top: 6px; font: 600 15px/1.3 var(--body); color: var(--text2); }
+@media (max-width: 600px) { .mm .mm-grid .mtile.mt-play { grid-template-areas: 'ic tag' 'ic l' 'ic s' 'cta cta'; } .mm .mm-grid .mtile.mt-play .mt-cta, .boot-card i { font-size: 20px; padding: 17px 8px; } }

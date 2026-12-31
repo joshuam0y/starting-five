@@ -88,7 +88,7 @@ write('daily/archive/', shell('/daily/archive/', 'Daily Archive: Every Past Boar
 const L = boards[boards.length - 1];
 const hero = `<section class="pg-hero dl-hero"><div class="pg-in"><small data-daily-no="${D.START}">TODAY'S AUCTION DAILY IS LIVE</small><h1>TEN PLAYERS. TWENTY DOLLARS. BEAT THE HOUSE.</h1>
 <p>One auction a day, the same for everyone. Can you build the best five? <span class="pg-next" data-next-daily>A new board at midnight Pacific</span></p>
-<div class="pg-hero-btns"><a class="pg-btn gold big" id="dailyPlay" href="/#/daily">PLAY TODAY'S AUCTION DAILY</a><a class="pg-btn big" href="/daily/archive/">PAST BOARDS</a></div></div></section>`;
+<div class="pg-hero-btns"><a class="pg-btn gold big" id="dailyPlay" data-cta="daily_page" href="/#/daily">PLAY TODAY'S AUCTION DAILY</a><a class="pg-btn big" href="/daily/archive/">PAST BOARDS</a></div></div></section>`;
 const hub = `<h2 class="pg-h2 first">LAST BOARD: ${esc(L.info.title)}</h2>
 <p class="pg-lead">Daily #${L.no} | ${esc(L.date)} | ${esc(L.info.tag)}. The gold cards are a five that reaches the best score.</p>
 ${cards(L)}
@@ -109,7 +109,7 @@ ${facts(L)}
 <h2 class="pg-h2">RECENT BOARDS</h2>
 <div class="pg-gl">${rev.slice(1, 7).map(b => `<a href="/daily/archive/${b.day}/"><b>#${b.no} ${esc(b.info.title)}</b><span>${esc(b.date.replace(/, \d{4}$/, ''))}. Best score ${f1(b.best)}.</span></a>`).join('')}</div>
 <div class="pg-cta"><a class="pg-btn big" href="/daily/archive/">ALL ${boards.length} PAST BOARDS</a></div>
-<script>(function () { var a = document.getElementById('dailyPlay'); if (a && location.search) a.href = '/' + location.search + '#/daily'; })();</script>`;
+<script>(function () { var a = document.getElementById('dailyPlay'); if (a && location.search) a.href = '/' + location.search + '#/daily'; if (a) a.addEventListener('click', function () { if (window.gtag) gtag('event', 'cta_play_daily', { place: 'daily_page', transport_type: 'beacon' }); }); })();</script>`;
 const html = shell('/daily/', 'The Auction Daily', 'One basketball auction a day: the same ten players for everyone, $20 to spend, five spots to fill. See the last board, its best score, and play today\'s.', hub, '/daily/',
   { hero, image: { src: '/assets/share-daily.jpg', alt: "Today's Auction Daily. Can you build the perfect five?" }, crumbs: [['Daily', '/daily/']], foot: '<script src="/js/pages.js" defer></script>\n' });
 write('daily/', html);
