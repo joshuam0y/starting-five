@@ -1232,7 +1232,7 @@
   // ---------- #/me ----------
   async function mePage(app) {
     stopRefresh();
-    if (!UI.profile.signedIn()) { app.innerHTML = `<section class="ch-hero"><h1 class="ch-hero-t">YOUR PROFILE</h1></section>${signInBox('SEE YOUR PROFILE')}`; UI.profile.wire(app, () => mePage(app)); return; }
+    if (!UI.profile.signedIn()) { app.innerHTML = `<section class="ch-hero"><h1 class="ch-hero-t">YOUR PROFILE</h1></section>${signInBox('SEE YOUR PROFILE')}<div class="me-why"><div><h3>YOUR STREAKS</h3><p>The Auction Daily and Mantle, the same on every device.</p></div><div><h3>YOUR GAMES</h3><p>Budget Ball seasons and Vault cards, saved for you.</p></div><div><h3>YOUR RANK</h3><p>Ranked results, rivals and the leaderboard.</p></div><div><h3>YOUR FRIENDS</h3><p>See who is online and send an invite.</p></div></div>`; UI.profile.wire(app, () => mePage(app)); return; }
     app.innerHTML = '<section class="ch-load"><div class="ch-spin-ring"></div><div>LOADING YOUR PROFILE...</div></section>';
     try {
       const c = await UI.profile.client(), id = UI.profile.userId();

@@ -723,7 +723,7 @@
     const l = S.st.ladder, rows = S.ladder;
     if (!rows) rpc('vault_ladder_top').then(r => { S.ladder = r || []; draw(); }, e => { S.ladder = []; err(e); });
     return `<section class="vx-card"><div class="vx-h"><h3>RANKED</h3><small>RATING ${l.rating} | ${l.wins}-${l.losses} | ${l.week_points} PTS THIS WEEK</small></div>
-      <p class="vx-tip">You play other players' saved fives. Win 3 points, loss 1. Top 100 each week win coins: #1 ${fmt(R.WEEKLY[0][1])}, top 3 ${fmt(R.WEEKLY[1][1])}, top 10 ${fmt(R.WEEKLY[2][1])}, top 50 ${fmt(R.WEEKLY[3][1])}, top 100 ${fmt(R.WEEKLY[4][1])}.</p>
+      <p class="vx-tip">You play other players' saved fives. Win 3 points, loss 1. Top 100 each week win coins: #1 ${fmt(R.WEEKLY_PAY[0][1])}, top 3 ${fmt(R.WEEKLY_PAY[1][1])}, top 10 ${fmt(R.WEEKLY_PAY[2][1])}, top 50 ${fmt(R.WEEKLY_PAY[3][1])}, top 100 ${fmt(R.WEEKLY_PAY[4][1])}.</p>
       <div class="vx-play"><button type="button" class="vx-btn gold big" data-act="play" data-kind="ranked"${S.st.wallet.energy < 1 || S.st.match ? ' disabled' : ''}>PLAY RANKED</button></div></section>
       <table class="vx-tab"><thead><tr><th>#</th><th>PLAYER</th><th>PTS</th><th>W</th><th>RATING</th></tr></thead><tbody>
       ${(rows || []).map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.points}</td><td>${r.wins}</td><td>${r.rating}</td></tr>`).join('') || `<tr><td colspan="5">${rows ? 'No games this week yet.' : 'Loading'}</td></tr>`}</tbody></table>`;
@@ -910,6 +910,22 @@
     document.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('.vx .vc'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
   }
 
+  // signed out: what the Vault is, with real cards to look at, before you make an account
+  function front(app) {
+    const step = (n, t, x) => `<li><b>${n}</b><div><h3>${t}</h3><p>${x}</p></div></li>`;
+    app.innerHTML = `<section class="vf"><div class="vf-top"><div><small>THE VAULT</small><h1>COLLECT CARDS. BUILD YOUR FIVE.</h1><p>Real players from every era, as cards. Open packs, make your best five and take on other teams. It is free, with no real money anywhere.</p>
+        <a class="btn btn-gold btn-big" href="#/me">MAKE A FREE ACCOUNT</a><p class="vf-in">Have one? <a href="#/me">Sign in</a>. The account keeps your cards safe on every device.</p></div><div class="vx vf-cards" aria-hidden="true"></div></div>
+      <h2>HOW IT WORKS</h2><ol class="vf-steps">${step(1, 'START WITH A TEAM', 'You get eight cards on your first visit, so you can play right away.') + step(2, 'PLAY FOUR QUARTERS', 'Each quarter picks a skill, like defense or rebounding. Play the right card. Win three quarters and you win the game.') + step(3, 'FLIP THE BOARD', 'A win lets you flip tiles. Players, coins and boosts hide behind them.') + step(4, 'MAKE THEM STRONGER', 'Feed cards you do not need to the ones you love. Two of the same card make a Pro.')}</ol>
+      <h2>TEN LEVELS OF CARDS</h2><p class="vf-tiers">${R.TIERS.map((t, i) => `<span class="${TIER_CLS(i)}">${esc(t)}</span>`).join('')}</p>
+      <div class="vf-end"><a class="btn btn-gold btn-big" href="#/me">MAKE A FREE ACCOUNT</a><a class="btn btn-big" href="#/home">OTHER GAMES</a></div></section>`;
+    loadData().then(() => {
+      const box = app.querySelector('.vf-cards'), V = window.VAULT_CARDS; if (!box || !V) return;
+      // the best Emerald, Ruby and Galaxy card that has a photo
+      const F = V.fields, at = k => F.indexOf(k);
+      box.innerHTML = [3, 5, 9].map(t => V.rows.filter(r => r[at('tier')] === t && !r[at('starter')] && !r[at('reward_of')] && (V.nba || {})[String(r[0]).split('@')[0]]).sort((a, b) => b[at('ovr')] - a[at('ovr')])[0]).filter(Boolean).map(r => cardHtml(catSnap(r[0]))).join('');
+    }, () => { /* the words are enough */ });
+  }
+
   P.vault = function (app, arg) {
     APP = app;
     document.body.classList.add('no-assoc-nav');
@@ -921,7 +937,7 @@
     if (S.view === 'board') S.flipped = null;
     if (!P.vault.wired) { P.vault.wired = true; document.addEventListener('click', e => { if (APP && APP.isConnected && APP.querySelector('.vx')) onClick(e); }); document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.vx [data-sort]')) { S.sort = e.target.value; draw(); } }); }
     const no = () => { app.innerHTML = UI.empty('NOT AVAILABLE', '', '<a class="btn" href="#/home">HOME</a>'); };
-    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { app.innerHTML = UI.empty('SIGN IN FOR THE VAULT', 'Sign in to open packs and keep your cards.', '<div class="row-btns"><a class="btn btn-gold" href="#/me">SIGN IN</a></div>'); return; }
+    if (!MOCK && !(UI.profile && UI.profile.signedIn())) { front(app); return; }
     if (!S.st) app.innerHTML = '<div class="loading">Opening the vault...</div>';
     else draw();
     loadData().then(refresh).then(st => {

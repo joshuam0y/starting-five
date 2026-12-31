@@ -188,8 +188,8 @@
   R.ELO_K = 32; R.RATING_START = 1000;
   R.elo = (me, opp, won) => Math.round(R.ELO_K * ((won ? 1 : 0) - 1 / (1 + Math.pow(10, (opp - me) / 400))));
   R.weekPoints = won => (won ? 3 : 1);
-  R.WEEKLY = [[1, 5000], [3, 3000], [10, 1500], [50, 700], [100, 300]];   // [up to rank, coins]
-  R.weeklyPrize = rank => { for (const [r, c] of R.WEEKLY) if (rank <= r) return c; return 0; };
+  R.WEEKLY_PAY = [[1, 5000], [3, 3000], [10, 1500], [50, 700], [100, 300]];   // [up to rank, coins]
+  R.weeklyPrize = rank => { for (const [r, c] of R.WEEKLY_PAY) if (rank <= r) return c; return 0; };
 
   // ---------- the board ----------
   // 25 tiles: the top card, 21 more players, 2 coin piles and 1 boost

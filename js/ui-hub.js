@@ -47,8 +47,23 @@
       ${o.tag ? `<span class="mt-tag">${esc(o.tag)}</span>` : ''}${icon ? `<span class="mt-ic">${UI.icon(icon)}</span>` : ''}<span class="mt-l">${esc(label)}</span>${o.sub ? `<span class="mt-s">${o.sub}</span>` : ''}${o.cta ? `<span class="mt-cta">${esc(o.cta)}</span>` : ''}</a>`;
   };
 
+  // a mode on the menu: a small picture, the name, what you do in it, and what you need
+  const J = (x, y, w, c, t, tc) => `<g transform="translate(${x} ${y}) scale(${w / 48})"><path fill="${c}" d="M11.5 2h6.2c.2 5 2.7 8 6.3 8s6.1-3 6.3-8h6.2c.1 7.5 2.3 12 7.5 14v27.5a2.5 2.5 0 0 1-2.5 2.5h-35A2.5 2.5 0 0 1 4 43.5V16c5.2-2 7.4-6.5 7.5-14z"/><text x="24" y="35" fill="${tc || '#16140f'}">${t}</text></g>`;
+  const card5 = (x, y, r, c) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-15" y="-22" width="30" height="44" rx="4" fill="${c}" stroke="#16140f" stroke-width="2"/><circle cy="-5" r="6" fill="#16140f"/><path d="M-10 13a10 9 0 0 1 20 0z" fill="#16140f"/></g>`;
+  const G = '#d4af37', G2 = '#e7c75a', GR = '#8f887a', phoneArt = (x, on) => `<rect x="${x}" y="22" width="24" height="42" rx="4" fill="none" stroke="${on ? G : GR}" stroke-width="3"/><path d="M${x + 9} 58h6" stroke="${on ? G : GR}" stroke-width="2.5"/>`;
+  const ART = {
+    money: J(4, 22, 40, GR, '$7') + J(76, 22, 40, G2, '$34') + J(34, 10, 52, G, '$58'),
+    season: `<text x="60" y="52" font-size="40" fill="${G}">82-0</text><path d="M14 66h92" stroke="${GR}" stroke-width="4"/><path d="M14 66h92" stroke="${G}" stroke-width="4" stroke-dasharray="6 3.6"/>`,
+    assoc: `<path d="M12 70V34h26V18h44v16h26v36z" fill="none" stroke="${G}" stroke-width="3"/><path d="M46 28h28M46 38h28M20 44h10M20 54h10M90 44h10M90 54h10" stroke="${GR}" stroke-width="4"/><path d="M52 70V50h16v20" fill="${G}"/><path d="M4 70h112" stroke="${G2}" stroke-width="3"/>`,
+    vault: card5(34, 46, -16, '#b87b4b') + card5(86, 46, 16, '#c9c2b0') + card5(60, 40, 0, G),
+    vs: J(4, 16, 46, G, 'YOU') + J(70, 16, 46, GR, 'P2') + `<text x="60" y="46" style="font-size:17px;stroke:#16140f;stroke-width:4px;paint-order:stroke" fill="#e45822">VS</text>`,
+    ranked: `<path d="M30 66l30-16 30 16M30 50l30-16 30 16" fill="none" stroke="${GR}" stroke-width="6"/><path d="M30 34l30-16 30 16" fill="none" stroke="${G}" stroke-width="6"/>`,
+    cup: phoneArt(6, 1) + phoneArt(90, 1) + `<path d="M46 20h28v10a14 14 0 0 1-28 0zM60 44v12M48 60h24" fill="none" stroke="${G}" stroke-width="3.5"/>`,
+    pass: `<path d="M10 20h22v14h22M10 48h22V34M110 20H88v14H66M110 48H88V34" fill="none" stroke="${GR}" stroke-width="3"/>` + `<rect x="48" y="16" width="24" height="42" rx="4" fill="#1e1b14" stroke="${G}" stroke-width="3"/><path d="M57 52h6" stroke="${G}" stroke-width="2.5"/>`
+  };
+  const mode = (href, art, name, what, need, off) => `<a class="md${off ? ' disabled' : ''}" href="${off ? '#/home' : href}"${off ? ' aria-disabled="true" tabindex="-1"' : ''}><svg class="md-art" viewBox="0 0 120 80" aria-hidden="true">${ART[art] || ''}</svg><span class="md-b"><b>${esc(name)}</b><span>${esc(what)}</span><small>${need.map(x => `<i>${esc(x)}</i>`).join('')}</small></span></a>`;
+
   // ---------- Main menu ----------
-  // Five choices only: play a new Association, continue the last one, the Draft Challenge, load a save.
   // One-day holiday looks, on the Pacific date (the Auction Daily's day): a line under the logo and warm colors (css/style.css html.tg)
   const HOLIDAYS = { '2026-11-26': ['tg', '\u{1F983} HAPPY THANKSGIVING \u{1F342}'] };
   function holiday() {
@@ -78,20 +93,26 @@
         ${holiday() ? `<div class="mm-holiday">${holiday()}</div><div class="mm-leaves" aria-hidden="true">${['\u{1F342}', '\u{1F341}', '\u{1F342}', '\u{1F343}', '\u{1F341}', '\u{1F342}', '\u{1F341}'].map((l, i) => `<i style="--x:${[6, 22, 38, 55, 70, 84, 94][i]}%;--d:${[9, 12, 10, 13, 11, 9.5, 12.5][i]}s;--w:${[0, 3, 6, 1.5, 4.5, 7, 2.5][i]}s">${l}</i>`).join('')}</div>` : ''}
         <div class="mm-install" id="mmInstall">${UI.installButton ? UI.installButton() : ''}</div>
         <div class="mm-k">${m && m.year ? 'THE ' + esc(UI.seasonLabel(m.year)) + ' NBA SEASON' : 'EVERY SEASON FROM 1946-47 TO 2026-27'}</div>
-        <div class="mm-grid">
-          ${dailyTile + mantleTile}
-          ${UI.tile('budget-ball/', 'money', 'BUDGET BALL', { cls: 'mt-hero mt-challenge mt-hot' + (mantleNext ? ' mt-online' : ''), sub: 'WIN A TITLE WITHOUT GOING BROKE' })}
-          ${UI.tile('#/challenge/tournament/online', 'live', 'ONLINE TOURNAMENT', { cls: 'mt-hero mt-versus mt-hot mt-online', disabled: !engineOk, sub: '4 OR 8 FRIENDS, EVERYONE ON THEIR OWN PHONE' })}
-          ${UI.tile('#/ranked', 'league', 'RANKED', { cls: 'mt-hero mt-versus mt-ranked mt-hot', disabled: !engineOk, sub: 'FIND A MATCH, CLIMB THE LADDER' })}
-          ${UI.tile('#/challenge/vs', 'trade', 'HEAD TO HEAD', { cls: 'mt-hero mt-versus mt-hot', disabled: !engineOk, sub: 'UNRANKED: A FRIEND, ONLINE OR ONE PHONE' })}
-          ${window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? UI.tile('#/vault', 'awards', 'THE VAULT', { cls: 'mt-hero mt-challenge mt-hot', sub: 'COLLECT CARDS, BUILD YOUR FIVE' }) : ''}
-          ${UI.tile('#/challenge', 'roster', 'SEASON MODE', { cls: 'mt-hero mt-challenge mt-hot', disabled: !engineOk, sub: engineOk ? 'ANY TEAM, ANY ERA, SIM A SEASON' : 'SIM ENGINE NOT LOADED' })}
-          ${UI.tile('#/new', 'ball', 'THE ASSOCIATION', { cls: 'mt-assoc', disabled: !engineOk, sub: 'A FULL FRANCHISE' })}
-          ${cont}
-          ${UI.tile('#/challenge/tournament', 'playoffs', 'TOURNAMENT', { cls: 'mt-tn', disabled: !engineOk, sub: '4 OR 8 FRIENDS, ONE PHONE, ONE BRACKET' })}
-          ${UI.SHOW_HOTSHOT && UI.pages.hotshot ? UI.tile('#/hotshot', 'live', 'HOT SHOT', { cls: 'mt-tn', sub: 'NAME A PLAYER, PASS THE BALL' }) : ''}
-          <div class="mm-row3">${UI.tile('#/saves', 'load', 'LOAD', { cls: 'mt-half' })}${UI.tile('#/top20', 'awards', 'TOP 20', { cls: 'mt-half' })}${UI.tile('#/teams', 'teams', 'ROSTERS', { cls: 'mt-half' })}</div>
+        <h2 class="mm-h">PLAY TODAY<small>New at midnight Pacific. The same for everybody.</small></h2>
+        <div class="mm-grid mm-today">${dailyTile + mantleTile.replace('</a>', `<svg class="mt-art" viewBox="0 0 190 70" aria-hidden="true">${J(0, 10, 50, '#4a80b3', '12', '#fff') + J(44, 6, 54, '#e2a63a', '38') + J(92, 4, 56, '#dc4a24', '71', '#fff') + J(136, 0, 60, G, '?')}</svg></a>`)}</div>
+        <h2 class="mm-h">BUILD A TEAM<small>On your own, at your own speed.</small></h2>
+        <div class="mm-modes">
+          ${m ? `<div class="mm-cont">${cont}</div>` : ''}
+          ${mode('budget-ball/', 'money', 'BUDGET BALL', 'You have $140 for five real players. Buy a team, play the season, win the title.', ['1 PLAYER', 'NO ACCOUNT'])}
+          ${mode('#/challenge', 'season', 'SEASON MODE', 'Pick any five players in history and see how many of 82 games they win.', ['1 PLAYER', 'NO ACCOUNT'], !engineOk)}
+          ${mode('#/new', 'assoc', 'THE ASSOCIATION', 'Run a whole NBA team for years: trades, the draft, contracts, the playoffs.', ['1 PLAYER', 'NO ACCOUNT', 'SAVES ON THIS DEVICE'], !engineOk)}
+          ${window.VAULT_RULES && window.VAULT_RULES.LAUNCHED ? mode('#/vault', 'vault', 'THE VAULT', 'Open packs, collect player cards and play them in short four quarter games.', ['1 PLAYER', 'FREE ACCOUNT']) : ''}
         </div>
+        <h2 class="mm-h">PLAY WITH FRIENDS<small>Or against anybody online.</small></h2>
+        <div class="mm-modes">
+          ${mode('#/challenge/vs', 'vs', 'HEAD TO HEAD', 'You and a friend each draft five. Then the two teams play a series.', ['2 PLAYERS', 'ONE PHONE OR ONLINE'], !engineOk)}
+          ${mode('#/ranked', 'ranked', 'RANKED', 'Bid against a player near your level. Win to climb from Bronze to Legend.', ['2 PLAYERS', 'FREE ACCOUNT'], !engineOk)}
+          ${mode('#/challenge/tournament/online', 'cup', 'ONLINE TOURNAMENT', 'Everybody drafts on their own phone. One bracket, one champion.', ['4 OR 8 PLAYERS', 'ROOM CODE'], !engineOk)}
+          ${mode('#/challenge/tournament', 'pass', 'TOURNAMENT', 'The same bracket on one phone. Pass it around. The computer fills empty teams.', ['1 TO 8 PLAYERS', 'ONE PHONE'], !engineOk)}
+          ${UI.SHOW_HOTSHOT && UI.pages.hotshot ? mode('#/hotshot', 'vs', 'HOT SHOT', 'Name a player, pass the ball.', ['FRIENDS']) : ''}
+        </div>
+        <h2 class="mm-h">MORE</h2>
+        <div class="mm-links"><a href="#/saves">${UI.icon('load')}<span>SAVED GAMES</span></a><a href="#/top20">${UI.icon('awards')}<span>TOP 20 PLAYERS</span></a><a href="#/teams">${UI.icon('teams')}<span>TEAM ROSTERS</span></a><a href="how-to-play/">${UI.icon('news')}<span>HOW TO PLAY</span></a></div>
         <form class="mm-join" id="mmJoin" autocomplete="off"><label for="mmCode">HAVE A CODE?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="btn btn-gold btn-small">JOIN</button></form>
         <nav class="mm-foot" aria-label="About and legal">${UI.infoLinks ? UI.infoLinks() : ''}</nav>
         ${window.SFX || window.THEME ? `<div class="mm-sfx">${window.SFX ? `<button type="button" class="btn btn-small" id="mmSfx">SOUND EFFECTS: ${window.SFX.on ? 'ON' : 'OFF'}</button>` : ''}${window.THEME ? `<button type="button" class="btn btn-small" id="mmTheme">LIGHT MODE: ${window.THEME.get() === 'light' ? 'ON' : 'OFF'}</button>` : ''}</div>` : ''}
@@ -364,6 +385,7 @@
 
   // ---------- New league: pick a team (2K13 style cards) ----------
   let newStart = null, newToday = false, newQuick = null, newReal = false, newSummer = false;   // newSummer: start at the draft before the season   // newReal: real-life mode   // newQuick: a quick start's team, opened once its season loads   // newToday: the season being played, from today (data/start-YYYY.js today)
+  let newDec = null;   // the decade on show, when it is not the picked season's
   P.new = function (app) {
     if (!UI.canPlay()) { app.innerHTML = UI.notBuilt('engine'); return; }
     if (newStart == null) newStart = Math.max(...UI.START_YEARS.map(x => x.year));   // a new league opens on the newest season, not 2012-13
@@ -424,12 +446,16 @@
     const visible = f => info.filter(x => f === 'all' || x.t.conf === f || x.dir === f);
     const slots = UI.saves.list();
     const first = UI.saves.firstEmpty() || 1;
-    const seasons = UI.START_YEARS.map(s => `<button type="button" class="ch-chip${s.year === newStart ? ' on' : ''}" data-start="${s.year}" title="${esc(s.note || '')}">${esc(s.label)}</button>`).join('');
-    app.innerHTML = `${UI.header('SELECT YOUR TEAM', 'Tap a team, or let us pick.')}
-      <div class="ts-start"><span class="ts-start-k">START IN</span><div class="ch-chips ch-swipe">${seasons}</div><span class="muted ts-start-n">${summer ? 'Draft night ' + start + ': the ' + esc(seasonLbl) + ' season plays out with its real records, champion and stats, then you run the draft and free agency before ' + esc((newStart - 1) + '-' + String(newStart).slice(2)) + '.' : T ? 'The ' + esc(seasonLbl) + ' season from today: every game so far counts with its real score, real stats so far, today\'s rosters and injuries.' : esc((UI.START_YEARS.find(s => s.year === start) || {}).note || '') + ': the real ' + esc(seasonLbl) + ' rosters, contracts and draft picks.'}</span>
+    // one decade of seasons at a time
+    const decOf = y => Math.floor((y - 1) / 10) * 10, dec = newDec != null ? newDec : decOf(newStart), decs = [...new Set(UI.START_YEARS.map(x => decOf(x.year)))].sort((a, b) => a - b);
+    const decades = decs.map(d => `<button type="button" class="ch-chip${d === dec ? ' on' : ''}" data-dec="${d}" aria-pressed="${d === dec}">${d}s</button>`).join('');
+    const seasons = UI.START_YEARS.filter(x => decOf(x.year) === dec).map(s => `<button type="button" class="ch-chip${s.year === newStart ? ' on' : ''}" data-start="${s.year}" title="${esc(s.note || '')}">${esc(s.label)}</button>`).join('');
+    app.innerHTML = `${UI.header('THE ASSOCIATION', 'Run an NBA team for as many seasons as you like. Pick when to start, then tap your team.')}
+      <div class="ts-start"><span class="ts-start-k">1 | START IN</span><div class="ch-chips ch-swipe ts-dec" role="group" aria-label="Decade">${decades}</div><div class="ch-chips ts-yrs" role="group" aria-label="Season">${seasons}</div><span class="muted ts-start-n">${summer ? 'Draft night ' + start + ': the ' + esc(seasonLbl) + ' season plays out with its real records, champion and stats, then you run the draft and free agency before ' + esc((newStart - 1) + '-' + String(newStart).slice(2)) + '.' : T ? 'The ' + esc(seasonLbl) + ' season from today: every game so far counts with its real score, real stats so far, today\'s rosters and injuries.' : esc((UI.START_YEARS.find(s => s.year === start) || {}).note || '') + ': the real ' + esc(seasonLbl) + ' rosters, contracts and draft picks.'}</span>
         <div class="ch-chips ch-swipe ts-when" role="group" aria-label="When"><button type="button" class="ch-chip${!summer && !T ? ' on' : ''}" data-when="open">OPENING NIGHT</button>${canSummer(newStart) ? `<button type="button" class="ch-chip${summer ? ' on' : ''}" data-when="summer">DRAFT NIGHT ${newStart - 1}</button>` : ''}${!summer && S && S.today ? `<button type="button" class="ch-chip${T ? ' on' : ''}" data-when="today">TODAY, ${esc(UI.dateLabel(S.today.date).toUpperCase())}</button>` : ''}</div></div>
-      <div class="ts-start ts-real"><span class="ts-start-k">REAL LIFE</span><div class="ch-chips"><button type="button" class="ch-chip${newReal ? '' : ' on'}" data-real="0">OFF</button><button type="button" class="ch-chip${newReal ? ' on' : ''}" data-real="1">ON</button></div>
-        <span class="muted ts-start-n">${newReal ? 'The real trades, signings and releases happen on their real dates, as long as the players are still where real life had them. AI teams make no trades of their own, and your team is always yours.' : 'Off: AI teams make their own moves.'}</span></div>
+      <div class="ts-start ts-real"><span class="ts-start-k">2 | REAL TRADES</span><div class="ch-chips"><button type="button" class="ch-chip${newReal ? '' : ' on'}" data-real="0">OFF</button><button type="button" class="ch-chip${newReal ? ' on' : ''}" data-real="1">ON</button></div>
+        <span class="muted ts-start-n">${newReal ? 'The real trades, signings and releases happen on their real dates, as long as the players are still where real life had them. AI teams make no trades of their own, and your team is always yours.' : 'Off: the other teams make their own trades. On: the trades and signings that really happened come on their real dates.'}</span></div>
+      <h2 class="ts-h">3 | TAP YOUR TEAM</h2>
       <div class="ts-bar">
         <div class="ts-filters" role="group" aria-label="Filter teams">${FILTERS.map(([k, l], i) => `<button type="button" data-f="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${l}</button>`).join('')}</div>
         <button type="button" class="btn btn-small btn-gold ts-random" id="randomBtn">PICK FOR ME</button>
@@ -524,7 +550,8 @@
     document.addEventListener('keydown', onKey);
     window.addEventListener('hashchange', () => document.body.classList.remove('ts-lock'), { once: true });
     drawGrid();
-    UI.$$('[data-start]', app).forEach(b => b.addEventListener('click', () => { newStart = +b.getAttribute('data-start'); P.new(app); }));
+    UI.$$('[data-start]', app).forEach(b => b.addEventListener('click', () => { newStart = +b.getAttribute('data-start'); newDec = null; P.new(app); }));
+    UI.$$('[data-dec]', app).forEach(b => b.addEventListener('click', () => { newDec = +b.getAttribute('data-dec'); P.new(app); }));
     UI.$$('[data-when]', app).forEach(b => b.addEventListener('click', () => { const w = b.getAttribute('data-when'); newToday = w === 'today'; newSummer = w === 'summer'; P.new(app); }));
     UI.centerChips(app);
     UI.$$('[data-real]', app).forEach(b => b.addEventListener('click', () => { newReal = b.getAttribute('data-real') === '1'; P.new(app); }));

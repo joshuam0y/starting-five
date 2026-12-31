@@ -873,3 +873,17 @@
 .vx-fold summary::after { content: '+'; margin-left: auto; font: 700 20px Oswald, sans-serif; color: var(--vx-gold); }
 .vx-fold[open] summary::after { content: '-'; }
 .vx-fold[open] summary { margin-bottom: 10px; }
+
+/* ---------- the site's look: whole faces on the cards, solid buttons, tabs that all fit ---------- */
+.vc-face { flex: none; margin-top: 9%; aspect-ratio: 260 / 190; }
+.vc-stats { grid-template-columns: repeat(4, 1fr); gap: 1px; padding: 4px 2px; } .vc-stats i { font-size: calc(var(--w) * .092); letter-spacing: 0; } .vc-stats u { font-size: calc(var(--w) * .062); letter-spacing: 0; }
+.vc-name { font-size: calc(var(--w) * .092); letter-spacing: 0; padding-top: 3px; } .vc-sub { font-size: calc(var(--w) * .066); padding-bottom: 3px; } .vc-tier, .vc-kind { font-size: calc(var(--w) * .066); }
+.vx { max-width: 1040px; } .vx h2, .vx h3, .vx-btn, .vx-tabs a, .vx-pill, .vx-q { letter-spacing: .01em; }
+.vx-top { background: none; }
+.vx-btn { border: 2px solid var(--vx-line); border-radius: 6px; min-height: 44px; font-size: 16px; font-weight: 600; background: #2c2822; color: var(--vx-text); } .vx-btn:hover:not(:disabled) { border-color: var(--vx-gold); }
+.vx-btn.gold, .vx-btn.gold:hover:not(:disabled) { background: #d4af37; border-color: #d4af37; color: #16140f; box-shadow: none; } .vx-btn.gold:hover:not(:disabled) { background: #e7c75a; } .vx-btn.big { min-height: 58px; font-size: 22px; } .vx-btn:active:not(:disabled) { transform: scale(.985); }
+.vx-card, .vx-set, .vx-note { border-width: 2px; border-radius: 10px; } .vx-chip { min-height: 40px; border-width: 2px; border-radius: 6px; font-size: 15px; } .vx-chip.on { background: #d4af37; border-color: #d4af37; color: #16140f; }
+.vx-tip, .vx-h small { font-size: 15px; color: #c9c2b0; } .vx-tabs a { font-size: 16px; font-weight: 600; color: #c9c2b0; border-bottom-width: 3px; }
+:root[data-theme="light"] .vx-btn { background: #ece6d6; } :root[data-theme="light"] .vx-tip, :root[data-theme="light"] .vx-h small, :root[data-theme="light"] .vx-tabs a { color: #5f594c; } :root[data-theme="light"] .vx-tabs a.on { color: #8a5a00; } :root[data-theme="light"] .vx-btn.gold { background: #d4af37; }
+@media (max-width: 600px) { .vx-tabs { display: grid; grid-template-columns: repeat(6, auto); gap: 0; overflow: visible; margin: 0 0 12px; padding: 0; } .vx-tabs a { padding: 10px 2px; font-size: 15px; } }
+.vc .vc-face, .vx .hs.vc-face { max-height: 52%; aspect-ratio: 260 / 190; margin-top: 8%; flex: 0 1 auto; min-height: 0; object-fit: cover; object-position: top; } .vc-name, .vc-sub, .vc-stats { flex: none; }
