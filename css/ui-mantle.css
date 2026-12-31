@@ -19,7 +19,7 @@
 .mt2-h { margin: 22px 0 10px; font: 600 18px/1.2 var(--display); letter-spacing: .01em; }
 .mt2-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .mt2-row { --k: #8f887a; display: grid; grid-template-columns: 64px 70px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg2); }
-.mt2-row.h2 { --k: #c9c2b0; } .mt2-row.h3 { --k: #d4af37; } .mt2-row.h4 { --k: #f3cf5e; } .mt2-row.h4, .mt2-row.hit { border-color: #d4af37; } .mt2-row.hit { --k: #f3cf5e; }
+.mt2-row { border-color: color-mix(in srgb, var(--k) 38%, var(--line)); } .mt2-row > small { color: color-mix(in srgb, var(--k) 78%, #fff); }
 .mt2-sc { display: grid; place-items: center; height: 58px; border-radius: 6px; background: var(--k); color: #16140f; font: 600 30px/1 var(--display); }
 .mt2-row h3 { margin: 0; font: 600 20px/1.15 var(--display); letter-spacing: .01em; overflow-wrap: anywhere; }
 .mt2-row p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0 7px; font-size: 15px; line-height: 1.3; color: var(--text2); }
@@ -83,3 +83,16 @@ body.mt2-on #mtList { position: relative; min-height: 0; display: flex; flex-dir
 @media (max-width: 760px) and (max-height: 600px) { .mt2-top h1 { font-size: 17px; } .mt2-top small { display: none; } .mt2-five { display: none; } }
 @media (max-width: 760px) and (max-height: 520px) { body.mt2-on .mt2-top, .mt2-know, .mt2-hints { display: none; } }
 @media (min-width: 761px) and (max-height: 560px) { body.mt2-on .mt2 { padding: 6px 0; gap: 6px 16px; } .mt2-nav .btn { min-height: 36px; padding: 0 12px; } .mt2-say { margin-top: 6px; } .mt2-hints { margin-top: 6px; } .mt2-hints .btn { min-height: 36px; padding: 4px 12px; } .mt2-know div:not(.on) { display: none; } .mt2-know small { margin: 0; } .mt2-top h1 { font-size: 22px; } .mt2-top small, .mt2-five { display: none; } .mt2-box { padding: 10px; } .mt2-in input { height: 44px; } .mt2-know { gap: 5px; margin-top: 6px; } .mt2-know div { padding: 3px 9px; } .mt2-know b { font-size: 15px; } .mt2-row { height: 52px; padding: 2px 12px 2px 3px; } .mt2-sc, .mt2-rf { height: 44px; } }
+
+/* the score on a jersey: blue is cold, red is on fire */
+.mt2-sc { position: relative; background: none; } .mt2-sc svg { position: absolute; inset: 0; margin: auto; height: 100%; width: auto; max-width: 100%; fill: var(--k); } .mt2-sc .tr { fill: none; stroke: #fff; stroke-opacity: .75; stroke-width: 1.8; }
+.mt2-sc span { position: relative; padding-top: 24%; color: #fff; font: 700 .86em/1 var(--display); font-variant-numeric: tabular-nums; -webkit-text-stroke: 3px rgba(22, 20, 15, .72); paint-order: stroke fill; }
+.h5 .mt2-sc span { color: #16140f; -webkit-text-stroke: 0; }
+.mt2-row { background: linear-gradient(90deg, color-mix(in srgb, var(--k) 20%, var(--bg2)), var(--bg2) 62%); } .mt2-row i { background: var(--bg4); overflow: hidden; } .mt2-row i::before { content: ""; display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--k); }
+.mt2-row.new i::before { animation: mtFill .7s ease-out both; } @keyframes mtFill { from { width: 0; } } .mt2-row.new .mt2-sc { animation: mtJump .6s .1s cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes mtJump { from { transform: scale(.5) rotate(-14deg); } }
+.mt2-row.h4 { border-color: var(--k); } .mt2-row.h4 .mt2-sc svg { filter: drop-shadow(0 0 5px var(--k)); animation: mtFire 1.6s ease-in-out infinite alternate; } @keyframes mtFire { from { filter: drop-shadow(0 0 2px var(--k)); } to { filter: drop-shadow(0 0 8px var(--k)); } }
+/* how hot your best guess is */
+#mtList .mt2-h { display: flex; align-items: center; gap: 12px; } .mt2-meter { position: relative; flex: 1; min-width: 60px; max-width: 240px; height: 8px; margin: 0 8px 0 auto; border-radius: 4px; background: linear-gradient(90deg, #34649e, #68a6cd 24%, #e2b83c 30%, #eb9226 45%, #e45822 70%, #cd2024); } .mt2-meter i { position: absolute; top: 50%; width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--k); transform: translate(-50%, -50%); box-sizing: border-box; }
+.mt2-party { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; } .mt2-party i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; animation: mtFall var(--t) var(--d) ease-in both; } @keyframes mtFall { to { transform: translate(var(--x), 105vh) rotate(720deg); } }
+:root[data-theme="light"] .mt2-row > small { color: color-mix(in srgb, var(--k) 70%, #000); }
+@media (prefers-reduced-motion: reduce) { .mt2-row .mt2-sc, .mt2-row .mt2-sc svg, .mt2-row i::before { animation: none !important; } }

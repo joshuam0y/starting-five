@@ -54,8 +54,13 @@
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
   const load = () => window.MANTLE ? Promise.resolve() : loading || (loading = script('data/mantle.js').then(() => script('js/mantle-rules.js')).catch(e => { loading = null; throw e; }));
 
-  const word = s => s >= 100 ? 'YOU GOT HIM' : s >= 70 ? 'SO CLOSE' : s >= 45 ? 'CLOSE' : s >= 25 ? 'WARM' : 'COLD';
-  const heat = s => s >= 70 ? 'h4' : s >= 45 ? 'h3' : s >= 25 ? 'h2' : 'h1';
+  const word = s => s >= 100 ? 'YOU GOT HIM' : s >= 70 ? 'ON FIRE' : s >= 45 ? 'HOT' : s >= 25 ? 'WARM' : 'COLD';
+  const heat = s => s >= 100 ? 'h5' : s >= 70 ? 'h4' : s >= 45 ? 'h3' : s >= 25 ? 'h2' : 'h1';
+  // the color of a score, blue (cold) to red (on fire), a little different for every number; gold when it is him
+  const RAMP = [[0, 52, 100, 158], [24, 104, 166, 205], [25, 226, 184, 60], [45, 235, 146, 38], [70, 228, 88, 34], [99, 205, 32, 36]];
+  const tint = s => { if (s >= 100) return '#f3cf5e'; let i = 1; while (s > RAMP[i][0]) i++; const a = RAMP[i - 1], b = RAMP[i], t = (s - a[0]) / (b[0] - a[0]); return 'rgb(' + [1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * t)).join(',') + ')'; };
+  // scores run 0 to 99 like jersey numbers, so each one is worn on a jersey
+  const jersey = (s, cls) => `<b class="mt2-sc${cls || ''}"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11.5 2h6.2c.2 5 2.7 8 6.3 8s6.1-3 6.3-8h6.2c.1 7.5 2.300 12 7.5 14v27.5a2.5 2.5 0 0 1-2.5 2.5h-35A2.5 2.5 0 0 1 4 43.500V16c5.200-2 7.400-6.500 7.5-14z"/><path class="tr" d="M17.7 2c.2 5 2.700 8 6.3 8s6.1-3 6.3-8M11.500 2C11.400 9.500 9.200 14 4 16M36.500 2c.1 7.5 2.300 12 7.5 14M4.500 41.500h39"/></svg><span>${s}</span></b>`;
   const POS = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' };
   const span = d => (d.from - 1) + ' to ' + d.to;
   const why = r => [[r.together, 'Teammates'], [r.teams, r.together ? '' : 'Same team, other years'], [r.pos === 10, 'Same position'], [r.pos === 5, 'Close position'], [r.era >= 7, 'Same era'],
@@ -70,6 +75,15 @@
   };
   UI.pages.mantle.navLabel = 'Mantle';
 
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // the new number runs up to its score
+  function countUp(el) { const to = +el.textContent; if (calm() || to < 2) return; const t0 = performance.now(), ms = 300 + to * 5; const f = t => { if (!el.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / ms)); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); }; el.textContent = 0; requestAnimationFrame(f); setTimeout(() => { el.textContent = to; }, ms + 200); }
+  // found him: gold, orange and cream paper from the top
+  function party() {
+    if (calm()) return; const c = ['#f3cf5e', '#d4af37', '#eb9226', '#cd2024', '#f2ead8'], el = document.createElement('div'); el.className = 'mt2-party'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="left:${(i * 37 + Math.random() * 20) % 100}%;background:${c[i % 5]};--d:${(Math.random() * .7).toFixed(2)}s;--t:${(1.8 + Math.random() * 1.4).toFixed(2)}s;--x:${Math.round(Math.random() * 120 - 60)}px"></i>`).join('');
+    document.body.appendChild(el); setTimeout(() => el.remove(), 4200);
+  }
   let more2 = () => {};
   window.addEventListener('a13-profile', sync);
   function play(app, arg) {
@@ -149,27 +163,28 @@
     function rows(fresh) {
       const l = S.g.map((i, k) => ({ i, k, r: scoreOf(i) })).sort((a, b) => b.r.total - a.r.total || a.k - b.k);
       if (!l.length) { listEl.innerHTML = `<h2 class="mt2-h">NOT SURE? TAP A STAR TO START</h2><div class="mt2-stars">${STARS.map(n => M.search(n, 1)[0]).filter(i => i != null).map(i => `<button type="button" data-star="${i}">${face(M.who(i), 'mt2-stf')}<b>${esc(M.who(i).name)}</b></button>`).join('')}</div>`; UI.$$('[data-star]', listEl).forEach(b => b.addEventListener('click', () => guess(+b.dataset.star))); return; }
-      const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}"><b class="mt2-sc">${x.r.total}</b>${face(d, 'mt2-rf')}<div><h3>${esc(d.name)}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}</p><i style="--w:${x.r.total}%"></i></div><small>${word(x.r.total)}</small></li>`; };
-      listEl.innerHTML = `<h2 class="mt2-h">${l.length} ${l.length === 1 ? 'GUESS' : 'GUESSES'} | CLOSEST FIRST</h2><ul class="mt2-rows" tabindex="0" aria-label="Your guesses">${l.map(row).join('')}</ul><button type="button" class="mt2-down" hidden></button>`;
+      const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}" style="--k:${tint(x.r.total)};--w:${x.r.total}%">${jersey(x.r.total)}${face(d, 'mt2-rf')}<div><h3>${esc(d.name)}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}</p><i></i></div><small>${word(x.r.total)}</small></li>`; };
+      listEl.innerHTML = `<h2 class="mt2-h">${l.length} ${l.length === 1 ? 'GUESS' : 'GUESSES'} | CLOSEST FIRST${l[0].r.total < 100 ? `<span class="mt2-meter" title="Your best so far" aria-hidden="true"><i style="left:${l[0].r.total}%;--k:${tint(l[0].r.total)}"></i></span>` : ''}</h2><ul class="mt2-rows" tabindex="0" aria-label="Your guesses">${l.map(row).join('')}</ul><button type="button" class="mt2-down" hidden></button>`;
       const ul = UI.$('.mt2-rows', listEl), dn = UI.$('.mt2-down', listEl);
       // how many names are still under the edge of the list
       const left = () => { const b = ul.getBoundingClientRect().bottom, c = UI.$$('.mt2-row', ul).filter(x => x.getBoundingClientRect().bottom > b + 12).length; dn.hidden = !c; dn.textContent = c + ' MORE BELOW'; };
+      const nw = UI.$('.mt2-row.new .mt2-sc span', ul); if (nw) countUp(nw);
       ul.addEventListener('scroll', left, { passive: true }); dn.addEventListener('click', () => ul.scrollBy({ top: ul.clientHeight - 20, behavior: 'smooth' })); left(); more2 = left;
     }
-    const sq = s => s >= 100 ? '\u{1F7E9}' : s >= 70 ? '\u{1F7E8}' : s >= 45 ? '\u{1F7E7}' : s >= 25 ? '\u{1F7EB}' : '\u{2B1B}';
+    const sq = s => s >= 100 ? '\u{1F3C0}' : s >= 70 ? '\u{1F7E5}' : s >= 45 ? '\u{1F7E7}' : s >= 25 ? '\u{1F7E8}' : '\u{1F7E6}';
     function end(fresh) {
       const ok = S.fin === 'won', c = S.g.length, close = M.closest(T, 5), st = streak();
       const text = 'Starting Five Mantle' + (hard ? ' (Hard)' : ' #' + (n + 1)) + '\n' + (ok ? 'Got him in ' + c + (c === 1 ? ' guess' : ' guesses') + (S.h ? ', ' + S.h + (S.h === 1 ? ' hint' : ' hints') : '') : 'He beat me') + '\n' + S.g.slice(-10).map(i => sq(scoreOf(i).total)).join('') + '\nplaystartingfive.com/#/mantle';
       const dd = (() => { try { return UI.ranked.dailyToday(); } catch (e) { return null; } })();
       main.innerHTML = `<div class="mt2-end${fresh ? ' in' : ''}">${face(D, 'mt2-face')}<div class="mt2-ans"><small>${ok ? 'YOU GOT HIM IN ' + c + (c === 1 ? ' GUESS' : ' GUESSES') : 'THE HIDDEN PLAYER WAS'}</small><h2>${esc(D.name)}</h2><p>${esc([POS[D.pos] || D.pos, span(D)].filter(Boolean).join(' | '))}${!hard && !past && ok && st > 1 ? ' | <b>' + st + ' day streak</b>' : ''}</p></div>
         <div class="mt2-acts">${hard ? '<button type="button" class="btn btn-gold btn-big" data-again>PLAY ANOTHER</button>' : dd && !dd.done && !past ? '<a class="btn btn-gold btn-big" href="#/daily">AUCTION DAILY</a>' : ''}<button type="button" class="btn${hard || (dd && !dd.done && !past) ? '' : ' btn-gold'} btn-big" data-share>SHARE</button></div>
-        <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span>${s}</span></li>`).join('')}</ol></div>
+        <div class="mt2-five"><h3>CLOSEST TO HIM</h3><ol>${close.map(([i, s]) => `<li><b>${esc(M.who(i).name)}</b><span style="color:${tint(Math.max(s, 45))}">${s}</span></li>`).join('')}</ol></div>
         ${!hard && !past ? '<p class="mt2-day" id="mtDay"></p>' : ''}</div>`;
       if (!hard && !past) day();
       UI.$('[data-share]', main).addEventListener('click', () => UI.copy(text, 'Copied. Paste it to a friend.'));
       const ag = UI.$('[data-again]', main); if (ag) ag.addEventListener('click', () => { put(HARD, null); play(app, 'hard'); window.scrollTo(0, 0); });
       if (S.g.length) rows(); else listEl.innerHTML = '';
-      if (fresh) { if (ok && window.SFX && window.SFX.win) { try { window.SFX.win(); } catch (e) { /* no sound */ } } window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (fresh) { if (ok) party(); if (ok && window.SFX && window.SFX.win) { try { window.SFX.win(); } catch (e) { /* no sound */ } } window.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
     // how everybody did today, and a way to keep the streak
     function day() {
@@ -204,7 +219,7 @@
   function how() {
     const el = document.createElement('div'); el.className = 'dsh dsh-wrap';
     el.innerHTML = `<div class="dsh-panel dsh-keep mt2-how" role="dialog" aria-modal="true" aria-label="How to play Mantle"><button type="button" class="dsh-x" aria-label="Close">${UI.shareSheet.icons.x}</button><h2 class="dsh-t">HOW MANTLE WORKS</h2>
-      <p>One NBA player is hidden. Everyone gets the same one each day.</p><p>Guess any player. You get a score from <b>0 to 99</b> for how alike the two careers are. <b>100</b> means you found him.</p>
+      <p>One NBA player is hidden. Everyone gets the same one each day.</p><p>Guess any player. You get a score from <b>0 to 99</b> for how alike the two careers are. <b>100</b> means you found him.</p><p>Blue is <b>cold</b>, gold is <b>warm</b>, orange is <b>hot</b>, red is <b>on fire</b>.</p>
       <p>Playing together counts the most. Then the same teams, position, era, awards and career length.</p><button type="button" class="dsh-btn dsh-gold" data-ok>GOT IT</button></div>`;
     document.body.appendChild(el); const close = UI.shareSheet.modal(el, el.firstElementChild);
     el.querySelector('.dsh-x').addEventListener('click', () => close(true)); el.querySelector('[data-ok]').addEventListener('click', () => close(true));
