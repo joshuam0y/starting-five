@@ -6,7 +6,10 @@
 const q = new URLSearchParams(location.search), K = ARENA3D.kit, W = +q.get('w') || 1600, H = +q.get('h') || 900, shot = q.get('shot') || 'court';
 const T = await K.load(); await document.fonts.load('40px "Lilita One"', '5');
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.setSize(W, H); document.body.append(r.domElement);
-if (shot === 'court') { const w = K.world(false), t = +q.get('t') || 9.4; for (let i = 0; i <= t * 60; i++) w.step(i / 60, 1 / 60); w.frameTo(W, H, 0); r.render(w.scene, w.cam); }
+if (shot === 'court') { const w = K.world(false), t = +q.get('t') || 9.4; for (let i = 0; i <= t * 60; i++) w.step(i / 60, 1 / 60); w.frameTo(W, H, 0);
+  // sx: move the five to the right, d: step back, up: look higher, big / small: words on the picture (used for the link previews and banners)
+  w.cam.position.x -= +q.get('sx') || 0; w.cam.position.z += +q.get('d') || 0; w.cam.rotation.x += +q.get('up') || 0; r.render(w.scene, w.cam);
+  if (q.get('big')) { const d = document.createElement('div'), z = +q.get('z') || 100; d.style.cssText = `position:absolute;left:${q.get('l') || 60}px;top:${q.get('t2') || 60}px;font:${z}px/.92 'Lilita One';color:#fff6e6;text-shadow:0 ${z * .06}px 0 #2a1f5c,0 ${z * .12}px ${z * .25}px rgba(20,10,50,.45)`; const [a, b] = q.get('big').split('|'); d.innerHTML = `<div>${a}</div><div style="color:#ffc83d;text-shadow:0 ${z * .06}px 0 #a85f0c,0 ${z * .12}px ${z * .25}px rgba(20,10,50,.45)">${b}</div><div style="display:inline-block;margin-top:${z * .3}px;padding:${z * .13}px ${z * .22}px;border-radius:${z * .2}px;background:#2a2345;text-shadow:none;font-size:${z * .36}px;line-height:1.15">${q.get('small') || ''}</div>`; document.body.append(d); await new Promise(f => setTimeout(f, 200)); } }
 else {
   // the art on the menu tiles: a few round players and props on a clear background
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, W / H, .1, 60), { mesh, mat, person, ballOf, FIVE, paint } = K; K.lights(sc);
