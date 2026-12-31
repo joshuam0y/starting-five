@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { photoIds } from './photo-ids.mjs';
 import { draftScreen, screenCss } from './budget-ball/screen.mjs';
+import { revamp, revampCss } from './budget-ball/revamp.mjs';
 const SRC = path.resolve(process.argv[2] || '.'), ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'budget-ball/app');
 const W = mkdtempSync(path.join(os.tmpdir(), 'bb-'));
 for (const f of ['src', 'public', 'index.html', 'package.json']) cpSync(path.join(SRC, f), path.join(W, f), { recursive: true });
@@ -52,12 +53,21 @@ function brand(s) {
   return s.replace(/(\}|\d) \u2013 (?=\{|\d)/g, '$1 - ').replace(/ [\u2014\u2013] /g, ' | ').replace(/\u2014/g, '|').replace(/\u2013/g, '-').replace(/ \u00B7 /g, ' | ');
 }
 const walk = d => readdirSync(d).forEach(f => { const p = path.join(d, f); if (statSync(p).isDirectory()) return walk(p); if (/\.(jsx?|css)$/.test(f)) writeFileSync(p, brand(readFileSync(p, 'utf8'))); });
+// the short seasons (tools/budget-ball/short-seasons.py) and the right positions for 2025-26, which the source guessed
+const POS26 = JSON.parse(readFileSync(path.join(ROOT, 'tools/budget-ball/pos-2026.json'), 'utf8')), plain = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.']/g, '').replace(/ jr$/, '').trim();
+const place = f => readFileSync(f, 'utf8').split('\n').map(l => { const c = l.split(','); if (c[3] === '2026') c[2] = POS26[plain(c[1])] || c[2]; return c.join(','); }).join('\n');
+const SHORT = place(path.join(ROOT, 'tools/budget-ball/short.csv')), NOW = path.join(W, 'public/current_nba_filtered.csv'); writeFileSync(path.join(W, 'public/short.csv'), SHORT); writeFileSync(NOW, place(NOW));
+{ const q = path.join(W, 'src/sim.js'); let t = readFileSync(q, 'utf8'); const put = (a, b) => { if (t.split(a).length !== 2) throw new Error('sim: ' + a); t = t.replace(a, () => b); };
+  put('      rating,\n      cost,\n    });', '      rating,\n      cost,\n      ...(idx("g") >= 0 ? { g: num(row, "g"), sid: num(row, "id") } : null),\n    });'); put('return { ...p, id: i + 1, archetype };', 'return { ...p, id: p.sid || i + 1, archetype };'); 
+  // computer teams spend their money (about $118 of $140, not $107): a quick pick won 73 of 82 on Normal, now about 63
+  put('new Set(excludeNames);\n  const team = [];\n  let rem = BUDGET;', 'new Set(excludeNames);\n  const team = [];\n  let rem = Math.round(BUDGET * (0.8 + Math.random() * 0.2));');
+  put('Math.max(\n        0.1,\n        (1 - Math.abs(p.cost - avg) / Math.max(avg, 1)) *\n          p.rating *\n          (p.cost <= rem ? 1 : 0.05)', 'Math.max(\n        0.0001,\n        Math.max(0, 1 - Math.abs(p.cost - avg) / Math.max(avg, 1)) ** 6 *\n          p.rating *\n          (p.cost <= rem ? 1 : 0.05)'); writeFileSync(q, t); }
 // photos: nba.com first, basketball-reference when that one is missing
 const find = photoIds(ROOT), faces = {}; let faceless = 0; const spans = {};
-readFileSync(path.join(SRC, 'public/all_nba_filtered.csv'), 'utf8').split('\n').slice(1).forEach(l => { const c = l.split(','); if (!c[1]) return; const x = spans[c[1]] = spans[c[1]] || [9999, 0]; x[0] = Math.min(x[0], c[3]); x[1] = Math.max(x[1], c[3]); });
+(readFileSync(path.join(SRC, 'public/all_nba_filtered.csv'), 'utf8') + '\n' + SHORT).split('\n').forEach(l => { const c = l.split(','); if (!(c[3] > 1900)) return; const x = spans[c[1]] = spans[c[1]] || [9999, 0]; x[0] = Math.min(x[0], c[3]); x[1] = Math.max(x[1], c[3]); });
 Object.entries(spans).forEach(([n, [a, b]]) => { const o = find(n, a, b); if (o) faces[n] = [o.nba, o.id]; else faceless++; });
 console.log(Object.keys(faces).length + ' photos, ' + faceless + ' players without one');
-writeFileSync(path.join(W, 'src/App.jsx'), draftScreen(readFileSync(path.join(W, 'src/App.jsx'), 'utf8')));
+writeFileSync(path.join(W, 'src/App.jsx'), revamp(draftScreen(readFileSync(path.join(W, 'src/App.jsx'), 'utf8'))));
 // every browser dropdown becomes the game's own (Drop, in budget-ball/frame.mjs)
 for (const f of ['src/App.jsx', 'src/LeagueLeaders.jsx']) { const q = path.join(W, f); let t = readFileSync(q, 'utf8').replace(/<select\b/g, '<Drop').replace(/<\/select>/g, '</Drop>'); t = f === 'src/App.jsx' ? 'import { createPortal } from "react-dom";\n' + t + '\nexport { Drop };\n' : 'import { Drop } from "./App";\n' + t; writeFileSync(q, t); }
 walk(path.join(W, 'src'));
@@ -70,32 +80,9 @@ swap('const SOUNDTRACK_TRACKS = ["/1.mp3", "/2.mp3", "/3.mp3", "/4.mp3"];', 'con
 swap('new Audio(SOUNDTRACK_TRACKS[0])', '({ addEventListener() {}, removeEventListener() {}, pause() {}, load() {}, play: () => Promise.resolve() })');
 // no visitor counters of the old site's host
 swap('import { Analytics } from "@vercel/analytics/react";', ''); swap('import { SpeedInsights } from "@vercel/speed-insights/react";', ''); swap('<Analytics />', ''); swap('<SpeedInsights />', '');
-// how to play, in plain words
-const card = (h, t) => `<div style={{ marginBottom: 10, background: "#2c2822", borderRadius: 8, padding: "12px 14px", fontSize: 16, lineHeight: 1.45, color: "#c9c2b0" }}><strong style={{ color: "#f2ead8" }}>${h}</strong> ${t}</div>`;
-a = a.replace(/\{showTutorial && \([\s\S]*?(?=\{showTrophyCase && \()/, `{showTutorial && (
-  <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.85)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-    <div role="dialog" aria-label="How to play" style={{ background: "#1e1b14", borderRadius: 10, border: "3px solid #d4af37", maxWidth: 460, maxHeight: "94vh", overflow: "auto", padding: 22 }}>
-      <h2 style={{ margin: "0 0 14px", fontSize: 30, fontWeight: 600, color: "#f2ead8" }}>HOW TO PLAY</h2>
-      ${card('Pick five players.', 'You have \${BUDGET} to spend. Stars cost the most.').replace('\\$', '$')}
-      ${card('Play them where they belong.', 'A guard at center loses a lot.')}
-      ${card('Build a team.', 'Teammates from the same real team help each other. Mix scoring, passing, defense and size.')}
-      ${card('Win the title.', 'Play each game or sim the season, then the playoffs.')}
-      <button onClick={dismissTutorial} style={{ width: "100%", marginTop: 6, background: "#d4af37", color: "#16140f", border: "none", borderRadius: 6, padding: 14, fontSize: 20, fontWeight: 600, cursor: "pointer" }}>START</button>
-    </div>
-  </div>
-)}
-
-      `);
-if (!a.includes('Play them where they belong.')) throw new Error('help text not replaced');
 a = a.replace(/OOP: Adjacent \u00D70\.82 \| Wrong \u00D70\.65/g, 'Next to his own spot he plays at 82%, further away at 65%');
 a = a.replace(/color: full && !inSeason \? "white"/, 'color: full && !inSeason ? "#16140f"');
 swap("'s lineup | paste the code to try it or build your own!", "'s Budget Ball five. Paste the code to try it, or build your own!");
-a = a.replace(/(\{topPicks\.length > 0 && \(\s*<div )/, '$1className="bb-top5" '); if (!a.includes('bb-top5')) throw new Error('most drafted row not found');
-// one achievement at a time, gone after four seconds: eight at once covered the page
-swap('{newlyUnlockedAchievements.map(', '{newlyUnlockedAchievements.slice(0, 1).map('); a = a.replace(/top: ?12 ?\+ ?idx ?\* ?44/g, 'top: 8').replace(/<div key=\{id\} style=/g, '<div key={id} className="bb-toast" style='); if (/idx ?\* ?44/.test(a)) throw new Error('achievement position not replaced');
-// the gold ball in place of the basketball emoji, and no emoji icons beside words
-a = a.replace(/<div style=\{\{fontSize:48,marginBottom:12\}\}>\u{1F3C0}<\/div>/u, '<img src="/assets/icon-192.png" alt="" width="96" height="96" style={{borderRadius:18,marginBottom:12}} />');
-a = a.replace(/<span style=\{\{ ?fontSize: ?1\d ?\}\}>\p{Extended_Pictographic}\uFE0F?<\/span>/gu, '');
 // the sound box in the corner goes with the music: the wrapper of every sound button is hidden
 a = a.replace(/(<button onClick=\{ ?\(\) ?=> ?setSoundOn\(\(s\) ?=> ?!s\)\} )style=\{\{/g, '$1data-snd="1" style={{').replace(/(<button onClick=\{skipSong\} )style=\{\{/g, '$1data-snd="1" style={{');
 writeFileSync(A, a);
@@ -103,17 +90,8 @@ writeFileSync(path.join(W, 'src/index.css'), readFileSync(path.join(W, 'src/inde
 [data-snd], div:has(> [data-snd]) { display: none !important; }
 button, h1, h2, h3 { font-family: Oswald, 'Arial Narrow', sans-serif !important; letter-spacing: .01em; }
 h1 { font-weight: 600 !important; }
-@media (max-width: 767px) {   /* phones: the side menu is a strip on top, and nothing is wider than the screen */
-  div:has(> aside) { flex-direction: column !important; padding: 0 !important; }
-  aside { position: static !important; bottom: auto !important; right: 0 !important; width: auto !important; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 6px !important; padding: 5px 8px !important; overflow-x: auto; border-right: 0 !important; border-bottom: 1px solid #463f35; z-index: 60 !important; }
-  div:has(> div > table), div:has(> div > div > table) { grid-template-columns: minmax(0, 1fr) !important; }
-  .bb-top5 { display: none !important; }
-  div:has(> .bb-empty) { display: none !important; }
-  aside > * { flex: none !important; width: auto !important; margin: 0 !important; min-height: 38px; }
-  aside [title="Hide menu"], aside > div:has(> [title="Hide menu"]) { display: none !important; }
-  div:has(> aside) > div:not([style*="fixed"]) { margin-left: 0 !important; margin-right: 0 !important; min-width: 0 !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; padding-left: 12px !important; padding-right: 12px !important; }
-}
-${screenCss}button:focus-visible, input:focus-visible { outline: 3px solid #e7c75a !important; outline-offset: 2px; }
+@media (max-width: 767px) { div:has(> div > table), div:has(> div > div > table) { grid-template-columns: minmax(0, 1fr) !important; } div:has(> .bb-empty) { display: none !important; } }
+${screenCss}${revampCss}button:focus-visible, input:focus-visible { outline: 3px solid #e7c75a !important; outline-offset: 2px; }
 `);
 writeFileSync(path.join(W, 'index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Budget Ball | Starting Five</title>

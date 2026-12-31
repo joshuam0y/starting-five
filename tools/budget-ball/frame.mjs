@@ -1,6 +1,7 @@
 // Budget Ball's season, All-Star, season-end and playoff screens: one screen each, tabs on top, action buttons at the bottom.
-// A tab that is taller than the screen becomes pages with arrows (Paged), so nothing scrolls.
+// A tab that is taller than the screen scrolls inside its own panel (Paged); the page itself never scrolls.
 // Used by tools/build-budget-ball.mjs on the source of App.jsx, before the colors are changed.
+import { revampParts } from './revamp.mjs';
 export function frames(s) {
   const phase = (from, to, make) => { const i = s.indexOf(from), j = s.indexOf(to, i + 1); if (i < 0 || j < 0) throw new Error('frame: ' + from); s = s.slice(0, i) + make(s.slice(i, j)) + s.slice(j); };
   // cuts one piece out of a screen and returns it
@@ -79,7 +80,7 @@ export function frames(s) {
   s = s.replace(/setTimeout\(\(\)=>\{ ?const el=document\.getElementById\([^)]*\); ?if\(el\) ?el\.scrollIntoView\([^)]*\); ?\},\d+\);/g, '');
   return s;
 }
-export const frameParts = `
+export const frameParts = revampParts + `
 const Drop = ({ value, onChange, children, className, style, ...rest }) => {
   const [open, setOpen] = useState(null), [at, setAt] = useState(0), btn = useRef(null), list = useRef(null);
   const word = (c) => (Array.isArray(c) ? c.map(word).join("") : c == null || typeof c === "boolean" ? "" : String(c));
@@ -97,33 +98,13 @@ const Drop = ({ value, onChange, children, className, style, ...rest }) => {
     {open && createPortal(<ul ref={list} role="listbox" className="bb-menu" style={{ left: open.left, top: open.top, bottom: open.bottom, width: open.width, maxHeight: open.maxHeight, gridTemplateColumns: "repeat(" + open.cols + ", minmax(0, 1fr))" }}>{opts.map((o, i) => <li key={o.v} role="option" aria-selected={i === cur} className={(i === cur ? "on" : "") + (i === at ? " at" : "")} style={i === 0 && open.cols > 1 ? { gridColumn: "1 / -1" } : undefined} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(i)}>{o.t}</li>)}</ul>, document.body)}</>;
 };
 const ShareRow = ({ copy, link, image }) => <div className="bb-share"><button type="button" onClick={link}>SHARE</button><button type="button" onClick={image}>PICTURE</button></div>;
+// one panel that scrolls by itself; the page never does. The edge fades while there is more below.
 const Paged = ({ children, k, onEnd }) => {
-  const box = useRef(null), body = useRef(null); const [cuts, setCuts] = useState([0]); const [at, setAt] = useState(0); const [full, setFull] = useState(0); const down = useRef(null), wheel = useRef(0);
-  useEffect(() => { setAt(0); }, [k]);
-  useEffect(() => {
-    const o = box.current, n = body.current; if (!o || !n) return; let raf = 0;
-    const measure = () => {
-      const room = o.clientHeight, all = n.scrollHeight; if (room < 40) return; setFull(all);
-      if (all <= room + 2) { setCuts((c) => (c.length === 1 ? c : [0])); return; }
-      const H = room - 58, top = n.getBoundingClientRect().top, bits = [];
-      n.querySelectorAll(".bb-card,.atom,tr,button,img,select,input,div,p,span,h2,h3").forEach((e) => {
-        const p = e.parentElement.closest(".bb-card,.atom,tr,button"); if (p && n.contains(p)) return;
-        const own = e.matches(".bb-card,.atom,tr,button,img,select,input") || [...e.childNodes].some((x) => x.nodeType === 3 && x.nodeValue.trim()); if (!own) return;
-        const r = e.getBoundingClientRect(); if (r.height > 0 && r.height <= H) bits.push([r.top - top, r.bottom - top]);
-      });
-      const out = [0]; let s = 0;
-      while (all - s > H + 2 && out.length < 80) { let e = s + H, moved = true; while (moved) { moved = false; for (const [a, b] of bits) if (a < e - 0.5 && b > e + 0.5 && a > s + 30) { e = a; moved = true; } } if (e <= s + 30) e = s + H; e = Math.floor(e); out.push(e); s = e; }
-      setCuts((c) => (c.length === out.length && c.every((v, i) => v === out[i]) ? c : out));
-    };
-    const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); }; const ro = new ResizeObserver(soon); ro.observe(o); ro.observe(n); soon(); return () => { ro.disconnect(); cancelAnimationFrame(raf); };
-  }, []);
-  const last = cuts.length - 1, pg = Math.min(at, last), end = pg < last ? cuts[pg + 1] : full, go = (d) => { const x = Math.max(0, Math.min(last, pg + d)); setAt(x); if (x >= last - 1 && onEnd) onEnd(); };
-  return <div className="bb-paged" ref={box}
-    onTouchStart={(e) => { down.current = [e.touches[0].clientX, e.touches[0].clientY]; }} onTouchEnd={(e) => { if (!down.current || !last) return; const dx = e.changedTouches[0].clientX - down.current[0], dy = e.changedTouches[0].clientY - down.current[1]; down.current = null; const d = Math.abs(dx) > Math.abs(dy) ? dx : dy; if (Math.abs(d) > 50) go(d < 0 ? 1 : -1); }}
-    onWheel={(e) => { if (!last || Math.abs(e.deltaY) < 8 || Date.now() - wheel.current < 420) return; wheel.current = Date.now(); go(e.deltaY > 0 ? 1 : -1); }}>
-    <div className="bb-win" style={last ? { height: Math.max(0, end - cuts[pg]) } : undefined}><div ref={body} className="bb-body" style={last ? { transform: "translateY(" + -cuts[pg] + "px)" } : undefined}>{children}</div></div>
-    {last > 0 && <nav className="bb-pager" aria-label="Pages"><button type="button" onClick={() => go(-1)} disabled={pg === 0} aria-label="Page before">BACK</button><span>{pg + 1} OF {last + 1}</span><button type="button" onClick={() => go(1)} disabled={pg === last} aria-label="Next page">MORE</button></nav>}
-  </div>;
+  const box = useRef(null), end = useRef(null), [more, setMore] = useState(false); end.current = onEnd;
+  const look = () => { const n = box.current; if (!n) return; const left = n.scrollHeight - n.clientHeight - n.scrollTop; setMore(left > 14); if (left < 700 && end.current) end.current(); };
+  useEffect(() => { box.current.scrollTop = 0; look(); }, [k]);
+  useEffect(() => { const ro = new ResizeObserver(look); ro.observe(box.current); ro.observe(box.current.firstChild); return () => ro.disconnect(); }, []);
+  return <div className={"bb-paged" + (more ? " more" : "")}><div className="bb-scroll" ref={box} onScroll={look} tabIndex={-1}><div>{children}</div></div></div>;
 };
 const Screen = ({ tabs, foot, go, to }) => {
   const [on, setOn] = useState(tabs[0][0]); useEffect(() => { if (to) setOn(to); }, [go, to]);
@@ -143,11 +124,10 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 #root div:has(> aside) > div:has(> .bb-page) { height: 100%; min-height: 0; min-width: 0; box-sizing: border-box; padding: 14px 20px !important; }
 .bb-page { display: flex; flex-direction: column; height: 100%; min-height: 0; max-width: 1100px; margin: 0 auto; }
 .bb-bar1 { flex: none; display: flex; align-items: center; gap: 8px 16px; margin-bottom: 10px; } .bb-bar1 h2 { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.1; color: #f2ead8; } .bb-bar1 small { font-size: 18px; color: #c9c2b0; } .bb-bar1 b { font: 600 18px Oswald, sans-serif; color: #e7c75a; } .bb-bar1 .up { color: #e7c75a; } .bb-sp { flex: 1; }
-.bb-bar1 button, .bb-pager button { min-height: 42px; padding: 0 16px; border: 0; border-radius: 6px; background: #3a342b; color: #f2ead8; font-size: 16px; font-weight: 600; cursor: pointer; } .bb-share { display: flex; gap: 8px; }
+.bb-bar1 button { min-height: 42px; padding: 0 16px; border: 0; border-radius: 6px; background: #3a342b; color: #f2ead8; font-size: 16px; font-weight: 600; cursor: pointer; } .bb-share { display: flex; gap: 8px; }
 .bb-prog { flex: none; height: 6px; margin-bottom: 12px; border-radius: 3px; background: #2c2822; overflow: hidden; } .bb-prog i { display: block; height: 100%; background: #d4af37; }
 .bb-tabs { flex: none; display: flex; gap: 6px; margin-bottom: 12px; } .bb-tabs button { flex: 1; min-height: 46px; padding: 0 6px; border: 2px solid #463f35; border-radius: 6px; background: #1e1b14; color: #c9c2b0; font-size: 18px; font-weight: 600; cursor: pointer; } .bb-tabs .on { background: #d4af37; border-color: #d4af37; color: #16140f; }
-.bb-paged { position: relative; flex: 1; min-height: 0; overflow: hidden; } .bb-win { overflow: hidden; } .bb-body { will-change: transform; }
-.bb-pager { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 16px; height: 50px; background: #16140f; } .bb-pager span { min-width: 76px; text-align: center; font: 600 17px Oswald, sans-serif; color: #c9c2b0; } .bb-pager button { min-width: 110px; } .bb-pager button:disabled { opacity: .35; cursor: default; }
+.bb-paged { position: relative; flex: 1; min-height: 0; display: flex; } .bb-scroll { flex: 1; min-width: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #6b6354 transparent; outline: 0; } .bb-paged.more::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: linear-gradient(transparent, #16140f); pointer-events: none; }
 .bb-foot { flex: none; padding-top: 10px; } .bb-foot button { min-height: 52px !important; border: 0 !important; border-radius: 6px !important; background: #3a342b !important; color: #f2ead8 !important; font-size: 19px !important; font-weight: 600 !important; padding: 0 22px !important; box-shadow: none !important; } .bb-foot > div > button:first-child, .bb-now > div > div:last-child > button:first-child { background: #d4af37 !important; color: #16140f !important; } .bb-foot button:disabled { opacity: .5; }
 .bb-foot > div { display: flex !important; flex-wrap: wrap; gap: 8px !important; justify-content: center !important; margin: 0 !important; padding: 0 !important; } .bb-now + .bb-acts > button { background: #3a342b !important; color: #f2ead8 !important; } .bb-acts:empty { display: none !important; } .bb-foot > .bb-now { display: block !important; margin-bottom: 8px !important; padding: 10px 14px !important; border: 3px solid #d4af37; border-radius: 10px; background: #1e1b14; }
 .bb-none { margin: 60px 0; text-align: center; font-size: 18px; color: #c9c2b0; }

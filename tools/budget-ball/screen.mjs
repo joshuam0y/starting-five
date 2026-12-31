@@ -52,18 +52,6 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
                 disabled={!full || inSeason}`, `<button className="bb-start"
                 onClick={startSeason}
                 disabled={!full || inSeason}`);
-  one('onClick={() => {\n                        if (sortBy === k) {', 'className="bb-sort"\n                      onClick={() => {\n                        if (sortBy === k) {');
-  // roles: one list instead of nine buttons
-  cut('{["ALL", ...allArchetypes].map((f) => {', '</div>', '');
-  one(`<select
-                  value={yearF}`, `<button type="button" className={"bb-allb" + (posF === "ALL" ? " on" : "")} aria-pressed={posF === "ALL"} onClick={() => { setPosF("ALL"); setSlotSel(null); }}>ALL</button><button type="button" className="bb-allb" disabled={!filled || inSeason} onClick={() => { setRoster({ PG: null, SG: null, SF: null, PF: null, C: null }); setPosF("ALL"); setSlotSel(null); }}>RESET</button><button type="button" className="bb-filt" onClick={(e) => e.currentTarget.parentElement.classList.toggle("bb-open")}>FILTERS{[archF, yearF, teamF].filter((x) => x !== "ALL").length ? " ON" : ""}</button>
-                <select aria-label="Role" value={archF} onChange={(e) => setArchF(e.target.value)}>
-                  <option value="ALL">All Roles</option>{allArchetypes.map((x) => <option key={x} value={x}>{x}</option>)}
-                </select>
-                <select
-                  value={yearF}`);
-  one('onClick={() => setPosF(f)}', 'className={"bb-pos" + (posF === f ? " on" : "")} onClick={() => { setPosF(f); setSlotSel(null); }}');
-  one('{display.length} players', '<span className="bb-count">{display.length} players | stats per 100 plays</span>');
   // the card
   cut(`style={{
                       background: bg,
@@ -110,16 +98,6 @@ ${frameParts}const PLUS = (n) => (n > 0 ? "+" + n : n < 0 ? String(n) : "0");
   };`);
   cut('{visibleCount < display.length && (', '      <p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", padding: "22px 12px 18px", margin: 0 }}>', '</Paged>\n          </div>\n        </div>\n      </div></div>\n      </div>\n');
   cut('<p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", padding: "22px 12px 18px", margin: 0 }}>', '</p>', '<p hidden>');
-  // the first screen: what the game is, then PLAY. Names are optional and folded away (no keyboard pops up on a phone)
-  { const i = s.indexOf('<div style={{fontSize:12,color:"#475569",marginBottom:32}}>Name your franchise before hitting the court</div>'), j = s.indexOf('{showLoadModal&&(', i); if (i < 0 || j < 0) throw new Error('screen: start');
-    let t = s.slice(i, j); const a = t.indexOf('<div style={{fontSize:11,color:"#475569",fontWeight:700,letterSpacing:1,marginBottom:8}}>TEAM NAME</div>'), b = t.indexOf('<button\n          onClick={()=>{'); if (a < 0 || b < 0) throw new Error('screen: start names');
-    const names = t.slice(a, b).replace('autoFocus', ''), box = '<div style={{background:"#0f172a",borderRadius:14,padding:24,border:"1px solid #1e293b"}}>';
-    t = '<p className="bb-sub">Build a champion with $140.</p><ol className="bb-steps"><li><b>1</b><span><strong>Buy five real players.</strong> One for each position. Stars cost the most.</span></li><li><b>2</b><span><strong>Make them fit.</strong> Real teammates and a mix of roles play better together.</span></li><li><b>3</b><span><strong>Win the title.</strong> Play 82 games and the playoffs against 29 teams.</span></li></ol>' + box + t.slice(b) + '<details className="bb-names"><summary>NAME YOUR TEAM</summary>' + names + '</details>\n        ';
-    t = t.replace(/\S+ LET'S BUILD/u, 'PLAY').replace(/setShowTutorial\(true\);/g, ''); if (!t.includes('PLAY\n')) throw new Error('screen: PLAY'); s = s.slice(0, i) + t + s.slice(j); }
-  // the toolbar: short words that all fit on a phone
-  const all = (a, b) => { if (!s.includes(a)) throw new Error('screen: ' + a); s = s.split(a).join(b); };
-  all('</span> Main menu</button>', '</span> Start</button>'); all('</span> Load code</button>', '</span> Code</button>'); all('{(unlockedAchievements||[]).length}/{ACHIEVEMENTS.length}</span></button>', 'Trophies {(unlockedAchievements||[]).length}</span></button>');
-  s = s.replace(/\bMain menu(?=\s*\n?\s*<\/button>)/g, 'Start').replace(/\bLoad code(?=\s*\n?\s*<\/button>)/g, 'Code').replace(/(?<!Trophies )\{\(unlockedAchievements ?\|\| ?\[\]\)\.length\}\/\s*\{ACHIEVEMENTS\.length\}/g, 'Trophies {(unlockedAchievements||[]).length}');
   return frames(s);
 }
 export const screenCss = frameCss + `

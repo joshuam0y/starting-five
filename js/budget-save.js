@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const PRE = 'nba_budget_ball_', LAST = PRE + 'last_key', META = 'a13-bb-acct', OLD = 'a13-bb-other';
-  const KEYS = { 'bb-state': 'nba-budget-ball-state', 'bb-save_1': PRE + 'save_1', 'bb-save_2': PRE + 'save_2', 'bb-save_3': PRE + 'save_3', 'bb-trophies': PRE + 'achievements' };
+  const KEYS = { 'bb-state': 'nba-budget-ball-state', 'bb-save_1': PRE + 'save_1', 'bb-save_2': PRE + 'save_2', 'bb-save_3': PRE + 'save_3', 'bb-save_4': PRE + 'save_4', 'bb-save_5': PRE + 'save_5', 'bb-trophies': PRE + 'achievements' };
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
@@ -15,6 +15,8 @@
   const meta = () => { const m = parse(get(META)); return m && m.id === id ? m : { id, sums: {} }; };
   // further along wins when both sides moved on
   const far = s => { const x = parse(s) || {}; return (x.seasonNumber || 0) * 1000 + (x.phase === 'draft' ? 0 : (x.gameNum || 0)) + (x.phase === 'playoffs' ? 500 : 0); };
+  // two different games in the same place: no player loses one, so this device's game moves to an empty save
+  const same = (a, b) => { const x = parse(a) || {}, y = parse(b) || {}; return x.runId && y.runId ? x.runId === y.runId : x.teamName === y.teamName && JSON.stringify(x.roster) === JSON.stringify(y.roster); };
   const up = (k, s) => P.rpc('save_game', { p_game: k, p_data: { s } });
 
   async function join() {
@@ -28,6 +30,9 @@
       Object.values(KEYS).concat(LAST).forEach(k => put(k, null)); put(OLD, JSON.stringify({ id: before.id, kept }));
     }
     const m = meta(), send = [];
+    const saves = Object.keys(KEYS).filter(k => /save_/.test(k));
+    saves.forEach(k => { const L = get(KEYS[k]), C = cloud[k], was = m.sums[k]; if (L == null || C == null || L === C || sum(L) === was || sum(C) === was || same(L, C)) return;
+      const to = saves.find(x => get(KEYS[x]) == null && cloud[x] == null); if (!to || !put(KEYS[to], L)) return; put(KEYS[k], C); delete m.sums[to]; if (get(LAST) === KEYS[k]) put(LAST, KEYS[to]); });
     Object.keys(KEYS).forEach(k => {
       const L = get(KEYS[k]), C = cloud[k], was = m.sums[k]; let v = L;
       if (k === 'bb-trophies') { const a = parse(L) || [], b = parse(C) || []; const all = [...new Set([].concat(b, a))]; v = all.length ? JSON.stringify(all) : null; if (all.length === b.length) v = C == null ? null : C; }

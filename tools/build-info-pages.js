@@ -175,8 +175,8 @@ ${table(['What they share', 'Points'], [['Seasons together on one team', '30 for
 ${acc(mFaq)}
 <p class="pg-lead">Look up careers on the <a href="/players/">player pages</a>, or try the other daily game, the <a href="/daily/">Auction Daily</a>.</p>`;
 const bFaq = [['Is Budget Ball free?', 'Yes. The money is only in the game. It runs in the browser with no download and no account.'],
-  ['Which players are in it?', 'Thousands of real player seasons since 1974. The same player can be in it more than once, at a different price for each season.'],
-  ['Does it save?', 'Yes, on your device. Sign in with a free Starting Five account and it follows you to your other devices.']];
+  ['Which players are in it?', 'Thousands of real player seasons since 1974. The same player can be in it more than once, at a different price for each season. Pick a year or a team to see everybody who played at least 15 games.'],
+  ['Does it save?', 'Yes, by itself, as you play. You can keep five teams going at once and pick up where you left off. Sign in with a free Starting Five account and they follow you to your other devices.']];
 const bbBody = `
 <h2 class="pg-h2 first">HOW BUDGET BALL WORKS</h2>
 <ol class="pg-steps">
