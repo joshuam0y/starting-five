@@ -9,10 +9,9 @@
 :root[data-theme="light"] .dsh {
   --dsh-night: #ece8dc; --dsh-panel: #fbf9f3; --dsh-high: #ece6d6; --dsh-line: #cfc7b3; --dsh-text: #1d1a15; --dsh-soft: #5f594c; --dsh-accent: #8a5a00; --dsh-teal: #7a5c00; --dsh-deep: #cfc7b3;
 }
-.dsh [data-t="best"], .dsh[data-t="best"] { --tc: #f3cf5e; } .dsh [data-t="legend"] { --tc: #e7c75a; } .dsh [data-t="elite"] { --tc: #d4af37; }
-.dsh [data-t="allstar"] { --tc: #9fb4c7; } .dsh [data-t="starter"] { --tc: #b9b2a2; } .dsh [data-t="role"] { --tc: #d9d1bf; }
+/* tier colors come from ui-challenge.css, so the popup and the result page always match */
 
-:root[data-theme="light"] .dsh [data-t="allstar"] { --tt: #3f5a70; } :root[data-theme="light"] .dsh [data-t="starter"] { --tt: #6b6455; } :root[data-theme="light"] .dsh [data-t="role"] { --tt: #a84a1c; }   /* darker for big text on cream */
+:root[data-theme="light"] .dsh [data-t="best"] { --tt: #8a6400; } :root[data-theme="light"] .dsh [data-t="legend"] { --tt: #a85400; } :root[data-theme="light"] .dsh [data-t="elite"] { --tt: #7a2bd1; } :root[data-theme="light"] .dsh [data-t="allstar"] { --tt: #1c61b5; } :root[data-theme="light"] .dsh [data-t="starter"] { --tt: #22713e; } :root[data-theme="light"] .dsh [data-t="role"] { --tc: #bdb8ab; --tt: #5f594c; }   /* darker for big text on cream */
 
 /* buttons: chunky, they press in */
 .dsh-btn { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin: 0; padding: 10px 18px 8px; border: 0; border-bottom: 1px solid; border-radius: 6px; font-family: var(--dsh-pop); font-weight: 600; font-size: 17px; line-height: 1.1; letter-spacing: .02em; text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
