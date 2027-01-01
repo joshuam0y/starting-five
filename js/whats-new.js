@@ -2,6 +2,7 @@
 // Newest first. Add one plain, player-facing line on every push that changes something players see
 // (v = the sw.js cache number of that push; the page shows v / 100, e.g. 350 -> 3.50). The panel shows the latest 5.
 window.WHATS_NEW = [
+  { v: 818, t: 'Mantle: how many people guessed a player now sits next to his name, so nothing gets cut off, and the IN THE NEWS tag is easy to read. Auction Daily: the ratings on your result line up, and ELITE is gold.' },
   { v: 817, t: 'Budget Ball: the search box is wider on laptops and tablets, so you can read what you type.' },
   { v: 816, t: 'Budget Ball is rebuilt. Your game saves by itself, with five saves and one big CONTINUE button. Pick a year and a team to see everybody, even short seasons like Tatum in 2026. The player list scrolls, and the computer teams are tougher.' },
   { v: 815, t: 'Mantle follows the news now: a player with a huge night or a first game after a trade can be the next hidden player, and new teams count once he has played for them. Hard has new players and no quick repeats.' },

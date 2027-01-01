@@ -181,7 +181,7 @@
     function rows(fresh) {
       const l = S.g.map((i, k) => ({ i, k, r: scoreOf(i) })).sort((a, b) => b.r.total - a.r.total || a.k - b.k);
       if (!l.length) { listEl.innerHTML = `<h2 class="mt2-h">NOT SURE? TAP A STAR TO START</h2><div class="mt2-stars">${stars().join('')}</div>`; tapStars(); return; }
-      const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}" style="--k:${tint(x.r.total)};--w:${x.r.total}%">${jersey(x.r.total)}${face(d, 'mt2-rf')}<div><h3>${esc(d.name)}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}${crowdOf && x.i !== T && crowdOf[x.i] ? `<em> | ${crowdOf[x.i]}</em>` : ''}</p><i></i></div><small>${word(x.r.total)}</small></li>`; };
+      const row = x => { const d = M.who(x.i), w = why(x.r); return `<li class="mt2-row ${heat(x.r.total)}${x.i === fresh ? ' new' : ''}${x.i === T ? ' hit' : ''}" style="--k:${tint(x.r.total)};--w:${x.r.total}%">${jersey(x.r.total)}${face(d, 'mt2-rf')}<div><h3><span>${esc(d.name)}</span>${crowdOf && x.i !== T && crowdOf[x.i] ? `<em>${crowdOf[x.i]}</em>` : ''}</h3><p>${x.i === T ? 'That is him!' : w.length ? w.join(', ') : 'Not much in common'}</p><i></i></div><small>${word(x.r.total)}</small></li>`; };
       listEl.innerHTML = `<h2 class="mt2-h">${l.length} ${l.length === 1 ? 'GUESS' : 'GUESSES'} | CLOSEST FIRST${l[0].r.total < 100 ? `<span class="mt2-meter" title="Your best so far" aria-hidden="true"><i style="left:${l[0].r.total}%;--k:${tint(l[0].r.total)}"></i></span>` : ''}</h2><ul class="mt2-rows" tabindex="0" aria-label="Your guesses">${l.map(row).join('')}</ul><button type="button" class="mt2-down" hidden></button>${S.fin ? '' : `<div class="mt2-idea"><h2 class="mt2-h">NEED AN IDEA? TAP ONE</h2><div class="mt2-stars">${stars().slice(0, 3).join('')}</div></div>`}`; tapStars();
       const ul = UI.$('.mt2-rows', listEl), dn = UI.$('.mt2-down', listEl);
       // how many names are still under the edge of the list
@@ -243,7 +243,7 @@
         tabs.innerHTML = views.map((v, k) => `<button type="button"${v[1] === null ? ' class="mt2-gt"' : ''} data-k="${k}">${v[0]}</button>`).join('');
         const show = k => { UI.$$('button', tabs).forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-pressed', j === k); }); const own = views[k][1] === null; sec.classList.toggle('mine', own); box.innerHTML = views[k][1] || ''; box.hidden = !views[k][1]; five.hidden = own || !!views[k][1]; more2(); };
         tabs.hidden = false; UI.$$('button', tabs).forEach(b => b.addEventListener('click', () => show(+b.dataset.k)));
-        if (d.shared > 2 && !past) { crowdOf = {}; S.g.forEach(i => { if (times[i]) crowdOf[i] = times[i] === 1 ? 'only you' : Math.round(100 * times[i] / d.shared) + '% guessed him'; }); if (S.g.length) rows(); }
+        if (d.shared > 2 && !past) { crowdOf = {}; S.g.forEach(i => { if (times[i]) crowdOf[i] = times[i] === 1 ? 'only you' : Math.round(100 * times[i] / d.shared) + '% guessed<u> him</u>'; }); if (S.g.length) rows(); }
         show(0);
       }).catch(() => { /* offline: the five closest still show */ });
     }
