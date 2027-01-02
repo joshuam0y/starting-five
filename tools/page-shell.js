@@ -28,7 +28,7 @@ const SHARE = { src: '/assets/share.jpg', alt: 'Starting Five. $20. Ten players.
 const preview = im => `<meta property="og:image" content="${SITE}${im.src}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(im.alt)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}${im.src}"><meta name="twitter:image:alt" content="${esc(im.alt)}">`;
 
-// opts: image, canonical, robots, crumbs, ld (more JSON-LD objects), hero (html above main), wide, foot (html before </body>)
+// opts: head (more tags for <head>), image, canonical, robots, crumbs, ld (more JSON-LD objects), hero (html above main), wide, foot (html before </body>)
 function shell(url, title, desc, body, on, opts) {
   opts = opts || {};
   const canon = opts.canonical || (SITE + url);
@@ -59,7 +59,7 @@ ${preview(opts.image || SHARE)}
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/pages.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8351957055640154" crossorigin="anonymous"></script>
-${ld}</head>
+${ld}${opts.head || ''}</head>
 <body>
 <header class="pg-top"><div class="pg-in"><a class="pg-wm" href="/">STARTING <b>FIVE</b></a><nav class="pg-nav">${NAV.map(([h, l]) => `<a href="${h}"${h === on ? ' class="on"' : ''}>${esc(l)}</a>`).join('')}</nav><a class="pg-play" href="/">PLAY</a></div></header>
 ${opts.hero || ''}
@@ -87,7 +87,7 @@ function writeSitemap() {
     out.push(rel);
   };
   const kids = rel => fs.readdirSync(ROOT + rel, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => rel + e.name + '/').sort();
-  ['', 'daily/', 'daily/archive/', 'guides/', 'mantle/', 'budget-ball/', 'budget-ball/how-to-play/', 'how-to-play/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'top/', 'teams/', 'seasons/', 'players/'].forEach(add);
+  ['', 'daily/', 'daily/archive/', 'guides/', 'mantle/', 'budget-ball/', 'budget-ball/how-to-play/', 'how-to-play/', 'install/', 'daily-guide/', 'patch-notes/', 'about/', 'faq/', 'contact/', 'privacy/', 'terms/', 'disclaimer/', 'top/', 'teams/', 'seasons/', 'players/'].forEach(add);
   ['guides/', 'daily/archive/', 'teams/', 'seasons/', 'players/'].forEach(d => { if (fs.existsSync(ROOT + d)) kids(d).forEach(add); });
   fs.writeFileSync(ROOT + 'sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     out.map(u => '  <url><loc>' + SITE + '/' + u + '</loc></url>').join('\n') + '\n</urlset>\n');

@@ -15,20 +15,21 @@ const NEWS = W.WHATS_NEW || [];
 
 const INFOS = [['about', 'About'], ['faq', 'FAQ'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms'], ['disclaimer', 'Disclaimer']];
 const TITLE = { about: 'About', faq: 'FAQ', contact: 'Contact', privacy: 'Privacy Policy', terms: 'Terms of Use', disclaimer: 'Disclaimer',
-  'how-to-play': 'How to Play', 'daily-guide': 'The Auction Daily: Rules and Strategy', 'patch-notes': 'Patch Notes' };
+  'how-to-play': 'How to Play', 'daily-guide': 'The Auction Daily: Rules and Strategy', 'patch-notes': 'Patch Notes', install: 'Put Starting Five on Your Phone' };
 const DESC = { about: 'Starting Five is a free basketball sim: a daily auction draft, head to head, ranked, tournaments and a full franchise mode.',
   faq: 'Answers to common questions about Starting Five: the Auction Daily, ratings, accounts, ranked play and the franchise sim.',
   contact: 'Contact the maker of Starting Five: bugs, ideas and questions.', privacy: 'How Starting Five handles your data, cookies, Google Analytics and Google AdSense ads.',
   terms: 'The terms of use for Starting Five.', disclaimer: 'Starting Five is a fan project, not affiliated with the NBA or any team or player.',
   'how-to-play': 'Every way to play Starting Five: the Auction Daily, Head to Head, Ranked, Tournaments, Season Mode and The Association franchise sim.',
   'daily-guide': 'How the Starting Five Auction Daily works: ten players, $20, one auction against the house. Rules, scoring and strategy, with a bid calculator.',
-  'patch-notes': 'Everything new in Starting Five, newest first.' };
+  'patch-notes': 'Everything new in Starting Five, newest first.',
+  install: 'Add Starting Five to your home screen in about 20 seconds and open it like an app. Steps for iPhone and Android. Free, no app store.' };
 const fix = html => html.replace(/href="#\/(about|faq|contact|privacy|terms|disclaimer)"/g, 'href="/$1/"').replace(/href="#\//g, 'href="/#/');
 
 function page(k, body, opts) {
   opts = opts || {};
   return shell('/' + k + '/', TITLE[k], DESC[k], (opts.hero ? '' : `<h1>${esc(TITLE[k]).toUpperCase()}</h1>\n`) + body, '/' + k + '/',
-    { hero: opts.hero, wide: opts.wide, crumbs: [[TITLE[k], '/' + k + '/']], foot: '<script src="/js/pages.js" defer></script>\n' });
+    { hero: opts.hero, wide: opts.wide, head: opts.head, crumbs: [[TITLE[k], '/' + k + '/']], foot: '<script src="/js/pages.js" defer></script>\n' });
 }
 const play = (href, label, cls) => `<a class="pg-btn${cls ? ' ' + cls : ''}" href="${href}">${label}</a>`;
 
@@ -68,7 +69,7 @@ const MODES = [
     'After the real data ends, the league keeps going: new rules you decide on as GM, expansion, new awards and the odd surprise.']]
 ];
 const howHero = `<section class="pg-hero"><div class="pg-in"><small>HOW TO PLAY</small><h1>EIGHT WAYS TO PLAY</h1>
-<p>Free, in the browser, on any phone. No download and no account needed to start.</p>
+<p>Free, in the browser, on any phone. No download and no account needed to start. <a href="/install/">Put it on your home screen</a>.</p>
 <div class="pg-hero-btns">${play('/#/daily', "PLAY TODAY'S AUCTION DAILY", 'gold')}${play('/daily-guide/', 'DAILY RULES')}</div></div></section>`;
 const howBody = `
 <div class="pg-tabs" role="tablist">${MODES.map(([id, n], i) => `<button type="button" role="tab" data-tab="${id}"${i ? '' : ' class="on" aria-selected="true"'}>${n}</button>`).join('')}</div>
@@ -126,6 +127,40 @@ ${[['Do not chase the first star', 'The house bids hard early. Overpaying for pl
   .map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
 </div>
 <p class="pg-lead">Go deeper: <a href="/guides/daily-bidding-strategy/">bidding strategy with real boards</a>, <a href="/guides/how-the-house-bids/">how the house bids</a> and <a href="/guides/lineup-fit/">how fit is scored</a>.</p>
+<div class="pg-cta">${play('/#/daily', "PLAY TODAY'S AUCTION DAILY", 'gold big')}</div>`;
+
+// ---------- Put it on your phone ----------
+// The manifest is on this page too, so adding it from here opens the game and not these steps.
+const installHead = `<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2"><meta name="apple-mobile-web-app-title" content="Starting Five">\n`;
+const installHero = `<section class="pg-hero"><div class="pg-in"><small>20 SECONDS, FREE</small><h1>PUT IT ON YOUR PHONE</h1>
+<p>Starting Five gets its own icon and opens full screen, like an app. No app store, nothing to download.</p></div></section>`;
+const installBody = `
+<div class="pg-hint" data-inapp hidden><b>Open this page in your browser first.</b> You are inside another app, and it cannot add icons. Tap its menu (three dots) and choose <b>Open in browser</b>, or go to <b>playstartingfive.com/install</b> in Safari or Chrome.</div>
+<div class="pg-hint" data-installed hidden><b>You did it.</b> You are in the app right now.</div>
+<div class="pg-tabs" role="tablist"><button type="button" role="tab" data-tab="iphone" class="on" aria-selected="true">IPHONE</button><button type="button" role="tab" data-tab="android" aria-selected="false">ANDROID</button></div>
+<section class="pg-panel on" data-panel="iphone" role="tabpanel">
+<ol class="pg-steps">
+  <li>Open this page in <b>Safari</b>.</li>
+  <li>Tap <b>Share</b>, the square with an arrow pointing up. Do not see it? Tap the <b>three dots</b> first.</li>
+  <li>Scroll down and tap <b>Add to Home Screen</b>. It can be under <b>View More</b>.</li>
+  <li>Tap <b>Add</b>. The icon is on your home screen.</li>
+</ol>
+</section>
+<section class="pg-panel" data-panel="android" role="tabpanel">
+<div class="pg-cta" data-install hidden><button type="button" class="pg-btn gold big">ADD IT NOW</button></div>
+<ol class="pg-steps">
+  <li>Open this page in <b>Chrome</b>.</li>
+  <li>Tap the <b>three dots</b> in the top corner.</li>
+  <li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>
+  <li>Tap <b>Install</b> or <b>Add</b>. The icon is on your phone.</li>
+</ol>
+</section>
+<h2 class="pg-h2">GOOD TO KNOW</h2>
+<div class="pg-cards">
+  <div><h3>Sign in once</h3><p>On an iPhone the app starts fresh. Sign in with your free account and your ranked rating, Mantle days and Budget Ball saves come with you.</p></div>
+  <div><h3>Saved leagues stay put</h3><p>A league you started in Safari stays in Safari. Finish it there, and start the next one in the app.</p></div>
+  <div><h3>Updates by itself</h3><p>It is always the newest version. To remove it, hold the icon and delete it like any app.</p></div>
+</div>
 <div class="pg-cta">${play('/#/daily', "PLAY TODAY'S AUCTION DAILY", 'gold big')}</div>`;
 
 // ---------- Patch notes ----------
@@ -223,6 +258,7 @@ INFOS.forEach(([k]) => {
 out.push(['how-to-play', page('how-to-play', howBody, { hero: howHero })]);
 out.push(['daily-guide', page('daily-guide', dailyBody, { hero: dailyHero })]);
 out.push(['patch-notes', page('patch-notes', patchBody)]);
+out.push(['install', page('install', installBody, { hero: installHero, head: installHead })]);
 out.forEach(([k, html]) => { fs.mkdirSync(path.join(ROOT, k), { recursive: true }); fs.writeFileSync(path.join(ROOT, k, 'index.html'), html); });
 // sitemap.xml is written by tools/build-player-pages.js (it lists these pages plus every player and season page)
 console.log('wrote ' + out.map(x => x[0] + '/').join(' ') + '(run tools/build-player-pages.js for sitemap.xml)');

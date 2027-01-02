@@ -28,6 +28,7 @@
     draft: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',
     league: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6',
     load: 'M3 6h6l2 2h10v11H3z',
+    phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
     news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4',
     awards: 'M12 14a5 5 0 1 0 0-10a5 5 0 0 0 0 10zM8.5 13L7 21l5-3 5 3-1.5-8',
     history: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v5l3 3',
@@ -112,7 +113,7 @@
           ${UI.SHOW_HOTSHOT && UI.pages.hotshot ? mode('#/hotshot', 'vs', 'HOT SHOT', 'Name a player, pass the ball.', ['FRIENDS']) : ''}
         </div>
         <h2 class="mm-h">MORE</h2>
-        <div class="mm-links"><a href="#/saves">${UI.icon('load')}<span>SAVED GAMES</span></a><a href="#/top20">${UI.icon('awards')}<span>TOP 20 PLAYERS</span></a><a href="#/teams">${UI.icon('teams')}<span>TEAM ROSTERS</span></a><a href="how-to-play/">${UI.icon('news')}<span>HOW TO PLAY</span></a></div>
+        <div class="mm-links"><a href="#/saves">${UI.icon('load')}<span>SAVED GAMES</span></a><a href="#/top20">${UI.icon('awards')}<span>TOP 20 PLAYERS</span></a><a href="#/teams">${UI.icon('teams')}<span>TEAM ROSTERS</span></a><a href="how-to-play/">${UI.icon('news')}<span>HOW TO PLAY</span></a><a class="mm-app" href="install/">${UI.icon('phone')}<span>PUT IT ON YOUR PHONE</span></a></div>
         <form class="mm-join" id="mmJoin" autocomplete="off"><label for="mmCode">HAVE A CODE?</label><input id="mmCode" maxlength="5" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false"><button type="submit" class="btn btn-gold btn-small">JOIN</button></form>
         <nav class="mm-foot" aria-label="About and legal">${UI.infoLinks ? UI.infoLinks() : ''}</nav>
         ${window.SFX || window.THEME ? `<div class="mm-sfx">${window.SFX ? `<button type="button" class="btn btn-small" id="mmSfx">SOUND EFFECTS: ${window.SFX.on ? 'ON' : 'OFF'}</button>` : ''}${window.THEME ? `<button type="button" class="btn btn-small" id="mmTheme">LIGHT MODE: ${window.THEME.get() === 'light' ? 'ON' : 'OFF'}</button>` : ''}</div>` : ''}

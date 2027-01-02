@@ -7,6 +7,17 @@
   const show = id => { tabs.forEach(b => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); $$('[data-panel]').forEach(p => p.classList.toggle('on', p.dataset.panel === id)); };
   tabs.forEach(b => b.addEventListener('click', () => { show(b.dataset.tab); try { history.replaceState(null, '', '#' + b.dataset.tab); } catch (e) { /* file:// */ } }));
   const h = location.hash.slice(1); if (h && tabs.some(b => b.dataset.tab === h)) show(h);
+  // install/: the right phone first, a note inside other apps, and a real button where the browser offers one
+  const inst = document.querySelector('[data-install]');
+  if (inst) {
+    const ua = navigator.userAgent, droid = /Android/i.test(ua);
+    if (droid && !h) show('android');
+    document.querySelector('[data-inapp]').hidden = !/Instagram|FBAN|FBAV|BytedanceWebview|musical_ly|TikTok|Snapchat|; wv\)/i.test(ua);
+    document.querySelector('[data-installed]').hidden = !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+    let ask = null;
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; inst.hidden = false; });
+    inst.querySelector('button').addEventListener('click', () => { if (ask) { ask.prompt(); ask = null; inst.hidden = true; } });
+  }
   // today's Daily number, counted from #1 on the Pacific calendar like the game does (js/ui-ranked.js dayNo)
   const no = document.querySelector('[data-daily-no]');
   if (no) {

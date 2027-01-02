@@ -205,3 +205,5 @@ code, .ps-in, .fs-opt, .gd-spot, .gd-keys kbd, .aw-fh .hs, .rt-tribute, .rt-tr-s
 .mt-art { position: absolute; right: 18px; top: 50%; width: min(50%, 250px); translate: 0 -78%; } .mt-art text { font: 600 18px var(--display); text-anchor: middle; } .mm-today .mtile { position: relative; } @media (max-width: 760px) { .mt-art { display: none; } }
 .vf-cards { min-width: 0; } @media (max-width: 760px) { .vf { overflow: hidden; } .vf .vf-cards { zoom: .66; } .vf .vf-cards .vc { width: 168px; } }
 @media (min-width: 701px) { .ch-setup .ch-step:nth-child(3), .ch-setup .ch-go { grid-column: 1 / -1; } .ch-setup .vs-players > .ch-step:nth-child(n) { grid-column: auto; } }
+/* the install page link: a row of its own, gone once the game runs from the home screen */
+.mm-links .mm-app { grid-column: 1 / -1; } @media (display-mode: standalone) { .mm-links .mm-app { display: none; } }

@@ -36,6 +36,7 @@
       <p class="muted">Include the page you were on and what phone or browser you use. Please do not post personal information in a public issue.</p>`],
     faq: ['FAQ', `
       <h3>Is it free?</h3><p>Yes. Ads keep it free, and there are no payments. An account is optional.</p>
+      <h3>Is there an app?</h3><p>You can add the site to your home screen and open it like an app. <a href="/install/">Here is how</a>, in four steps.</p>
       <h3>Do I need an account?</h3><p>Only for ranked play, getting your daily score on the board, friends and your profile. The daily, practice and everything else work as a guest.</p>
       <h3>Where is my progress saved?</h3><p>Leagues, Season Mode runs and settings are saved on your own device, in your browser. Clearing site data or switching browsers or phones starts you fresh. Your Association leagues live under LOAD. If you have an account, your ranked results, rating, friends, profile, Mantle days and Budget Ball seasons are saved online with it.</p>
       <h3>How does online Head to Head work?</h3><p>One player makes a room and shares the code or link. The other opens it on their phone. Both phones stay in sync while you draft and watch.</p>
